@@ -1,0 +1,36 @@
+from __future__ import annotations
+
+from collections.abc import Callable
+from textwrap import dedent
+
+import pytest
+
+from codetour.parse import FileParse, Reference, RefKind, Symbol, parse_source
+from codetour.scan.languages import Language
+
+Parse = Callable[[str], FileParse]
+
+
+@pytest.fixture
+def py() -> Parse:
+    return lambda src: parse_source(dedent(src).encode(), Language.PYTHON)
+
+
+@pytest.fixture
+def ts() -> Parse:
+    return lambda src: parse_source(dedent(src).encode(), Language.TYPESCRIPT)
+
+
+@pytest.fixture
+def js() -> Parse:
+    return lambda src: parse_source(dedent(src).encode(), Language.JAVASCRIPT)
+
+
+def symbol(result: FileParse, qualified: str) -> Symbol:
+    matches = [s for s in result.symbols if s.qualified_name == qualified]
+    assert len(matches) == 1, f"{qualified!r} in {[s.qualified_name for s in result.symbols]}"
+    return matches[0]
+
+
+def refs(result: FileParse, kind: RefKind) -> list[Reference]:
+    return [r for r in result.references if r.kind is kind]

@@ -15,7 +15,7 @@ Rules for v1:
 - [x] Fixture repositories under `tests/fixtures/repos/` (FastAPI, Express, Spring Boot, Go CLI, Rust axum)
 
 ## Milestone 2: parsing (2026-12-07)
-- [ ] tree-sitter queries for Python and TS/JS: definitions and references, with tests per query
+- [x] tree-sitter queries for Python and TS/JS: definitions and references, with tests per query
 - [ ] tree-sitter queries for Java, Go and Rust, with tests per query
 - [ ] Parallel parsing with a process pool
 
