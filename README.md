@@ -1,78 +1,41 @@
 # codetour-gen
 
-Point it at a repository and get a guided tour: "start here, this is where requests enter, this is the core model...". The output is one static HTML page with a step list and a code pane, ready to host anywhere.
+Point it at a repository and get a guided tour: "start here, this is where requests enter, this is the core model...", built from real static analysis rather than a model's guess.
 
-![demo](docs/demo.gif)
+> **Status: v1 rebuild in progress.** The analysis engine is a Python package on tree-sitter. Parsing, import resolution and the cross-file call graph work today; entry-point detection, ranking, the tour planner, narration and the React viewer land milestone by milestone (see [PLAN.md](PLAN.md)). The design is in [docs/DESIGN.md](docs/DESIGN.md).
 
-<!-- Demo GIF placeholder. To record it:
-1. node bin/codetour-gen.js test/fixtures/js-app --no-llm --out demo-tour
-2. Open demo-tour/index.html in a browser window about 1200x700.
-3. Start a screen recorder (e.g. peek, licecap or ffmpeg x11grab).
-4. Press the Right arrow key 5 times, one second apart, then click a step in the sidebar.
-5. Stop at 15 seconds, save as docs/demo.gif (under 5 MB).
--->
+## What works today
+
+- Repository scan: gitignore-aware, size-limited, language detection for TypeScript/JavaScript, Python, Java, Go and Rust.
+- Parsing: symbols (classes, functions, methods, interfaces, structs, traits) and references (imports, calls, inheritance, instantiation), cached by content hash and parsed in parallel.
+- Resolution: imports resolved per language (relative paths and `tsconfig` paths, Python packages, Java packages, Go modules, Rust `crate::` paths) and a dependency graph of calls, inheritance and instantiation. Every link carries a confidence level; ambiguous references are reported, never guessed.
 
 ## Install
 
-Requires Node 20 or newer.
+Requires Python 3.11 or newer.
 
 ```sh
 git clone https://github.com/arinjaysaxena/codetour-gen
 cd codetour-gen
-npm install
-npm link        # optional: puts `codetour-gen` on your PATH
+uv sync
+uv run codetour --help
 ```
 
 ## Usage
 
 ```sh
-codetour-gen <repo> [--out tour] [--steps 15] [--no-llm] [--model m] [--base-url url]
+uv run codetour scan path/to/repo            # list the files the engine would analyse
+uv run codetour scan path/to/repo --json
+uv run codetour stats path/to/repo           # parse and count symbols and references
 ```
-
-| Option | Meaning |
-| --- | --- |
-| `--out` | output directory (default `tour`); writes `index.html` |
-| `--steps` | number of stops, 10-20 recommended (default 15) |
-| `--no-llm` | skip the model and use template narration |
-| `--model`, `--base-url` | override the LLM settings below |
-
-Open `tour/index.html` in a browser. Use the sidebar, or the arrow keys, to move between stops.
-
-### Narration model
-
-Narration uses any OpenAI-compatible chat-completions endpoint and defaults to a local Ollama server, so nothing leaves your machine unless you point it elsewhere.
-
-| Variable | Default |
-| --- | --- |
-| `CODETOUR_BASE_URL` | `http://localhost:11434/v1` |
-| `CODETOUR_MODEL` | `llama3.1` |
-| `CODETOUR_API_KEY` | `ollama` |
-
-If the model is unreachable, affected stops fall back to template narration and a warning is printed.
-
-## How it works
-
-1. **Walk**: collect TS/JS, Python and Java files, skipping `node_modules`, build output and binaries (capped by a file limit).
-2. **Graph**: extract imports per language and resolve them to repo files to build an import graph.
-3. **Entry points**: detect `main` functions, server bootstraps, route handlers and CLI bins.
-4. **Plan**: rank files by centrality and order them from entry points inward into 10-20 stops.
-5. **Narrate**: for each stop the model gets the code plus its neighbours in the graph and writes a short explanation.
-6. **Render**: emit a single self-contained HTML page with the step sidebar and highlighted code.
 
 ## Development
 
 ```sh
-npm test && npm run lint && npm run build
+uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest
 ```
 
-Tests use fixture repos in `test/fixtures` and never need a network or API key.
-
-## Roadmap
-
-- More languages (Go, Rust, C#)
-- Call-graph aware ordering, not just imports
-- Syntax highlighting themes and a search box
-- Incremental regeneration when the repo changes
+Tests use the fixture repositories in `tests/fixtures/repos` (FastAPI, Express, Spring Boot, Go CLI, Rust axum) and never need a network or an API key.
 
 ## License
 

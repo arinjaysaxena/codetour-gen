@@ -22,7 +22,7 @@ Rules for v1:
 ## Milestone 3: graph (2026-12-08)
 - [x] Symbol table and import resolution per language (relative paths, tsconfig paths, Python packages, Java packages, Go modules)
 - [x] Call, inheritance and instantiation edges with confidence levels; networkx graph
-- [ ] Delete the JavaScript prototype (repo is Python + viewer TypeScript only)
+- [x] Delete the JavaScript prototype (repo is Python + viewer TypeScript only)
 
 ## Milestone 4: entry points + ranking (2026-12-09)
 - [ ] Entry detectors from the DESIGN.md table, each with a fixture test
