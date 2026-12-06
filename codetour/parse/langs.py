@@ -110,6 +110,75 @@ def _js_outer(node: Node) -> Node:
     return _export_wrapper(node) or node
 
 
+# --- Java -----------------------------------------------------------------------------------
+
+
+def _java_modifiers(node: Node) -> Node | None:
+    return next((c for c in node.children if c.type == "modifiers"), None)
+
+
+def _java_decorators(node: Node) -> tuple[str, ...]:
+    modifiers = _java_modifiers(node)
+    if modifiers is None:
+        return ()
+    return tuple(
+        _squash(_text(c)).removeprefix("@")
+        for c in modifiers.children
+        if c.type in ("annotation", "marker_annotation")
+    )
+
+
+def _java_exported(node: Node, _name: str) -> bool:
+    modifiers = _java_modifiers(node)
+    if modifiers is not None and any(c.type == "public" for c in modifiers.children):
+        return True
+    # Interface members are implicitly public.
+    return node.parent is not None and node.parent.type == "interface_body"
+
+
+# --- Go -------------------------------------------------------------------------------------
+
+
+def _go_exported(_node: Node, name: str) -> bool:
+    return name[:1].isupper()
+
+
+# --- Rust -----------------------------------------------------------------------------------
+
+
+def _rust_decorators(node: Node) -> tuple[str, ...]:
+    found: list[str] = []
+    sibling = node.prev_sibling
+    while sibling is not None and sibling.type in ("attribute_item", "line_comment"):
+        if sibling.type == "attribute_item":
+            found.insert(0, _squash(_text(sibling)).removeprefix("#[").removesuffix("]"))
+        sibling = sibling.prev_sibling
+    return tuple(found)
+
+
+def _rust_exported(node: Node, _name: str) -> bool:
+    if any(c.type == "visibility_modifier" for c in node.children):
+        return True
+    parent = node.parent
+    if parent is None or parent.type != "declaration_list":
+        return False
+    owner = parent.parent
+    if owner is None:
+        return False
+    # Trait methods and trait-impl methods are as visible as the trait itself.
+    return owner.type == "trait_item" or (
+        owner.type == "impl_item" and owner.child_by_field_name("trait") is not None
+    )
+
+
+def _identity(node: Node) -> Node:
+    return node
+
+
+def _no_decorators(_node: Node) -> tuple[str, ...]:
+    return ()
+
+
 # --- Registry -------------------------------------------------------------------------------
 
 _Exported = Callable[[Node, str], bool]
@@ -133,4 +202,7 @@ SPECS: dict[Language, LanguageSpec] = {
     Language.PYTHON: _spec("python.scm", _py_decorators, _py_exported, _py_outer),
     Language.TYPESCRIPT: _spec("typescript.scm", _js_decorators, _js_exported, _js_outer),
     Language.JAVASCRIPT: _spec("javascript.scm", _js_decorators, _js_exported, _js_outer),
+    Language.JAVA: _spec("java.scm", _java_decorators, _java_exported, _identity),
+    Language.GO: _spec("go.scm", _no_decorators, _go_exported, _identity),
+    Language.RUST: _spec("rust.scm", _rust_decorators, _rust_exported, _identity),
 }

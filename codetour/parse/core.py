@@ -191,7 +191,7 @@ def _assemble_symbols(
     emitted symbol, used to find the innermost symbol around each reference.
     """
     raws.sort(key=lambda r: (r.outer.start_byte, -r.outer.end_byte))
-    stack: list[tuple[_RawSymbol, str, SymbolKind | None]] = []
+    stack: list[tuple[_RawSymbol, str, SymbolKind]] = []
     symbols: list[Symbol] = []
     owners: list[tuple[int, int, str]] = []
 
@@ -199,7 +199,7 @@ def _assemble_symbols(
         while stack and not _contains(stack[-1][0].outer, raw.outer):
             stack.pop()
         parent_q = stack[-1][1] if stack else None
-        parent_kind = stack[-1][2] if stack else None
+        parent_kind = stack[-1][2] if stack else None  # scopes count as classes
 
         if raw.receiver:
             qualified = f"{raw.receiver}.{raw.name}"
@@ -208,7 +208,8 @@ def _assemble_symbols(
             qualified = f"{parent_q}.{raw.name}" if parent_q else raw.name
 
         if raw.kind is None:  # scope: qualifies children only
-            stack.append((raw, qualified, None))
+            owners.append((raw.outer.start_byte, raw.outer.end_byte, qualified))
+            stack.append((raw, qualified, SymbolKind.CLASS))
             continue
 
         kind = raw.kind
@@ -254,7 +255,9 @@ def _build_reference(
     module = _first(captures, "module")
     alias = _first(captures, "alias")
     name = _first(captures, "name")
-    if _first(captures, "default") is not None:
+    if "wildcard" in captures:
+        name = "*"
+    elif _first(captures, "default") is not None:
         name, alias = "default", _first(captures, "default")
     elif _first(captures, "namespace") is not None:
         name, alias = "*", _first(captures, "namespace")

@@ -34,3 +34,18 @@ def symbol(result: FileParse, qualified: str) -> Symbol:
 
 def refs(result: FileParse, kind: RefKind) -> list[Reference]:
     return [r for r in result.references if r.kind is kind]
+
+
+@pytest.fixture
+def java() -> Parse:
+    return lambda src: parse_source(dedent(src).encode(), Language.JAVA)
+
+
+@pytest.fixture
+def go() -> Parse:
+    return lambda src: parse_source(dedent(src).encode(), Language.GO)
+
+
+@pytest.fixture
+def rust() -> Parse:
+    return lambda src: parse_source(dedent(src).encode(), Language.RUST)
