@@ -20,7 +20,7 @@ Rules for v1:
 - [x] Parallel parsing with a process pool
 
 ## Milestone 3: graph (2026-12-08)
-- [ ] Symbol table and import resolution per language (relative paths, tsconfig paths, Python packages, Java packages, Go modules)
+- [x] Symbol table and import resolution per language (relative paths, tsconfig paths, Python packages, Java packages, Go modules)
 - [ ] Call, inheritance and instantiation edges with confidence levels; networkx graph
 - [ ] Delete the JavaScript prototype (repo is Python + viewer TypeScript only)
 

@@ -1,0 +1,52 @@
+"""Resolve every import reference of a repository to files and symbols."""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+
+from codetour.graph._go import resolve_go
+from codetour.graph._java import resolve_java
+from codetour.graph._js import resolve_js
+from codetour.graph._python import resolve_python
+from codetour.graph._rust import resolve_rust
+from codetour.graph.models import ResolvedImport
+from codetour.graph.repo_index import RepoIndex
+from codetour.graph.symbols import SymbolTable
+from codetour.parse.models import FileParse, Reference, RefKind
+from codetour.scan.languages import Language
+
+
+def resolve_import(
+    importer: FileParse,
+    ref: Reference,
+    index: RepoIndex,
+    table: SymbolTable,
+    parses: dict[str, FileParse],
+) -> ResolvedImport:
+    """Resolve one import reference using the rules of the importer's language."""
+    match importer.language:
+        case Language.TYPESCRIPT | Language.JAVASCRIPT:
+            return resolve_js(importer, ref, index, table, parses)
+        case Language.PYTHON:
+            return resolve_python(importer, ref, index, table)
+        case Language.JAVA:
+            return resolve_java(importer, ref, index, table)
+        case Language.GO:
+            return resolve_go(importer, ref, index)
+        case Language.RUST:
+            return resolve_rust(importer, ref, index, table)
+
+
+def resolve_imports(
+    parses: Sequence[FileParse], index: RepoIndex, table: SymbolTable
+) -> list[ResolvedImport]:
+    """Resolve all imports, in file order then source order, so the result is deterministic."""
+    by_path = {p.path: p for p in parses}
+    out: list[ResolvedImport] = []
+    for parse in sorted(parses, key=lambda p: p.path):
+        out.extend(
+            resolve_import(parse, ref, index, table, by_path)
+            for ref in parse.references
+            if ref.kind is RefKind.IMPORT
+        )
+    return out
