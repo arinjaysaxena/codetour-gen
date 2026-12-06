@@ -17,7 +17,7 @@ Rules for v1:
 ## Milestone 2: parsing (2026-12-07)
 - [x] tree-sitter queries for Python and TS/JS: definitions and references, with tests per query
 - [x] tree-sitter queries for Java, Go and Rust, with tests per query
-- [ ] Parallel parsing with a process pool
+- [x] Parallel parsing with a process pool
 
 ## Milestone 3: graph (2026-12-08)
 - [ ] Symbol table and import resolution per language (relative paths, tsconfig paths, Python packages, Java packages, Go modules)

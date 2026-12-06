@@ -38,6 +38,7 @@ packages = ["codetour"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra --strict-markers"
+markers = ["slow: larger performance checks, still part of the default run"]
 
 [tool.ruff]
 line-length = 100
