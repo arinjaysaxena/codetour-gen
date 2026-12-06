@@ -53,7 +53,7 @@ def resolve_python(
     module_file = next((f for f in (_module_files(index, b) for b in bases) if f), None)
     if whole_module or ref.name == "*":
         if module_file is not None:
-            return resolved(me, ref, (module_file,))
+            return resolved(me, ref, (module_file,), module=True)
         return _missing(me, ref, relative, bases, index)
 
     # `from pkg import name`: name is a symbol of pkg/__init__.py or a submodule of pkg
@@ -65,7 +65,7 @@ def resolve_python(
         (f for f in (_module_files(index, _join(b, ref.name)) for b in bases) if f), None
     )
     if submodule is not None:
-        return resolved(me, ref, (submodule,))
+        return resolved(me, ref, (submodule,), module=True)
     if module_file is not None:
         return resolved(
             me,

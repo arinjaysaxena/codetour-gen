@@ -88,19 +88,19 @@ def _bind(
     if is_mod_decl:
         file = _module_file(index, src, segments)
         if file is not None:
-            return resolved(me, ref, (file,))
+            return resolved(me, ref, (file,), module=True)
         return unresolved(me, ref, f"no file for module {'::'.join(segments)!r}")
 
     file = _module_file(index, src, segments)
     if file is not None:
         if not wanted:
-            return resolved(me, ref, (file,))
+            return resolved(me, ref, (file,), module=True)
         sym = table.top_level(file, wanted[0])
         if sym is not None:
             return resolved(me, ref, (file,), symbol=sym.qualified_name)
         sub = _module_file(index, src, [*segments, wanted[0]])
         if sub is not None:
-            return resolved(me, ref, (sub,))
+            return resolved(me, ref, (sub,), module=True)
         return resolved(
             me,
             ref,

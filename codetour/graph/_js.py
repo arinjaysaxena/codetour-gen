@@ -147,7 +147,7 @@ def resolve_js(
         return external(importer.path, ref)
     whole_module = ref.name in ("*", "default") or ref.name == ref.module
     if whole_module:
-        return resolved(importer.path, ref, (path,))
+        return resolved(importer.path, ref, (path,), module=True)
     bound = _bind(table, parses, index, path, ref.name)
     if bound is None:
         return resolved(

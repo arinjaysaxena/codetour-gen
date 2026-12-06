@@ -34,4 +34,4 @@ def resolve_go(importer: FileParse, ref: Reference, index: RepoIndex) -> Resolve
         return unresolved(
             me, ref, f"no Go files in {directory or '.'!r} for import {import_path!r}"
         )
-    return resolved(me, ref, tuple(sorted(files)))
+    return resolved(me, ref, tuple(sorted(files)), module=True)

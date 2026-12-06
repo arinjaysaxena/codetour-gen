@@ -20,6 +20,7 @@ dependencies = [
   "tree-sitter-java>=0.23",
   "tree-sitter-go>=0.23",
   "tree-sitter-rust>=0.23",
+  "networkx>=3.6.1",
 ]
 
 [project.scripts]
@@ -30,6 +31,7 @@ dev = [
   "pytest>=8",
   "ruff>=0.6",
   "mypy>=1.10",
+  "types-networkx>=3.6.1.20261204",
 ]
 
 [tool.hatch.build.targets.wheel]

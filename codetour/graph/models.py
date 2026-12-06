@@ -34,6 +34,7 @@ class ResolvedImport(BaseModel):
     confidence: Confidence
     targets: tuple[str, ...] = ()
     symbol: str | None = None  # qualified name inside ``targets[0]`` when a named symbol was bound
+    is_module: bool = False  # the import brings a whole module/package into scope, not one name
     note: str | None = None
 
     @property
@@ -49,6 +50,7 @@ def resolved(
     confidence: Confidence = Confidence.HIGH,
     symbol: str | None = None,
     note: str | None = None,
+    module: bool = False,
 ) -> ResolvedImport:
     return ResolvedImport(
         importer=importer,
@@ -58,6 +60,7 @@ def resolved(
         targets=targets,
         symbol=symbol,
         note=note,
+        is_module=module,
     )
 
 

@@ -1,0 +1,241 @@
+from __future__ import annotations
+
+from collections.abc import Mapping
+
+import pytest
+
+from codetour.graph import CodeGraph, Confidence, EdgeKind, build_graph
+from codetour.graph.build import name_affinity
+from codetour.graph.repo_index import RepoIndex
+
+from .conftest import MakeRepo
+
+
+def graph_of(
+    make_repo: MakeRepo, files: Mapping[str, str], configs: Mapping[str, str] | None = None
+) -> CodeGraph:
+    repo = make_repo(files, configs)
+    return build_graph(repo.parses, repo.index, repo.table)
+
+
+def link(g: CodeGraph, kind: EdgeKind, src: str, dst: str) -> Confidence | None:
+    found = [c for s, d, k, c, _ in g.edges() if (s, d, k) == (src, dst, kind)]
+    order = [Confidence.LOW, Confidence.MEDIUM, Confidence.HIGH]
+    return max(found, key=order.index) if found else None
+
+
+PY = {
+    "app/__init__.py": "",
+    "app/base.py": "class Repo:\n    def save(self): ...\n    def audit(self): ...\n",
+    "app/db.py": (
+        "from app.base import Repo\n\n"
+        "class OrderRepo(Repo):\n"
+        "    def put(self):\n"
+        "        self.save()\n"
+        "        self.audit()\n"
+        "        self.nope()\n"
+        "        helper()\n\n"
+        "def helper(): ...\n"
+    ),
+    "app/service.py": (
+        "from app import db\n"
+        "from app.db import OrderRepo, helper\n\n"
+        "class Service:\n"
+        "    def run(self):\n"
+        "        repo = OrderRepo()\n"
+        "        repo.put()\n"
+        "        db.helper()\n"
+        "        OrderRepo.put(repo)\n"
+        "        helper()\n"
+        "        mystery.put()\n"
+    ),
+}
+
+
+def test_inheritance_edge_and_method_lookup_through_base_classes(make_repo: MakeRepo) -> None:
+    g = graph_of(make_repo, PY)
+    assert link(g, EdgeKind.EXTENDS, "app/db.py::OrderRepo", "app/base.py::Repo") is Confidence.HIGH
+    # defined on the base class: found, but one inheritance hop lowers certainty
+    assert (
+        link(g, EdgeKind.CALL, "app/db.py::OrderRepo.put", "app/base.py::Repo.save")
+        is Confidence.MEDIUM
+    )
+    assert (
+        link(g, EdgeKind.CALL, "app/db.py::OrderRepo.put", "app/base.py::Repo.audit")
+        is Confidence.MEDIUM
+    )
+
+
+def test_local_calls_and_unresolvable_self_calls(make_repo: MakeRepo) -> None:
+    g = graph_of(make_repo, PY)
+    assert (
+        link(g, EdgeKind.CALL, "app/db.py::OrderRepo.put", "app/db.py::helper") is Confidence.HIGH
+    )
+    assert not [
+        e for e in g.edges() if e[0] == "app/db.py::OrderRepo.put" and e[1].endswith("nope")
+    ]
+
+
+def test_instantiation_through_a_call_of_a_class(make_repo: MakeRepo) -> None:
+    g = graph_of(make_repo, PY)
+    assert (
+        link(g, EdgeKind.INSTANTIATE, "app/service.py::Service.run", "app/db.py::OrderRepo")
+        is Confidence.HIGH
+    )
+
+
+def test_module_attribute_class_attribute_and_imported_function_calls(make_repo: MakeRepo) -> None:
+    g = graph_of(make_repo, PY)
+    run = "app/service.py::Service.run"
+    assert (
+        link(g, EdgeKind.CALL, run, "app/db.py::helper") is Confidence.HIGH
+    )  # db.helper() and helper()
+    assert link(g, EdgeKind.CALL, run, "app/db.py::OrderRepo.put") is not None
+    # `OrderRepo.put(repo)` names its class, so it is as certain as `helper()`
+    assert g.callees(run, Confidence.HIGH) == ["app/db.py::OrderRepo.put", "app/db.py::helper"]
+
+
+def test_unknown_receiver_is_ambiguous_not_guessed(make_repo: MakeRepo) -> None:
+    files = {
+        **PY,
+        "app/other.py": "class Other:\n    def put(self): ...\n",
+        "app/service.py": "from app.other import Other\n" + PY["app/service.py"],
+    }
+    g = graph_of(make_repo, files)
+    # `mystery.put()` sees two imported `put` methods (db.py and other.py); neither is closer
+    assert any(u.reference.name == "put" and "equally close" in u.reason for u in g.unresolved)
+
+
+def test_callers_and_callees_respect_the_confidence_floor(make_repo: MakeRepo) -> None:
+    g = graph_of(make_repo, PY)
+    assert "app/service.py::Service.run" in g.callers("app/db.py::helper")
+    low = graph_of(
+        make_repo, {"a.py": "def f():\n    x.go()\n", "b.py": "class K:\n    def go(self): ...\n"}
+    )
+    assert low.callees("a.py::f") == []
+    assert low.callees("a.py::f", Confidence.LOW) == ["b.py::K.go"]
+
+
+def test_import_edges_point_at_symbols_when_bound(make_repo: MakeRepo) -> None:
+    g = graph_of(make_repo, PY)
+    assert link(g, EdgeKind.IMPORT, "app/db.py", "app/base.py::Repo") is Confidence.HIGH
+    assert (
+        link(g, EdgeKind.IMPORT, "app/service.py", "app/db.py") is Confidence.HIGH
+    )  # `from app import db`
+
+
+def test_unresolved_imports_are_reported(make_repo: MakeRepo) -> None:
+    g = graph_of(make_repo, {"app/a.py": "from .gone import x\n"})
+    assert [u.reason for u in g.unresolved] == ["cannot find module '.gone'"]
+
+
+def test_file_graph_weights_cross_file_links(make_repo: MakeRepo) -> None:
+    g = graph_of(make_repo, PY)
+    files = g.file_graph()
+    assert files.has_edge("app/service.py", "app/db.py")
+    assert files["app/service.py"]["app/db.py"]["weight"] >= 3
+    assert not files.has_edge("app/db.py", "app/db.py")
+    assert set(files.nodes) == set(g.table.files())
+
+
+JS = {
+    "src/a.ts": (
+        "import { Service } from './service';\n"
+        "import * as util from './util';\n"
+        "export function main() {\n"
+        "  const s = new Service();\n"
+        "  s.run();\n"
+        "  util.format();\n"
+        "  console.log('x');\n"
+        "}\n"
+    ),
+    "src/service.ts": (
+        "export class Service extends Base {\n  run() { this.helper(); }\n  helper() {}\n}\n"
+        "class Base {}\n"
+    ),
+    "src/util.ts": "export function format() {}\n",
+}
+
+
+def test_typescript_namespace_and_instantiation(make_repo: MakeRepo) -> None:
+    g = graph_of(make_repo, JS)
+    main = "src/a.ts::main"
+    assert link(g, EdgeKind.INSTANTIATE, main, "src/service.ts::Service") is Confidence.HIGH
+    assert link(g, EdgeKind.CALL, main, "src/util.ts::format") is Confidence.HIGH
+    assert link(g, EdgeKind.CALL, main, "src/service.ts::Service.run") is Confidence.MEDIUM
+    assert (
+        link(g, EdgeKind.CALL, "src/service.ts::Service.run", "src/service.ts::Service.helper")
+        is Confidence.HIGH
+    )
+    assert (
+        link(g, EdgeKind.EXTENDS, "src/service.ts::Service", "src/service.ts::Base")
+        is Confidence.HIGH
+    )
+    assert not any(u for u in g.unresolved if u.reference.name == "log" and u.reason == "x")
+
+
+def test_external_receivers_never_become_edges(make_repo: MakeRepo) -> None:
+    files = {
+        "a.py": (
+            "import requests\nfrom flask import Flask\n\n"
+            "def f():\n    requests.get('u')\n    Flask(__name__)\n"
+        ),
+        "b.py": "class C:\n    def get(self): ...\n\nclass Flask: ...\n",
+    }
+    g = graph_of(make_repo, files)
+    assert g.callees("a.py::f", Confidence.LOW) == []
+    assert [e for e in g.edges() if e[0] == "a.py::f"] == []
+
+
+def test_name_affinity() -> None:
+    assert name_affinity("service", "OrderService")
+    assert name_affinity("self.repo", "OrderRepository")
+    assert name_affinity("db", "Database")
+    assert name_affinity("svc", "Service")
+    assert name_affinity("orders", "Order")
+    assert not name_affinity("app", "OrderRepo")
+    assert not name_affinity("router", "OrderService")
+
+
+GO = {
+    "go.mod": "module example.com/shop\n",
+    "cmd/main.go": (
+        'package main\nimport (\n  "example.com/shop/orders"\n  "fmt"\n)\n'
+        "func main() {\n  svc := orders.NewService()\n  svc.Place()\n  fmt.Println(1)\n}\n"
+    ),
+    "orders/service.go": (
+        "package orders\ntype Service struct{}\nfunc NewService() *Service { return &Service{} }\n"
+        "func (s *Service) Place() { s.audit() }\nfunc (s *Service) audit() {}\n"
+    ),
+}
+
+
+def test_go_package_qualified_calls(make_repo: MakeRepo) -> None:
+    files = {k: v for k, v in GO.items() if k != "go.mod"}
+    g = graph_of(make_repo, files, {"go.mod": GO["go.mod"]})
+    assert (
+        link(g, EdgeKind.CALL, "cmd/main.go::main", "orders/service.go::NewService")
+        is Confidence.HIGH
+    )
+    assert (
+        link(g, EdgeKind.CALL, "cmd/main.go::main", "orders/service.go::Service.Place")
+        is Confidence.MEDIUM
+    )
+    assert not [e for e in g.edges() if "Println" in e[1]]
+
+
+def test_graph_is_deterministic(make_repo: MakeRepo) -> None:
+    first = graph_of(make_repo, PY).edges()
+    assert first == graph_of(make_repo, dict(reversed(list(PY.items())))).edges()
+
+
+@pytest.mark.parametrize("kind", list(EdgeKind))
+def test_edge_kinds_filter(make_repo: MakeRepo, kind: EdgeKind) -> None:
+    g = graph_of(make_repo, PY)
+    assert all(e[2] is kind for e in g.edges(kind))
+
+
+def test_empty_repository(make_repo: MakeRepo) -> None:
+    g = build_graph([], RepoIndex([]))
+    assert g.edges() == []
+    assert g.unresolved == []
