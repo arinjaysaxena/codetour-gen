@@ -10,7 +10,7 @@ Rules for v1:
 - After v1 ships, keep going down the Roadmap section. There is always a next task.
 
 ## Milestone 1: Python foundation (2026-12-06)
-- [ ] `pyproject.toml` (hatchling), `codetour` package, typer CLI skeleton, ruff, mypy strict, pytest; CI on Python 3.11/3.12/3.13
+- [x] `pyproject.toml` (hatchling), `codetour` package, typer CLI skeleton, ruff, mypy strict, pytest; CI on Python 3.11/3.12/3.13
 - [ ] Repo walker (gitignore-aware, size limits), language detection, content-hash parse cache
 - [ ] Fixture repositories under `tests/fixtures/repos/` (FastAPI, Express, Spring Boot, Go CLI, Rust axum)
 

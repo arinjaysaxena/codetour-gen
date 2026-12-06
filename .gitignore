@@ -1,3 +1,12 @@
 node_modules/
 reports/
 *.log
+.venv/
+__pycache__/
+*.egg-info/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.codetour/
+build/
+dist/
