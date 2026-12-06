@@ -1,0 +1,7 @@
+{
+  "name": "express-shop",
+  "version": "1.0.0",
+  "main": "dist/server.js",
+  "bin": { "shop-admin": "dist/admin.js" },
+  "dependencies": { "express": "^4.19.0" }
+}

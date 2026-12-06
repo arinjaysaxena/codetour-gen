@@ -1,0 +1,54 @@
+"""The fixture repositories are the inputs for every later golden test: pin their shape."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from codetour.scan import Language, scan_repo
+
+REPOS = Path(__file__).parent / "fixtures" / "repos"
+
+EXPECTED: dict[str, dict[Language, int]] = {
+    "fastapi-service": {Language.PYTHON: 5},
+    "express-app": {Language.TYPESCRIPT: 5},
+    "spring-boot-app": {Language.JAVA: 5},
+    "go-cli": {Language.GO: 4},
+    "rust-axum": {Language.RUST: 4},
+}
+
+MARKERS: dict[str, tuple[str, str]] = {
+    "fastapi-service": ("app/main.py", "FastAPI("),
+    "express-app": ("src/server.ts", "app.listen("),
+    "spring-boot-app": ("src/main/java/com/example/shop/OrderController.java", "@RestController"),
+    "go-cli": ("cmd/shop/main.go", "cobra.Command"),
+    "rust-axum": ("src/routes.rs", "Router::new()"),
+}
+
+
+def test_the_five_fixture_repositories_exist() -> None:
+    assert sorted(p.name for p in REPOS.iterdir() if p.is_dir()) == sorted(EXPECTED)
+
+
+@pytest.mark.parametrize("name", sorted(EXPECTED))
+def test_scan_counts_match(name: str) -> None:
+    result = scan_repo(REPOS / name)
+    assert result.count_by_language() == EXPECTED[name]
+    assert not result.truncated
+    # Only empty package markers may be skipped.
+    assert all(path.endswith("__init__.py") for path, _ in result.skipped)
+
+
+@pytest.mark.parametrize("name", sorted(MARKERS))
+def test_each_fixture_contains_its_framework_entry_marker(name: str) -> None:
+    rel, marker = MARKERS[name]
+    assert marker in (REPOS / name / rel).read_text(encoding="utf-8")
+
+
+def test_scan_paths_are_posix_and_sorted() -> None:
+    result = scan_repo(REPOS / "spring-boot-app")
+    paths = [f.path for f in result.files]
+    assert paths == sorted(paths)
+    assert all("\\" not in p for p in paths)
+    assert paths[0].startswith("src/main/java/com/example/shop/")

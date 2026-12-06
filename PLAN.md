@@ -11,8 +11,8 @@ Rules for v1:
 
 ## Milestone 1: Python foundation (2026-12-06)
 - [x] `pyproject.toml` (hatchling), `codetour` package, typer CLI skeleton, ruff, mypy strict, pytest; CI on Python 3.11/3.12/3.13
-- [ ] Repo walker (gitignore-aware, size limits), language detection, content-hash parse cache
-- [ ] Fixture repositories under `tests/fixtures/repos/` (FastAPI, Express, Spring Boot, Go CLI, Rust axum)
+- [x] Repo walker (gitignore-aware, size limits), language detection, content-hash parse cache
+- [x] Fixture repositories under `tests/fixtures/repos/` (FastAPI, Express, Spring Boot, Go CLI, Rust axum)
 
 ## Milestone 2: parsing (2026-12-07)
 - [ ] tree-sitter queries for Python and TS/JS: definitions and references, with tests per query

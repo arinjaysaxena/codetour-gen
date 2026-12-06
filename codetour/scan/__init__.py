@@ -1,5 +1,6 @@
 """Repository scanning: language detection, gitignore-aware walking, parse cache."""
 
+from codetour.scan.cache import ParseCache
 from codetour.scan.languages import Language, detect_language
 from codetour.scan.walker import (
     ScanLimits,
@@ -11,6 +12,7 @@ from codetour.scan.walker import (
 
 __all__ = [
     "Language",
+    "ParseCache",
     "ScanLimits",
     "ScanResult",
     "SkipReason",
