@@ -10,6 +10,7 @@ from typing import Annotated
 import typer
 
 from codetour import __version__
+from codetour.export import ViewerNotBuiltError, make_bundle, write_site
 from codetour.narrate import OpenAICompatClient
 from codetour.parse import parse_repo
 from codetour.pipeline import analyse, tell_tour
@@ -108,6 +109,62 @@ def stats(
         typer.echo(
             f"warning: stopped at --max-files {max_files}; later files were not scanned", err=True
         )
+
+
+@app.command()
+def build(
+    path: Annotated[Path, typer.Argument(help="Repository directory to tour.")] = Path("."),
+    output: Annotated[Path, typer.Option("-o", "--output", help="Site directory to write.")] = Path(
+        "tour"
+    ),
+    depth: Annotated[Depth, typer.Option(help="How long the tour should be.")] = Depth.STANDARD,
+    max_files: Annotated[int, typer.Option(min=1, help="Stop after this many files.")] = 5000,
+    model: Annotated[
+        str | None,
+        typer.Option(
+            help="Model for narration (env CODETOUR_MODEL). Without one, templates are used."
+        ),
+    ] = None,
+    base_url: Annotated[
+        str | None, typer.Option(help="OpenAI-compatible endpoint (env CODETOUR_BASE_URL).")
+    ] = None,
+    viewer: Annotated[
+        Path | None,
+        typer.Option(help="Directory with the built viewer (env CODETOUR_VIEWER_DIST)."),
+    ] = None,
+    no_cache: Annotated[
+        bool, typer.Option("--no-cache", help="Do not read or write the parse cache.")
+    ] = False,
+) -> None:
+    """Analyse the repository and write a static, deployable tour site."""
+    if not path.is_dir():
+        typer.echo(f"error: {path} is not a directory", err=True)
+        raise typer.Exit(2)
+    started = time.perf_counter()
+    analysis = analyse(
+        path,
+        max_files=max_files,
+        cache_dir=None if no_cache else path / ".codetour" / "cache",
+    )
+    client = OpenAICompatClient.from_env(model=model, base_url=base_url)
+    tour, report = tell_tour(analysis, depth, client)
+    for problem in report.problems:
+        typer.echo(f"warning: narration: {problem}", err=True)
+    if report.model_disabled:
+        typer.echo("warning: model unreachable; the rest of the tour uses templates", err=True)
+    bundle, collected = make_bundle(tour, analysis.root)
+    for skipped_path, reason in collected.skipped:
+        typer.echo(f"warning: {skipped_path} not included in the site: {reason}", err=True)
+    try:
+        index = write_site(bundle, output, viewer)
+    except ViewerNotBuiltError as error:
+        typer.echo(f"error: {error}", err=True)
+        raise typer.Exit(2) from error
+    elapsed = time.perf_counter() - started
+    typer.echo(
+        f"Parsed {tour.stats.files} files, {tour.stats.symbols} symbols in {elapsed:.1f}s\n"
+        f"Tour: {tour.stats.stops} stops in {len(tour.chapters)} chapters → {index}"
+    )
 
 
 @app.command(name="json")
