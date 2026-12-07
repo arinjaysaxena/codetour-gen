@@ -26,7 +26,7 @@ Rules for v1:
 
 ## Milestone 4: entry points + ranking (2026-12-09)
 - [x] Entry detectors from the DESIGN.md table, each with a fixture test
-- [ ] Importance ranking: PageRank, fan-in, git churn, doc mentions; exclusions for tests, generated and vendored code
+- [x] Importance ranking: PageRank, fan-in, git churn, doc mentions; exclusions for tests, generated and vendored code
 
 ## Milestone 5: planner + narration (2026-12-10)
 - [ ] Chaptered planner (entry, flow, core domain, infrastructure), stop trimming, depth levels
