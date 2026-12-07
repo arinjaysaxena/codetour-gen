@@ -34,7 +34,7 @@ Rules for v1:
 - [x] `tour.json` schema (versioned) and golden tours for every fixture repository
 
 ## Milestone 6: viewer (2026-12-11)
-- [ ] Vite + React + TypeScript viewer: chapter sidebar, keyboard navigation, Shiki code pane, narration, deep links, themes
+- [x] Vite + React + TypeScript viewer: chapter sidebar, keyboard navigation, Shiki code pane, narration, deep links, themes
 - [ ] ELK dependency minimap with current-stop highlight
 - [ ] Bundle the viewer into the Python package; `codetour build` writes a static site; Playwright smoke test
 

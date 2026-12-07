@@ -1,0 +1,69 @@
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { App } from '../src/App.js';
+import { fastapiBundle } from './fixture.js';
+
+beforeEach(() => {
+  window.location.hash = '';
+  window.matchMedia = ((query: string) => ({ matches: false, media: query, addEventListener: () => undefined, removeEventListener: () => undefined })) as unknown as typeof window.matchMedia;
+});
+afterEach(cleanup);
+
+function setHash(hash: string): void {
+  act(() => {
+    window.location.hash = hash;
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+  });
+}
+
+describe('App', () => {
+  it('opens on the first stop and shows narration and the stop counter', async () => {
+    const bundle = fastapiBundle();
+    render(<App bundle={bundle} />);
+    expect(screen.getByText(`Stop 1 of ${String(bundle.tour.stats.stops)}`)).toBeTruthy();
+    const first = bundle.tour.chapters[0]?.stops[0];
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(first?.name);
+    expect(await screen.findByLabelText(/^Code for/)).toBeTruthy();
+  });
+
+  it('follows deep links and falls back for unknown ones', () => {
+    render(<App bundle={fastapiBundle()} />);
+    setHash('#/stop/3');
+    expect(screen.getByText(/^Stop 3 of/)).toBeTruthy();
+    setHash('#/stop/999');
+    expect(screen.getByText(/^Stop 1 of/)).toBeTruthy();
+  });
+
+  it('moves with the keyboard but not while typing', () => {
+    render(<App bundle={fastapiBundle()} />);
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    expect(window.location.hash).toBe('#/stop/2');
+    setHash('#/stop/2');
+    fireEvent.keyDown(window, { key: 'k' });
+    expect(window.location.hash).toBe('#/stop/1');
+    const input = document.createElement('input');
+    document.body.append(input);
+    fireEvent.keyDown(input, { key: 'j' });
+    expect(window.location.hash).toBe('#/stop/1');
+    input.remove();
+  });
+
+  it('marks the current stop in the sidebar and disables Previous on the first stop', () => {
+    render(<App bundle={fastapiBundle()} />);
+    expect(screen.getAllByRole('link', { current: 'step' })).toHaveLength(1);
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Previous' }).disabled).toBe(true);
+  });
+
+  it('toggles the theme and remembers it', () => {
+    render(<App bundle={fastapiBundle()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Toggle theme' }));
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    expect(window.localStorage.getItem('codetour-theme')).toBe('dark');
+  });
+
+  it('says so when a stop has no bundled source', () => {
+    const bundle = fastapiBundle();
+    render(<App bundle={{ ...bundle, sources: {} }} />);
+    expect(screen.getByText(/source for this file was not included/)).toBeTruthy();
+  });
+});

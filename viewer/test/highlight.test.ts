@@ -1,0 +1,30 @@
+import { describe, expect, it } from 'vitest';
+import { escapeHtml, highlightLines, languageFor } from '../src/highlight.js';
+
+describe('languageFor', () => {
+  it('maps extensions and aliases, and gives up on unknown files', () => {
+    expect(languageFor('app/main.py')).toBe('py');
+    expect(languageFor('src/index.MTS')).toBe('ts');
+    expect(languageFor('Makefile')).toBeUndefined();
+    expect(languageFor('notes.txt')).toBeUndefined();
+  });
+});
+
+describe('highlightLines', () => {
+  it('returns one entry per line with escaped, coloured tokens', async () => {
+    const lines = await highlightLines('def f():\n    return "<x>"\n', 'a.py', 'light');
+    expect(lines.map((l) => l.number)).toEqual([1, 2, 3]);
+    expect(lines[0]?.html).toContain('style="color:');
+    expect(lines[1]?.html).toContain('&lt;x&gt;');
+    expect(lines[1]?.html).not.toContain('<x>');
+  });
+
+  it('shows unsupported files as escaped plain text', async () => {
+    const lines = await highlightLines('a < b\r\nc', 'notes.txt', 'dark');
+    expect(lines).toEqual([
+      { number: 1, html: 'a &lt; b' },
+      { number: 2, html: 'c' },
+    ]);
+    expect(escapeHtml('"&')).toBe('&quot;&amp;');
+  });
+});
