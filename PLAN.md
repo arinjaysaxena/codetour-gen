@@ -29,7 +29,7 @@ Rules for v1:
 - [x] Importance ranking: PageRank, fan-in, git churn, doc mentions; exclusions for tests, generated and vendored code
 
 ## Milestone 5: planner + narration (2026-12-10)
-- [ ] Chaptered planner (entry, flow, core domain, infrastructure), stop trimming, depth levels
+- [x] Chaptered planner (entry, flow, core domain, infrastructure), stop trimming, depth levels
 - [ ] Grounded narration with pydantic validation and an identifier check; deterministic template fallback
 - [ ] `tour.json` schema (versioned) and golden tours for every fixture repository
 

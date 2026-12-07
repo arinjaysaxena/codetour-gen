@@ -63,7 +63,16 @@ def git_churn(
     """Churn for a git work tree, or ``{}`` when ``root`` is not one (or git is unavailable)."""
     try:
         result = subprocess.run(
-            ["git", "-C", str(root), "log", "--numstat", f"--format={_MARKER}%ct", "--no-merges"],
+            [
+                "git",
+                "-C",
+                str(root),
+                "log",
+                "--numstat",
+                f"--format={_MARKER}%ct",
+                "--no-merges",
+                "--relative",
+            ],
             capture_output=True,
             text=True,
             encoding="utf-8",
