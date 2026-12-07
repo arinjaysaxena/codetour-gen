@@ -9,6 +9,7 @@ from pathlib import Path
 
 from codetour.entry import EntryPoint, detect_entry_points
 from codetour.graph import CodeGraph, RepoIndex, SymbolTable, build_graph
+from codetour.narrate import ChatClient, NarrationReport, narrate_tour
 from codetour.parse import ParseOutcome, parse_repo
 from codetour.plan import Depth, Tour, plan_tour
 from codetour.rank import Ranking, git_churn, rank_repo
@@ -103,3 +104,11 @@ def build_tour(analysis: Analysis, depth: Depth = Depth.STANDARD) -> Tour:
         repo=analysis.root.name,
         depth=depth,
     )
+
+
+def tell_tour(
+    analysis: Analysis, depth: Depth = Depth.STANDARD, client: ChatClient | None = None
+) -> tuple[Tour, NarrationReport]:
+    """Plan the tour and narrate it: with the model when given, else from graph facts."""
+    planned = build_tour(analysis, depth)
+    return narrate_tour(planned, analysis.code, analysis.read, client)

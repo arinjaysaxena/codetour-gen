@@ -1,0 +1,322 @@
+{
+  "schema_version": 1,
+  "repo": "rust-axum",
+  "depth": "standard",
+  "stats": {
+    "files": 4,
+    "symbols": 9,
+    "entry_points": 3,
+    "stops": 7
+  },
+  "chapters": [
+    {
+      "kind": "entry",
+      "title": "Entry: where execution starts",
+      "summary": {
+        "summary": "2 places where execution or requests enter: `main` and `router`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 1,
+          "symbol_id": "src/main.rs::main",
+          "name": "main",
+          "kind": "function",
+          "path": "src/main.rs",
+          "start_line": 8,
+          "end_line": 13,
+          "shown": [
+            {
+              "start": 8,
+              "end": 13
+            }
+          ],
+          "signature": "async fn main()",
+          "role": "program entry · fn main",
+          "entry": {
+            "kind": "program",
+            "framework": "rust",
+            "label": "fn main"
+          },
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [
+            {
+              "id": "src/db.rs::Db",
+              "name": "Db",
+              "path": "src/db.rs",
+              "line": 7,
+              "signature": "pub struct Db"
+            },
+            {
+              "id": "src/routes.rs::router",
+              "name": "router",
+              "path": "src/routes.rs",
+              "line": 11,
+              "signature": "pub fn router(state: Arc<Db>) -> Router"
+            }
+          ],
+          "n_callers": 0,
+          "n_callees": 2,
+          "score": 0.1749,
+          "narration": {
+            "summary": "Execution starts in `main` (fn main). It relies on `Db` and `router`.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 2,
+          "symbol_id": "src/routes.rs::router",
+          "name": "router",
+          "kind": "function",
+          "path": "src/routes.rs",
+          "start_line": 11,
+          "end_line": 16,
+          "shown": [
+            {
+              "start": 11,
+              "end": 16
+            }
+          ],
+          "signature": "pub fn router(state: Arc<Db>) -> Router",
+          "role": "http entry · POST /orders",
+          "entry": {
+            "kind": "http",
+            "framework": "axum",
+            "label": "POST /orders"
+          },
+          "link_from_previous": null,
+          "callers": [
+            {
+              "id": "src/main.rs::main",
+              "name": "main",
+              "path": "src/main.rs",
+              "line": 8,
+              "signature": "async fn main()"
+            }
+          ],
+          "callees": [],
+          "n_callers": 1,
+          "n_callees": 0,
+          "score": 0.3493,
+          "narration": {
+            "summary": "`router` handles `POST /orders` (axum). It is used from 1 place: `main`. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    },
+    {
+      "kind": "domain",
+      "title": "Core domain: the model and its rules",
+      "summary": {
+        "summary": "The highest-ranked models and services that the flow touches or leans on: `Order`, `NewOrder`, `create_order` and `read_order`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 3,
+          "symbol_id": "src/models.rs::Order",
+          "name": "Order",
+          "kind": "struct",
+          "path": "src/models.rs",
+          "start_line": 4,
+          "end_line": 8,
+          "shown": [
+            {
+              "start": 4,
+              "end": 8
+            }
+          ],
+          "signature": "pub struct Order",
+          "role": "core domain · rank 1",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [
+            {
+              "id": "src/db.rs::Db.insert",
+              "name": "Db.insert",
+              "path": "src/db.rs",
+              "line": 12,
+              "signature": "pub fn insert(&self, new: NewOrder) -> Order"
+            }
+          ],
+          "callees": [],
+          "n_callers": 1,
+          "n_callees": 0,
+          "score": 0.65,
+          "narration": {
+            "summary": "`Order` is one of the most central structs here, defined in `src/models.rs`. It is used from 1 place: `Db.insert`. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 4,
+          "symbol_id": "src/models.rs::NewOrder",
+          "name": "NewOrder",
+          "kind": "struct",
+          "path": "src/models.rs",
+          "start_line": 11,
+          "end_line": 14,
+          "shown": [
+            {
+              "start": 11,
+              "end": 14
+            }
+          ],
+          "signature": "pub struct NewOrder",
+          "role": "core domain · rank 2",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.3749,
+          "narration": {
+            "summary": "`NewOrder` is one of the most central structs here, defined in `src/models.rs`. Nothing else in the repository uses it directly. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 5,
+          "symbol_id": "src/routes.rs::create_order",
+          "name": "create_order",
+          "kind": "function",
+          "path": "src/routes.rs",
+          "start_line": 18,
+          "end_line": 20,
+          "shown": [
+            {
+              "start": 18,
+              "end": 20
+            }
+          ],
+          "signature": "async fn create_order(State(db): State<Arc<Db>>, Json(new): Json<NewOrder>) -> Json<Order>",
+          "role": "core domain · rank 3",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [
+            {
+              "id": "src/db.rs::Db.insert",
+              "name": "Db.insert",
+              "path": "src/db.rs",
+              "line": 12,
+              "signature": "pub fn insert(&self, new: NewOrder) -> Order"
+            }
+          ],
+          "n_callers": 0,
+          "n_callees": 1,
+          "score": 0.1749,
+          "narration": {
+            "summary": "`create_order` is one of the most central functions here, defined in `src/routes.rs`. Nothing else in the repository uses it directly. It relies on `Db.insert`.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 6,
+          "symbol_id": "src/routes.rs::read_order",
+          "name": "read_order",
+          "kind": "function",
+          "path": "src/routes.rs",
+          "start_line": 22,
+          "end_line": 24,
+          "shown": [
+            {
+              "start": 22,
+              "end": 24
+            }
+          ],
+          "signature": "async fn read_order(State(db): State<Arc<Db>>, Path(id): Path<u64>) -> Result<Json<Order>, StatusCode>",
+          "role": "core domain · rank 4",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [
+            {
+              "id": "src/db.rs::Db.get",
+              "name": "Db.get",
+              "path": "src/db.rs",
+              "line": 20,
+              "signature": "pub fn get(&self, id: u64) -> Option<Order>"
+            }
+          ],
+          "n_callers": 0,
+          "n_callees": 1,
+          "score": 0.1749,
+          "narration": {
+            "summary": "`read_order` is one of the most central functions here, defined in `src/routes.rs`. Nothing else in the repository uses it directly. It relies on `Db.get`.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    },
+    {
+      "kind": "infrastructure",
+      "title": "Infrastructure: storage, clients and configuration",
+      "summary": {
+        "summary": "The persistence, clients and configuration the code above relies on: `Db`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 7,
+          "symbol_id": "src/db.rs::Db",
+          "name": "Db",
+          "kind": "struct",
+          "path": "src/db.rs",
+          "start_line": 7,
+          "end_line": 9,
+          "shown": [
+            {
+              "start": 7,
+              "end": 9
+            }
+          ],
+          "signature": "pub struct Db",
+          "role": "infrastructure · rank 1",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [
+            {
+              "id": "src/main.rs::main",
+              "name": "main",
+              "path": "src/main.rs",
+              "line": 8,
+              "signature": "async fn main()"
+            }
+          ],
+          "callees": [],
+          "n_callers": 1,
+          "n_callees": 0,
+          "score": 0.4493,
+          "narration": {
+            "summary": "`Db` is plumbing the rest of the code relies on: a struct in `src/db.rs`. It is used from 1 place: `main`. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    }
+  ]
+}

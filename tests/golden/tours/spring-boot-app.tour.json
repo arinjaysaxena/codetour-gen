@@ -1,0 +1,298 @@
+{
+  "schema_version": 1,
+  "repo": "spring-boot-app",
+  "depth": "standard",
+  "stats": {
+    "files": 5,
+    "symbols": 18,
+    "entry_points": 3,
+    "stops": 6
+  },
+  "chapters": [
+    {
+      "kind": "entry",
+      "title": "Entry: where execution starts",
+      "summary": {
+        "summary": "3 places where execution or requests enter: `ShopApplication.main`, `OrderController.create` and `OrderController.read`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 1,
+          "symbol_id": "src/main/java/com/example/shop/ShopApplication.java::ShopApplication.main",
+          "name": "ShopApplication.main",
+          "kind": "method",
+          "path": "src/main/java/com/example/shop/ShopApplication.java",
+          "start_line": 8,
+          "end_line": 10,
+          "shown": [
+            {
+              "start": 8,
+              "end": 10
+            }
+          ],
+          "signature": "public static void main(String[] args)",
+          "role": "program entry · static void main",
+          "entry": {
+            "kind": "program",
+            "framework": "java",
+            "label": "static void main"
+          },
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.1749,
+          "narration": {
+            "summary": "Execution starts in `ShopApplication.main` (static void main). It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 2,
+          "symbol_id": "src/main/java/com/example/shop/OrderController.java::OrderController.create",
+          "name": "OrderController.create",
+          "kind": "method",
+          "path": "src/main/java/com/example/shop/OrderController.java",
+          "start_line": 20,
+          "end_line": 23,
+          "shown": [
+            {
+              "start": 20,
+              "end": 23
+            }
+          ],
+          "signature": "@PostMapping public Order create(@RequestParam String customer, @RequestParam int quantity)",
+          "role": "http entry · POST /orders",
+          "entry": {
+            "kind": "http",
+            "framework": "spring",
+            "label": "POST /orders"
+          },
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [
+            {
+              "id": "src/main/java/com/example/shop/OrderService.java::OrderService.place",
+              "name": "OrderService.place",
+              "path": "src/main/java/com/example/shop/OrderService.java",
+              "line": 16,
+              "signature": "public Order place(String customer, int quantity)"
+            }
+          ],
+          "n_callers": 0,
+          "n_callees": 1,
+          "score": 0.1749,
+          "narration": {
+            "summary": "`OrderController.create` handles `POST /orders` (spring). It relies on `OrderService.place`.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 3,
+          "symbol_id": "src/main/java/com/example/shop/OrderController.java::OrderController.read",
+          "name": "OrderController.read",
+          "kind": "method",
+          "path": "src/main/java/com/example/shop/OrderController.java",
+          "start_line": 25,
+          "end_line": 28,
+          "shown": [
+            {
+              "start": 25,
+              "end": 28
+            }
+          ],
+          "signature": "@GetMapping(\"/{id}\") public ResponseEntity<Order> read(@PathVariable long id)",
+          "role": "http entry · GET /orders/{id}",
+          "entry": {
+            "kind": "http",
+            "framework": "spring",
+            "label": "GET /orders/{id}"
+          },
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [
+            {
+              "id": "src/main/java/com/example/shop/OrderService.java::OrderService.find",
+              "name": "OrderService.find",
+              "path": "src/main/java/com/example/shop/OrderService.java",
+              "line": 23,
+              "signature": "public Optional<Order> find(long id)"
+            }
+          ],
+          "n_callers": 0,
+          "n_callees": 1,
+          "score": 0.1749,
+          "narration": {
+            "summary": "`OrderController.read` handles `GET /orders/{id}` (spring). It relies on `OrderService.find`.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    },
+    {
+      "kind": "flow",
+      "title": "Flow: what happens next",
+      "summary": {
+        "summary": "The heaviest call path from the entry points towards the domain: `OrderService.place` → `Order`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 4,
+          "symbol_id": "src/main/java/com/example/shop/OrderService.java::OrderService.place",
+          "name": "OrderService.place",
+          "kind": "method",
+          "path": "src/main/java/com/example/shop/OrderService.java",
+          "start_line": 16,
+          "end_line": 21,
+          "shown": [
+            {
+              "start": 16,
+              "end": 21
+            }
+          ],
+          "signature": "public Order place(String customer, int quantity)",
+          "role": "flow step 1 of 2",
+          "entry": null,
+          "link_from_previous": {
+            "kind": "call",
+            "confidence": "medium"
+          },
+          "callers": [
+            {
+              "id": "src/main/java/com/example/shop/OrderController.java::OrderController.create",
+              "name": "OrderController.create",
+              "path": "src/main/java/com/example/shop/OrderController.java",
+              "line": 20,
+              "signature": "@PostMapping public Order create(@RequestParam String customer, @RequestParam int quantity)"
+            }
+          ],
+          "callees": [
+            {
+              "id": "src/main/java/com/example/shop/Order.java::Order",
+              "name": "Order",
+              "path": "src/main/java/com/example/shop/Order.java",
+              "line": 3,
+              "signature": "public class Order"
+            },
+            {
+              "id": "src/main/java/com/example/shop/OrderRepository.java::OrderRepository.save",
+              "name": "OrderRepository.save",
+              "path": "src/main/java/com/example/shop/OrderRepository.java",
+              "line": 12,
+              "signature": "public Order save(Order order)"
+            }
+          ],
+          "n_callers": 1,
+          "n_callees": 2,
+          "score": 0.5236,
+          "narration": {
+            "summary": "`OrderService.place` is step 1 of 2 on the main path, reached from `OrderController.read`. It is used from 1 place: `OrderController.create`. It relies on `Order` and `OrderRepository.save`.",
+            "watch_out": [
+              "The link from the previous stop was matched by name, so check it in the code."
+            ],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 5,
+          "symbol_id": "src/main/java/com/example/shop/Order.java::Order",
+          "name": "Order",
+          "kind": "class",
+          "path": "src/main/java/com/example/shop/Order.java",
+          "start_line": 3,
+          "end_line": 17,
+          "shown": [
+            {
+              "start": 3,
+              "end": 17
+            }
+          ],
+          "signature": "public class Order",
+          "role": "flow step 2 of 2",
+          "entry": null,
+          "link_from_previous": {
+            "kind": "instantiate",
+            "confidence": "medium"
+          },
+          "callers": [
+            {
+              "id": "src/main/java/com/example/shop/OrderService.java::OrderService.place",
+              "name": "OrderService.place",
+              "path": "src/main/java/com/example/shop/OrderService.java",
+              "line": 16,
+              "signature": "public Order place(String customer, int quantity)"
+            }
+          ],
+          "callees": [],
+          "n_callers": 1,
+          "n_callees": 0,
+          "score": 0.5125,
+          "narration": {
+            "summary": "`Order` is step 2 of 2 on the main path, reached from `OrderService.place`. It is used from 1 place: `OrderService.place`. It does not depend on other code in this repository.",
+            "watch_out": [
+              "The link from the previous stop was matched by name, so check it in the code."
+            ],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    },
+    {
+      "kind": "infrastructure",
+      "title": "Infrastructure: storage, clients and configuration",
+      "summary": {
+        "summary": "The persistence, clients and configuration the code above relies on: `OrderRepository`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 6,
+          "symbol_id": "src/main/java/com/example/shop/OrderRepository.java::OrderRepository",
+          "name": "OrderRepository",
+          "kind": "class",
+          "path": "src/main/java/com/example/shop/OrderRepository.java",
+          "start_line": 8,
+          "end_line": 20,
+          "shown": [
+            {
+              "start": 8,
+              "end": 20
+            }
+          ],
+          "signature": "@Repository public class OrderRepository",
+          "role": "infrastructure · rank 1",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.1749,
+          "narration": {
+            "summary": "`OrderRepository` is plumbing the rest of the code relies on: a class in `src/main/java/com/example/shop/OrderRepository.java`. Nothing else in the repository uses it directly. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    }
+  ]
+}

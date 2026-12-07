@@ -71,6 +71,9 @@ class Narration(_Frozen):
     summary: str
     watch_out: tuple[str, ...] = ()
     source: Literal["model", "template"] = "template"
+    removed: tuple[str, ...] = Field(
+        default=(), description="identifiers the model invented; their sentences were dropped"
+    )
 
 
 class Stop(_Frozen):
@@ -88,6 +91,8 @@ class Stop(_Frozen):
     link_from_previous: Link | None = None
     callers: tuple[Neighbor, ...] = ()
     callees: tuple[Neighbor, ...] = ()
+    n_callers: int = Field(default=0, ge=0, description="all callers, of which some are listed")
+    n_callees: int = Field(default=0, ge=0)
     score: float = 0.0
     narration: Narration | None = None
 

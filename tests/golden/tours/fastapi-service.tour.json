@@ -1,0 +1,360 @@
+{
+  "schema_version": 1,
+  "repo": "fastapi-service",
+  "depth": "standard",
+  "stats": {
+    "files": 5,
+    "symbols": 14,
+    "entry_points": 3,
+    "stops": 7
+  },
+  "chapters": [
+    {
+      "kind": "entry",
+      "title": "Entry: where execution starts",
+      "summary": {
+        "summary": "3 places where execution or requests enter: `create_order`, `read_order` and `health`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 1,
+          "symbol_id": "app/routers/orders.py::create_order",
+          "name": "create_order",
+          "kind": "function",
+          "path": "app/routers/orders.py",
+          "start_line": 10,
+          "end_line": 12,
+          "shown": [
+            {
+              "start": 10,
+              "end": 12
+            }
+          ],
+          "signature": "def create_order(customer: str, sku: str, quantity: int = 1) -> dict[str, int]",
+          "role": "http entry · POST /",
+          "entry": {
+            "kind": "http",
+            "framework": "fastapi",
+            "label": "POST /"
+          },
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [
+            {
+              "id": "app/models.py::Item",
+              "name": "Item",
+              "path": "app/models.py",
+              "line": 5,
+              "signature": "class Item"
+            },
+            {
+              "id": "app/services/order_service.py::OrderService.place",
+              "name": "OrderService.place",
+              "path": "app/services/order_service.py",
+              "line": 10,
+              "signature": "def place(self, customer: str, items: list[Item]) -> Order"
+            }
+          ],
+          "n_callers": 0,
+          "n_callees": 2,
+          "score": 0.2035,
+          "narration": {
+            "summary": "`create_order` handles `POST /` (fastapi). It relies on `Item` and `OrderService.place`.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 2,
+          "symbol_id": "app/routers/orders.py::read_order",
+          "name": "read_order",
+          "kind": "function",
+          "path": "app/routers/orders.py",
+          "start_line": 16,
+          "end_line": 20,
+          "shown": [
+            {
+              "start": 16,
+              "end": 20
+            }
+          ],
+          "signature": "def read_order(order_id: int) -> dict[str, object]",
+          "role": "http entry · GET /{order_id}",
+          "entry": {
+            "kind": "http",
+            "framework": "fastapi",
+            "label": "GET /{order_id}"
+          },
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [
+            {
+              "id": "app/models.py::Order.total_quantity",
+              "name": "Order.total_quantity",
+              "path": "app/models.py",
+              "line": 16,
+              "signature": "def total_quantity(self) -> int"
+            },
+            {
+              "id": "app/services/order_service.py::OrderService.find",
+              "name": "OrderService.find",
+              "path": "app/services/order_service.py",
+              "line": 17,
+              "signature": "def find(self, order_id: int) -> Order | None"
+            }
+          ],
+          "n_callers": 0,
+          "n_callees": 2,
+          "score": 0.2035,
+          "narration": {
+            "summary": "`read_order` handles `GET /{order_id}` (fastapi). It relies on `Order.total_quantity` and `OrderService.find`.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 3,
+          "symbol_id": "app/main.py::health",
+          "name": "health",
+          "kind": "function",
+          "path": "app/main.py",
+          "start_line": 10,
+          "end_line": 11,
+          "shown": [
+            {
+              "start": 10,
+              "end": 11
+            }
+          ],
+          "signature": "def health() -> dict[str, str]",
+          "role": "http entry · GET /health",
+          "entry": {
+            "kind": "http",
+            "framework": "fastapi",
+            "label": "GET /health"
+          },
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.2035,
+          "narration": {
+            "summary": "`health` handles `GET /health` (fastapi). It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    },
+    {
+      "kind": "flow",
+      "title": "Flow: what happens next",
+      "summary": {
+        "summary": "The heaviest call path from the entry points towards the domain: `OrderService.place` → `Order`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 4,
+          "symbol_id": "app/services/order_service.py::OrderService.place",
+          "name": "OrderService.place",
+          "kind": "method",
+          "path": "app/services/order_service.py",
+          "start_line": 10,
+          "end_line": 15,
+          "shown": [
+            {
+              "start": 10,
+              "end": 15
+            }
+          ],
+          "signature": "def place(self, customer: str, items: list[Item]) -> Order",
+          "role": "flow step 1 of 2",
+          "entry": null,
+          "link_from_previous": {
+            "kind": "call",
+            "confidence": "medium"
+          },
+          "callers": [
+            {
+              "id": "app/routers/orders.py::create_order",
+              "name": "create_order",
+              "path": "app/routers/orders.py",
+              "line": 10,
+              "signature": "def create_order(customer: str, sku: str, quantity: int = 1) -> dict[str, int]"
+            }
+          ],
+          "callees": [
+            {
+              "id": "app/models.py::Order",
+              "name": "Order",
+              "path": "app/models.py",
+              "line": 11,
+              "signature": "class Order"
+            },
+            {
+              "id": "app/db.py::OrderRepo.save",
+              "name": "OrderRepo.save",
+              "path": "app/db.py",
+              "line": 8,
+              "signature": "def save(self, order: Order) -> Order"
+            }
+          ],
+          "n_callers": 1,
+          "n_callees": 2,
+          "score": 0.39,
+          "narration": {
+            "summary": "`OrderService.place` is step 1 of 2 on the main path, reached from `health`. It is used from 1 place: `create_order`. It relies on `Order` and `OrderRepo.save`.",
+            "watch_out": [
+              "The link from the previous stop was matched by name, so check it in the code."
+            ],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 5,
+          "symbol_id": "app/models.py::Order",
+          "name": "Order",
+          "kind": "class",
+          "path": "app/models.py",
+          "start_line": 11,
+          "end_line": 17,
+          "shown": [
+            {
+              "start": 11,
+              "end": 17
+            }
+          ],
+          "signature": "class Order",
+          "role": "flow step 2 of 2",
+          "entry": null,
+          "link_from_previous": {
+            "kind": "instantiate",
+            "confidence": "high"
+          },
+          "callers": [
+            {
+              "id": "app/services/order_service.py::OrderService.place",
+              "name": "OrderService.place",
+              "path": "app/services/order_service.py",
+              "line": 10,
+              "signature": "def place(self, customer: str, items: list[Item]) -> Order"
+            }
+          ],
+          "callees": [],
+          "n_callers": 1,
+          "n_callees": 0,
+          "score": 0.5268,
+          "narration": {
+            "summary": "`Order` is step 2 of 2 on the main path, reached from `OrderService.place`. It is used from 1 place: `OrderService.place`. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    },
+    {
+      "kind": "domain",
+      "title": "Core domain: the model and its rules",
+      "summary": {
+        "summary": "The highest-ranked models and services that the flow touches or leans on: `Item`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 6,
+          "symbol_id": "app/models.py::Item",
+          "name": "Item",
+          "kind": "class",
+          "path": "app/models.py",
+          "start_line": 5,
+          "end_line": 7,
+          "shown": [
+            {
+              "start": 5,
+              "end": 7
+            }
+          ],
+          "signature": "class Item",
+          "role": "core domain · rank 1",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [
+            {
+              "id": "app/routers/orders.py::create_order",
+              "name": "create_order",
+              "path": "app/routers/orders.py",
+              "line": 10,
+              "signature": "def create_order(customer: str, sku: str, quantity: int = 1) -> dict[str, int]"
+            }
+          ],
+          "callees": [],
+          "n_callers": 1,
+          "n_callees": 0,
+          "score": 0.49,
+          "narration": {
+            "summary": "`Item` is one of the most central classs here, defined in `app/models.py`. It is used from 1 place: `create_order`. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    },
+    {
+      "kind": "infrastructure",
+      "title": "Infrastructure: storage, clients and configuration",
+      "summary": {
+        "summary": "The persistence, clients and configuration the code above relies on: `OrderRepo`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 7,
+          "symbol_id": "app/db.py::OrderRepo",
+          "name": "OrderRepo",
+          "kind": "class",
+          "path": "app/db.py",
+          "start_line": 4,
+          "end_line": 13,
+          "shown": [
+            {
+              "start": 4,
+              "end": 13
+            }
+          ],
+          "signature": "class OrderRepo",
+          "role": "infrastructure · rank 1",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.4535,
+          "narration": {
+            "summary": "`OrderRepo` is plumbing the rest of the code relies on: a class in `app/db.py`. Nothing else in the repository uses it directly. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    }
+  ]
+}

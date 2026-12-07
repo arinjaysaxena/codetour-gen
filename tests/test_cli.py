@@ -57,3 +57,58 @@ def test_stats_reports_symbols_and_references_and_uses_the_cache(tmp_path: Path)
 def test_stats_rejects_a_missing_directory(tmp_path: Path) -> None:
     result = runner.invoke(app, ["stats", str(tmp_path / "nope")])
     assert result.exit_code == 2
+
+
+FIXTURE_REPOS = Path(__file__).parent / "fixtures" / "repos"
+
+
+def test_json_prints_a_valid_narrated_tour() -> None:
+    result = runner.invoke(app, ["json", str(FIXTURE_REPOS / "go-cli"), "--no-cache"])
+    assert result.exit_code == 0, result.output
+    data = json.loads(result.stdout)
+    assert data["schema_version"] == 1
+    assert data["repo"] == "go-cli"
+    assert data["chapters"][0]["kind"] == "entry"
+    assert all(s["narration"]["source"] == "template" for c in data["chapters"] for s in c["stops"])
+
+
+def test_json_writes_a_file_and_respects_depth(tmp_path: Path) -> None:
+    quick = tmp_path / "quick.json"
+    deep = tmp_path / "deep.json"
+    repo = str(FIXTURE_REPOS / "spring-boot-app")
+    for depth, target in (("quick", quick), ("deep", deep)):
+        result = runner.invoke(
+            app, ["json", repo, "-o", str(target), "--depth", depth, "--no-cache"]
+        )
+        assert result.exit_code == 0, result.output
+        assert f"→ {target}" in result.output
+    assert json.loads(quick.read_text(encoding="utf-8"))["depth"] == "quick"
+    assert (
+        json.loads(quick.read_text(encoding="utf-8"))["stats"]["stops"]
+        <= json.loads(deep.read_text(encoding="utf-8"))["stats"]["stops"]
+    )
+
+
+def test_json_falls_back_to_templates_when_the_model_is_unreachable() -> None:
+    result = runner.invoke(
+        app,
+        [
+            "json",
+            str(FIXTURE_REPOS / "go-cli"),
+            "--no-cache",
+            "--model",
+            "m",
+            "--base-url",
+            "http://127.0.0.1:1/v1",
+        ],
+    )
+    assert result.exit_code == 0, result.output
+    data = json.loads(result.stdout)
+    assert all(s["narration"]["source"] == "template" for c in data["chapters"] for s in c["stops"])
+    assert "model unreachable" in result.output
+
+
+def test_json_rejects_a_missing_directory(tmp_path: Path) -> None:
+    result = runner.invoke(app, ["json", str(tmp_path / "nope")])
+    assert result.exit_code == 2
+    assert "is not a directory" in result.output

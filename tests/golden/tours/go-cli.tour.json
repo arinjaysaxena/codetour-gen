@@ -1,0 +1,336 @@
+{
+  "schema_version": 1,
+  "repo": "go-cli",
+  "depth": "standard",
+  "stats": {
+    "files": 4,
+    "symbols": 10,
+    "entry_points": 2,
+    "stops": 6
+  },
+  "chapters": [
+    {
+      "kind": "entry",
+      "title": "Entry: where execution starts",
+      "summary": {
+        "summary": "1 place where execution or requests enter: `main`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 1,
+          "symbol_id": "cmd/shop/main.go::main",
+          "name": "main",
+          "kind": "function",
+          "path": "cmd/shop/main.go",
+          "start_line": 13,
+          "end_line": 32,
+          "shown": [
+            {
+              "start": 13,
+              "end": 32
+            }
+          ],
+          "signature": "func main()",
+          "role": "program entry · func main",
+          "entry": {
+            "kind": "program",
+            "framework": "go",
+            "label": "func main"
+          },
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [
+            {
+              "id": "internal/orders/service.go::NewService",
+              "name": "NewService",
+              "path": "internal/orders/service.go",
+              "line": 14,
+              "signature": "func NewService(s store.Store) *Service"
+            },
+            {
+              "id": "internal/orders/service.go::Service.Place",
+              "name": "Service.Place",
+              "path": "internal/orders/service.go",
+              "line": 18,
+              "signature": "func (s *Service) Place(customer, quantity string) (int, error)"
+            },
+            {
+              "id": "internal/store/memory.go::NewMemory",
+              "name": "NewMemory",
+              "path": "internal/store/memory.go",
+              "line": 8,
+              "signature": "func NewMemory() *Memory"
+            }
+          ],
+          "n_callers": 0,
+          "n_callees": 3,
+          "score": 0.2152,
+          "narration": {
+            "summary": "Execution starts in `main` (func main). It relies on `NewService`, `Service.Place` and `NewMemory`.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    },
+    {
+      "kind": "flow",
+      "title": "Flow: what happens next",
+      "summary": {
+        "summary": "The heaviest call path from the entry points towards the domain: `Service.Place`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 2,
+          "symbol_id": "internal/orders/service.go::Service.Place",
+          "name": "Service.Place",
+          "kind": "method",
+          "path": "internal/orders/service.go",
+          "start_line": 18,
+          "end_line": 24,
+          "shown": [
+            {
+              "start": 18,
+              "end": 24
+            }
+          ],
+          "signature": "func (s *Service) Place(customer, quantity string) (int, error)",
+          "role": "flow step 1 of 1",
+          "entry": null,
+          "link_from_previous": {
+            "kind": "call",
+            "confidence": "medium"
+          },
+          "callers": [
+            {
+              "id": "cmd/shop/main.go::main",
+              "name": "main",
+              "path": "cmd/shop/main.go",
+              "line": 13,
+              "signature": "func main()"
+            }
+          ],
+          "callees": [
+            {
+              "id": "internal/store/store.go::Order",
+              "name": "Order",
+              "path": "internal/store/store.go",
+              "line": 3,
+              "signature": "Order struct"
+            }
+          ],
+          "n_callers": 1,
+          "n_callees": 1,
+          "score": 0.4762,
+          "narration": {
+            "summary": "`Service.Place` is step 1 of 1 on the main path, reached from `main`. It is used from 1 place: `main`. It relies on `Order`.",
+            "watch_out": [
+              "The link from the previous stop was matched by name, so check it in the code."
+            ],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    },
+    {
+      "kind": "domain",
+      "title": "Core domain: the model and its rules",
+      "summary": {
+        "summary": "The highest-ranked models and services that the flow touches or leans on: `NewService`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 3,
+          "symbol_id": "internal/orders/service.go::NewService",
+          "name": "NewService",
+          "kind": "function",
+          "path": "internal/orders/service.go",
+          "start_line": 14,
+          "end_line": 16,
+          "shown": [
+            {
+              "start": 14,
+              "end": 16
+            }
+          ],
+          "signature": "func NewService(s store.Store) *Service",
+          "role": "core domain · rank 1",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [
+            {
+              "id": "cmd/shop/main.go::main",
+              "name": "main",
+              "path": "cmd/shop/main.go",
+              "line": 13,
+              "signature": "func main()"
+            }
+          ],
+          "callees": [
+            {
+              "id": "internal/orders/service.go::Service",
+              "name": "Service",
+              "path": "internal/orders/service.go",
+              "line": 10,
+              "signature": "Service struct"
+            }
+          ],
+          "n_callers": 1,
+          "n_callees": 1,
+          "score": 0.4762,
+          "narration": {
+            "summary": "`NewService` is one of the most central functions here, defined in `internal/orders/service.go`. It is used from 1 place: `main`. It relies on `Service`.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    },
+    {
+      "kind": "infrastructure",
+      "title": "Infrastructure: storage, clients and configuration",
+      "summary": {
+        "summary": "The persistence, clients and configuration the code above relies on: `Order`, `NewMemory` and `Memory`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 4,
+          "symbol_id": "internal/store/store.go::Order",
+          "name": "Order",
+          "kind": "struct",
+          "path": "internal/store/store.go",
+          "start_line": 3,
+          "end_line": 7,
+          "shown": [
+            {
+              "start": 3,
+              "end": 7
+            }
+          ],
+          "signature": "Order struct",
+          "role": "infrastructure · rank 1",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [
+            {
+              "id": "internal/orders/service.go::Service.Place",
+              "name": "Service.Place",
+              "path": "internal/orders/service.go",
+              "line": 18,
+              "signature": "func (s *Service) Place(customer, quantity string) (int, error)"
+            }
+          ],
+          "callees": [],
+          "n_callers": 1,
+          "n_callees": 0,
+          "score": 0.65,
+          "narration": {
+            "summary": "`Order` is plumbing the rest of the code relies on: a struct in `internal/store/store.go`. It is used from 1 place: `Service.Place`. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 5,
+          "symbol_id": "internal/store/memory.go::NewMemory",
+          "name": "NewMemory",
+          "kind": "function",
+          "path": "internal/store/memory.go",
+          "start_line": 8,
+          "end_line": 10,
+          "shown": [
+            {
+              "start": 8,
+              "end": 10
+            }
+          ],
+          "signature": "func NewMemory() *Memory",
+          "role": "infrastructure · rank 2",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [
+            {
+              "id": "cmd/shop/main.go::main",
+              "name": "main",
+              "path": "cmd/shop/main.go",
+              "line": 13,
+              "signature": "func main()"
+            }
+          ],
+          "callees": [
+            {
+              "id": "internal/store/memory.go::Memory",
+              "name": "Memory",
+              "path": "internal/store/memory.go",
+              "line": 3,
+              "signature": "Memory struct"
+            }
+          ],
+          "n_callers": 1,
+          "n_callees": 1,
+          "score": 0.4762,
+          "narration": {
+            "summary": "`NewMemory` is plumbing the rest of the code relies on: a function in `internal/store/memory.go`. It is used from 1 place: `main`. It relies on `Memory`.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 6,
+          "symbol_id": "internal/store/memory.go::Memory",
+          "name": "Memory",
+          "kind": "struct",
+          "path": "internal/store/memory.go",
+          "start_line": 3,
+          "end_line": 6,
+          "shown": [
+            {
+              "start": 3,
+              "end": 6
+            }
+          ],
+          "signature": "Memory struct",
+          "role": "infrastructure · rank 3",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [
+            {
+              "id": "internal/store/memory.go::NewMemory",
+              "name": "NewMemory",
+              "path": "internal/store/memory.go",
+              "line": 8,
+              "signature": "func NewMemory() *Memory"
+            }
+          ],
+          "callees": [],
+          "n_callers": 1,
+          "n_callees": 0,
+          "score": 0.2152,
+          "narration": {
+            "summary": "`Memory` is plumbing the rest of the code relies on: a struct in `internal/store/memory.go`. It is used from 1 place: `NewMemory`. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    }
+  ]
+}

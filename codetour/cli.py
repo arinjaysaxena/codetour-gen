@@ -10,7 +10,10 @@ from typing import Annotated
 import typer
 
 from codetour import __version__
+from codetour.narrate import OpenAICompatClient
 from codetour.parse import parse_repo
+from codetour.pipeline import analyse, tell_tour
+from codetour.plan import Depth
 from codetour.scan import ScanLimits, SkipReason, scan_repo
 
 app = typer.Typer(
@@ -105,6 +108,55 @@ def stats(
         typer.echo(
             f"warning: stopped at --max-files {max_files}; later files were not scanned", err=True
         )
+
+
+@app.command(name="json")
+def json_command(
+    path: Annotated[Path, typer.Argument(help="Repository directory to tour.")] = Path("."),
+    output: Annotated[
+        Path | None, typer.Option("-o", "--output", help="Write tour.json here (default: stdout).")
+    ] = None,
+    depth: Annotated[Depth, typer.Option(help="How long the tour should be.")] = Depth.STANDARD,
+    max_files: Annotated[int, typer.Option(min=1, help="Stop after this many files.")] = 5000,
+    model: Annotated[
+        str | None,
+        typer.Option(
+            help="Model for narration (env CODETOUR_MODEL). Without one, templates are used."
+        ),
+    ] = None,
+    base_url: Annotated[
+        str | None, typer.Option(help="OpenAI-compatible endpoint (env CODETOUR_BASE_URL).")
+    ] = None,
+    no_cache: Annotated[
+        bool, typer.Option("--no-cache", help="Do not read or write the parse cache.")
+    ] = False,
+) -> None:
+    """Analyse the repository and print the tour as JSON."""
+    if not path.is_dir():
+        typer.echo(f"error: {path} is not a directory", err=True)
+        raise typer.Exit(2)
+    analysis = analyse(
+        path,
+        max_files=max_files,
+        cache_dir=None if no_cache else path / ".codetour" / "cache",
+    )
+    client = OpenAICompatClient.from_env(model=model, base_url=base_url)
+    tour, report = tell_tour(analysis, depth, client)
+    for problem in report.problems:
+        typer.echo(f"warning: narration: {problem}", err=True)
+    if report.model_disabled:
+        typer.echo("warning: model unreachable; the rest of the tour uses templates", err=True)
+    for number, names in sorted(report.flagged.items()):
+        typer.echo(
+            f"warning: stop {number}: removed unknown identifiers {', '.join(names)}", err=True
+        )
+    text = tour.model_dump_json(indent=2) + "\n"
+    if output is None:
+        typer.echo(text, nl=False)
+    else:
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(text, encoding="utf-8")
+        typer.echo(f"Tour: {tour.stats.stops} stops in {len(tour.chapters)} chapters → {output}")
 
 
 def main() -> None:

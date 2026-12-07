@@ -30,8 +30,8 @@ Rules for v1:
 
 ## Milestone 5: planner + narration (2026-12-10)
 - [x] Chaptered planner (entry, flow, core domain, infrastructure), stop trimming, depth levels
-- [ ] Grounded narration with pydantic validation and an identifier check; deterministic template fallback
-- [ ] `tour.json` schema (versioned) and golden tours for every fixture repository
+- [x] Grounded narration with pydantic validation and an identifier check; deterministic template fallback
+- [x] `tour.json` schema (versioned) and golden tours for every fixture repository
 
 ## Milestone 6: viewer (2026-12-11)
 - [ ] Vite + React + TypeScript viewer: chapter sidebar, keyboard navigation, Shiki code pane, narration, deep links, themes

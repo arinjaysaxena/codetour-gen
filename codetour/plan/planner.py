@@ -183,25 +183,24 @@ class _Planner:
             )
         return None
 
-    def _neighbors(self, ids: Sequence[str], exclude: str) -> tuple[Neighbor, ...]:
-        ranked = sorted({i for i in ids if i != exclude}, key=lambda i: (-self.score(i), i))
-        out: list[Neighbor] = []
-        for sid in ranked:
+    def _neighbors(self, ids: Sequence[str], exclude: str) -> tuple[tuple[Neighbor, ...], int]:
+        """The best-ranked related symbols (capped) and how many there are in total."""
+        found: list[SymbolEntry] = []
+        for sid in sorted({i for i in ids if i != exclude}, key=lambda i: (-self.score(i), i)):
             entry = self.code.table.get(sid)
-            if entry is None or entry.path in self.ranking.excluded:
-                continue
-            out.append(
-                Neighbor(
-                    id=sid,
-                    name=entry.symbol.qualified_name,
-                    path=entry.path,
-                    line=entry.symbol.start_line,
-                    signature=entry.symbol.signature,
-                )
+            if entry is not None and entry.path not in self.ranking.excluded:
+                found.append(entry)
+        shown = tuple(
+            Neighbor(
+                id=e.id,
+                name=e.symbol.qualified_name,
+                path=e.path,
+                line=e.symbol.start_line,
+                signature=e.symbol.signature,
             )
-            if len(out) == NEIGHBOR_LIMIT:
-                break
-        return tuple(out)
+            for e in found[:NEIGHBOR_LIMIT]
+        )
+        return shown, len(found)
 
     def _stop(
         self,
@@ -222,6 +221,10 @@ class _Planner:
             self.budget.cap,
         )
         callees = [o.dst for o in self.index.out.get(entry.id, ()) if o.kind in _FLOW_KINDS]
+        callers, n_callers = self._neighbors(
+            sorted(self.index.incoming.get(entry.id, ())), entry.id
+        )
+        called, n_callees = self._neighbors(callees, entry.id)
         return Stop(
             number=number,
             symbol_id=entry.id,
@@ -235,9 +238,11 @@ class _Planner:
             role=role,
             entry=entry_ref,
             link_from_previous=self.index.link(previous, entry.id) if previous else None,
-            callers=self._neighbors(sorted(self.index.incoming.get(entry.id, ())), entry.id),
-            callees=self._neighbors(callees, entry.id),
-            score=self.score(entry.id),
+            callers=callers,
+            callees=called,
+            n_callers=n_callers,
+            n_callees=n_callees,
+            score=round(self.score(entry.id), 4),
         )
 
     def _file_stop(self, number: int, entry: EntryPoint, role: str) -> Stop:
@@ -259,7 +264,7 @@ class _Planner:
             else entry.label,
             role=role,
             entry=EntryRef(kind=entry.kind, framework=entry.framework, label=entry.label),
-            score=self._file_score.get(entry.path, 0.0),
+            score=round(self._file_score.get(entry.path, 0.0), 4),
         )
 
     # -- chapters ----------------------------------------------------------------------------
