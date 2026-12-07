@@ -1,0 +1,515 @@
+"""Entry-point detectors. Each one is a small rule: a language/import gate plus a signature."""
+
+from __future__ import annotations
+
+import json
+import posixpath
+import re
+from collections.abc import Callable, Iterator
+from dataclasses import dataclass
+
+from codetour.entry.context import FileView
+from codetour.entry.models import EntryKind, EntryPoint
+from codetour.parse.models import Symbol, SymbolKind
+from codetour.scan.languages import Language
+
+JS_LANGS = frozenset({Language.TYPESCRIPT, Language.JAVASCRIPT})
+
+
+@dataclass(frozen=True)
+class Detector:
+    name: str
+    run: Callable[[FileView], Iterator[EntryPoint]]
+
+
+def _entry(
+    view: FileView,
+    detector: str,
+    kind: EntryKind,
+    framework: str,
+    line: int,
+    label: str,
+    symbol: str | None = None,
+) -> EntryPoint:
+    return EntryPoint(
+        kind=kind,
+        framework=framework,
+        path=view.path,
+        line=line,
+        label=label,
+        symbol=symbol,
+        detector=detector,
+    )
+
+
+def _first_string(text: str) -> str | None:
+    match = re.search(r"""["']([^"']*)["']""", text)
+    return match.group(1) if match else None
+
+
+def _join(base: str, tail: str) -> str:
+    joined = "/" + "/".join(p for p in (base.strip("/"), tail.strip("/")) if p)
+    return joined
+
+
+# ---------------------------------------------------------------- program entries
+
+_PY_MAIN = re.compile(r"""^if\s+__name__\s*==\s*["']__main__["']\s*:""", re.MULTILINE)
+
+
+def python_main(view: FileView) -> Iterator[EntryPoint]:
+    if view.parse.language is not Language.PYTHON:
+        return
+    if posixpath.basename(view.path) == "__main__.py":
+        yield _entry(view, "python_main", EntryKind.PROGRAM, "python", 1, "python -m entry")
+        return
+    for _, line in view.finditer(_PY_MAIN):
+        yield _entry(view, "python_main", EntryKind.PROGRAM, "python", line, "__main__ guard")
+
+
+def _top_level(view: FileView, name: str) -> Iterator[Symbol]:
+    for sym in view.parse.symbols:
+        if sym.kind is SymbolKind.FUNCTION and sym.qualified_name == name:
+            yield sym
+
+
+def go_main(view: FileView) -> Iterator[EntryPoint]:
+    if view.parse.language is not Language.GO or not re.search(
+        r"^package\s+main\b", view.text, re.M
+    ):
+        return
+    for sym in _top_level(view, "main"):
+        yield _entry(
+            view,
+            "go_main",
+            EntryKind.PROGRAM,
+            "go",
+            sym.start_line,
+            "func main",
+            sym.qualified_name,
+        )
+
+
+def rust_main(view: FileView) -> Iterator[EntryPoint]:
+    if view.parse.language is not Language.RUST:
+        return
+    name = posixpath.basename(view.path)
+    if name != "main.rs" and "/bin/" not in "/" + view.path:
+        return
+    for sym in _top_level(view, "main"):
+        yield _entry(
+            view,
+            "rust_main",
+            EntryKind.PROGRAM,
+            "rust",
+            sym.start_line,
+            "fn main",
+            sym.qualified_name,
+        )
+
+
+def java_main(view: FileView) -> Iterator[EntryPoint]:
+    if view.parse.language is not Language.JAVA:
+        return
+    for sym in view.parse.symbols:
+        if (
+            sym.kind is SymbolKind.METHOD
+            and sym.name == "main"
+            and "static" in sym.signature
+            and "String" in sym.signature
+        ):
+            yield _entry(
+                view,
+                "java_main",
+                EntryKind.PROGRAM,
+                "java",
+                sym.start_line,
+                "static void main",
+                sym.qualified_name,
+            )
+
+
+_BUILD_DIRS = ("dist/", "build/", "lib/", "out/")
+_JS_EXTS = (".ts", ".tsx", ".mts", ".js", ".mjs", ".cjs", ".jsx")
+
+
+def package_bin_sources(
+    manifest_path: str, text: str, paths: frozenset[str]
+) -> list[tuple[str, str]]:
+    """Map the ``bin`` entries of a package.json to the source files that produce them."""
+    try:
+        data = json.loads(text)
+    except ValueError:
+        return []
+    if not isinstance(data, dict):
+        return []
+    bin_field = data.get("bin")
+    bins: dict[str, str] = {}
+    if isinstance(bin_field, str):
+        bins[str(data.get("name", "bin"))] = bin_field
+    elif isinstance(bin_field, dict):
+        bins = {str(k): v for k, v in bin_field.items() if isinstance(v, str)}
+    base = posixpath.dirname(manifest_path)
+    found: list[tuple[str, str]] = []
+    for name, target in sorted(bins.items()):
+        rel = posixpath.normpath(target)
+        stem = posixpath.splitext(rel)[0]
+        candidates = [stem]
+        for build in _BUILD_DIRS:
+            if rel.startswith(build):
+                candidates += [posixpath.join("src", stem[len(build) :]), stem[len(build) :]]
+        for candidate in candidates:
+            hit = next(
+                (
+                    p
+                    for ext in _JS_EXTS
+                    if (p := posixpath.normpath(posixpath.join(base, candidate + ext))) in paths
+                ),
+                None,
+            )
+            if hit:
+                found.append((name, hit))
+                break
+    return found
+
+
+def package_bin(view: FileView) -> Iterator[EntryPoint]:
+    if view.parse.language not in JS_LANGS:
+        return
+    for manifest, text in view.facts.manifests.items():
+        for name, source in package_bin_sources(manifest, text, view.facts.paths):
+            if source == view.path:
+                yield _entry(view, "package_bin", EntryKind.PROGRAM, "node", 1, f"bin {name}")
+
+
+# ---------------------------------------------------------------------- CLIs
+
+
+def _cli(
+    detector: str,
+    framework: str,
+    language: Language | frozenset[Language],
+    imports: tuple[str, ...],
+    pattern: str,
+    label: str,
+) -> Detector:
+    langs = frozenset({language}) if isinstance(language, Language) else language
+    regex = re.compile(pattern, re.M)
+
+    def run(view: FileView) -> Iterator[EntryPoint]:
+        if view.parse.language not in langs or not view.imports(*imports):
+            return
+        for _, line in view.finditer(regex):
+            yield _entry(view, detector, EntryKind.CLI, framework, line, label)
+            return  # one entry per file is enough: the first sign of the CLI
+
+    return Detector(detector, run)
+
+
+# ----------------------------------------------------------------------- HTTP
+
+_METHODS = r"get|post|put|delete|patch|head|options"
+_DECORATED_ROUTE = re.compile(rf"^\w+(?:\.\w+)*\.(?P<verb>{_METHODS}|route)\((?P<args>.*)\)$", re.S)
+
+
+def _python_routes(framework: str, root: str) -> Detector:
+    def run(view: FileView) -> Iterator[EntryPoint]:
+        if view.parse.language is not Language.PYTHON or not view.imports(root):
+            return
+        for sym in view.parse.symbols:
+            for deco in sym.decorators:
+                m = _DECORATED_ROUTE.match(deco)
+                if not m or (framework == "fastapi" and m["verb"] == "route"):
+                    continue
+                path = _first_string(m["args"]) or "/"
+                verb = m["verb"].upper() if m["verb"] != "route" else "ROUTE"
+                yield _entry(
+                    view,
+                    framework,
+                    EntryKind.HTTP,
+                    framework,
+                    sym.start_line,
+                    f"{verb} {path}",
+                    sym.qualified_name,
+                )
+
+    return Detector(framework, run)
+
+
+def django_urls(view: FileView) -> Iterator[EntryPoint]:
+    if view.parse.language is not Language.PYTHON or posixpath.basename(view.path) != "urls.py":
+        return
+    if not view.imports("django"):
+        return
+    for _match, line in view.finditer(re.compile(r"^urlpatterns\b", re.M)):
+        yield _entry(view, "django", EntryKind.HTTP, "django", line, "urlpatterns")
+        break
+
+
+def _js_routes(framework: str, module: str) -> Detector:
+    regex = re.compile(rf"""\b\w+\s*\.\s*(?P<verb>{_METHODS})\(\s*["'`](?P<path>/[^"'`]*)["'`]""")
+
+    def run(view: FileView) -> Iterator[EntryPoint]:
+        if view.parse.language not in JS_LANGS or not view.imports(module):
+            return
+        for m, line in view.finditer(regex):
+            yield _entry(
+                view, framework, EntryKind.HTTP, framework, line, f"{m['verb'].upper()} {m['path']}"
+            )
+
+    return Detector(framework, run)
+
+
+_NEXT_ROUTE = re.compile(r"^(?:src/)?app/(?P<dir>(?:.+/)?)route\.(?:ts|js|mjs)$")
+_NEXT_API = re.compile(r"^(?:src/)?pages/api/(?P<rest>.+)\.(?:ts|js|mjs)$")
+_NEXT_PAGE = re.compile(r"^(?:src/)?app/(?P<dir>(?:.+/)?)page\.(?:tsx|jsx|ts|js)$")
+_NEXT_PAGES = re.compile(r"^(?:src/)?pages/(?P<rest>(?!api/).+)\.(?:tsx|jsx)$")
+
+
+def _next_path(parts: str) -> str:
+    segments = [s for s in parts.split("/") if s and not (s.startswith("(") and s.endswith(")"))]
+    if segments and segments[-1] == "index":
+        segments.pop()
+    return "/" + "/".join(segments)
+
+
+def nextjs_routes(view: FileView) -> Iterator[EntryPoint]:
+    if view.parse.language not in JS_LANGS or "next" not in view.facts.js_dependencies:
+        return
+    if m := _NEXT_ROUTE.match(view.path):
+        yield _entry(
+            view, "nextjs_routes", EntryKind.HTTP, "nextjs", 1, f"route {_next_path(m['dir'])}"
+        )
+    elif m := _NEXT_API.match(view.path):
+        yield _entry(
+            view,
+            "nextjs_routes",
+            EntryKind.HTTP,
+            "nextjs",
+            1,
+            f"route {_next_path('api/' + m['rest'])}",
+        )
+    elif m := _NEXT_PAGE.match(view.path):
+        yield _entry(
+            view, "nextjs_pages", EntryKind.UI, "nextjs", 1, f"page {_next_path(m['dir'])}"
+        )
+    elif (m := _NEXT_PAGES.match(view.path)) and not m["rest"].startswith("_"):
+        yield _entry(
+            view, "nextjs_pages", EntryKind.UI, "nextjs", 1, f"page {_next_path(m['rest'])}"
+        )
+
+
+_SPRING_VERBS = {
+    "GetMapping": "GET",
+    "PostMapping": "POST",
+    "PutMapping": "PUT",
+    "DeleteMapping": "DELETE",
+    "PatchMapping": "PATCH",
+    "RequestMapping": "ANY",
+}
+_DECO = re.compile(r"^(?P<name>\w+)(?:\((?P<args>.*)\))?$", re.S)
+
+
+def spring_controllers(view: FileView) -> Iterator[EntryPoint]:
+    if view.parse.language is not Language.JAVA or not view.imports("org.springframework"):
+        return
+    for cls in view.parse.symbols:
+        names = {m["name"]: m["args"] or "" for d in cls.decorators if (m := _DECO.match(d))}
+        if cls.kind is not SymbolKind.CLASS or not (
+            {"RestController", "Controller"} & names.keys()
+        ):
+            continue
+        base = _first_string(names.get("RequestMapping", "")) or ""
+        found = False
+        for sym in view.parse.symbols:
+            if sym.kind is not SymbolKind.METHOD or sym.parent != cls.qualified_name:
+                continue
+            for d in sym.decorators:
+                m = _DECO.match(d)
+                if m and m["name"] in _SPRING_VERBS:
+                    verb = _SPRING_VERBS[m["name"]]
+                    path = _join(base, _first_string(m["args"] or "") or "")
+                    found = True
+                    yield _entry(
+                        view,
+                        "spring",
+                        EntryKind.HTTP,
+                        "spring",
+                        sym.start_line,
+                        f"{verb} {path}",
+                        sym.qualified_name,
+                    )
+        if not found:
+            yield _entry(
+                view,
+                "spring",
+                EntryKind.HTTP,
+                "spring",
+                cls.start_line,
+                f"controller {base or '/'}",
+                cls.qualified_name,
+            )
+
+
+_GO_PATH = r"""\(\s*"(?P<path>[^"]+)\""""
+_GO_HTTP = r"\.(?:HandleFunc|Handle)" + _GO_PATH
+_GO_GIN = r"\.(?P<verb>GET|POST|PUT|DELETE|PATCH)" + _GO_PATH
+_GO_CHI = r"\.(?P<verb>Get|Post|Put|Delete|Patch)" + _GO_PATH
+
+
+def _go_routes(detector: str, framework: str, module: str, pattern: str) -> Detector:
+    regex = re.compile(pattern)
+
+    def run(view: FileView) -> Iterator[EntryPoint]:
+        if view.parse.language is not Language.GO or not view.imports(module):
+            return
+        for m, line in view.finditer(regex):
+            verb = m.groupdict().get("verb")
+            label = f"{verb.upper()} {m['path']}" if verb else f"ANY {m['path']}"
+            yield _entry(view, detector, EntryKind.HTTP, framework, line, label)
+
+    return Detector(detector, run)
+
+
+_AXUM_ROUTE = re.compile(rf"""\.route\(\s*"(?P<path>[^"]+)"\s*,\s*(?P<verb>{_METHODS})\(""")
+_ACTIX_ATTR = re.compile(rf"""#\[(?P<verb>{_METHODS})\(\s*"(?P<path>[^"]+)\"""")
+
+
+def axum_routes(view: FileView) -> Iterator[EntryPoint]:
+    if view.parse.language is not Language.RUST or not view.imports("axum"):
+        return
+    for m, line in view.finditer(_AXUM_ROUTE):
+        yield _entry(view, "axum", EntryKind.HTTP, "axum", line, f"{m['verb'].upper()} {m['path']}")
+
+
+def actix_routes(view: FileView) -> Iterator[EntryPoint]:
+    if view.parse.language is not Language.RUST or not view.imports("actix_web"):
+        return
+    for m, line in view.finditer(_ACTIX_ATTR):
+        yield _entry(
+            view, "actix", EntryKind.HTTP, "actix", line, f"{m['verb'].upper()} {m['path']}"
+        )
+
+
+# ------------------------------------------------------------------- UI and jobs
+
+_REACT_ROOT = re.compile(r"\b(?:createRoot|hydrateRoot)\(|\bReactDOM\.render\(")
+
+
+def react_root(view: FileView) -> Iterator[EntryPoint]:
+    if view.parse.language not in JS_LANGS or not view.imports("react-dom"):
+        return
+    for _, line in view.finditer(_REACT_ROOT):
+        yield _entry(view, "react_root", EntryKind.UI, "react", line, "React root")
+        return
+
+
+def celery_tasks(view: FileView) -> Iterator[EntryPoint]:
+    if view.parse.language is not Language.PYTHON or not view.imports("celery"):
+        return
+    for sym in view.parse.symbols:
+        if any(re.match(r"^(?:\w+\.task|shared_task)\b", d) for d in sym.decorators):
+            yield _entry(
+                view,
+                "celery",
+                EntryKind.JOB,
+                "celery",
+                sym.start_line,
+                f"task {sym.name}",
+                sym.qualified_name,
+            )
+
+
+_CRON_JS = re.compile(r"\bcron\.schedule\(")
+
+
+def node_cron(view: FileView) -> Iterator[EntryPoint]:
+    if view.parse.language not in JS_LANGS or not view.imports("node-cron"):
+        return
+    for _, line in view.finditer(_CRON_JS):
+        yield _entry(view, "node_cron", EntryKind.JOB, "node-cron", line, "cron schedule")
+
+
+def spring_scheduled(view: FileView) -> Iterator[EntryPoint]:
+    if view.parse.language is not Language.JAVA or not view.imports("org.springframework"):
+        return
+    for sym in view.parse.symbols:
+        if sym.kind is SymbolKind.METHOD and any(
+            d.split("(")[0] == "Scheduled" for d in sym.decorators
+        ):
+            yield _entry(
+                view,
+                "spring_scheduled",
+                EntryKind.JOB,
+                "spring",
+                sym.start_line,
+                f"scheduled {sym.name}",
+                sym.qualified_name,
+            )
+
+
+DETECTORS: tuple[Detector, ...] = (
+    Detector("python_main", python_main),
+    Detector("go_main", go_main),
+    Detector("rust_main", rust_main),
+    Detector("java_main", java_main),
+    Detector("package_bin", package_bin),
+    _cli("typer", "typer", Language.PYTHON, ("typer",), r"\bTyper\(|\btyper\.run\(", "Typer app"),
+    _cli(
+        "click",
+        "click",
+        Language.PYTHON,
+        ("click",),
+        r"^@\w+(?:\.\w+)*\.(?:command|group)\b",
+        "click command",
+    ),
+    _cli(
+        "argparse",
+        "argparse",
+        Language.PYTHON,
+        ("argparse",),
+        r"\bArgumentParser\(",
+        "argparse parser",
+    ),
+    _cli(
+        "commander",
+        "commander",
+        JS_LANGS,
+        ("commander",),
+        r"\bnew\s+Command\(|\bprogram\s*\.\s*command\(",
+        "commander program",
+    ),
+    _cli("yargs", "yargs", JS_LANGS, ("yargs",), r"\byargs\(|\bhideBin\(", "yargs CLI"),
+    _cli(
+        "cobra",
+        "cobra",
+        Language.GO,
+        ("github.com/spf13/cobra",),
+        r"\bcobra\.Command\{",
+        "cobra command",
+    ),
+    _cli(
+        "picocli",
+        "picocli",
+        Language.JAVA,
+        ("picocli",),
+        r"^\s*@Command\b|\bnew\s+CommandLine\(",
+        "picocli command",
+    ),
+    _python_routes("fastapi", "fastapi"),
+    _python_routes("flask", "flask"),
+    Detector("django", django_urls),
+    _js_routes("express", "express"),
+    _js_routes("fastify", "fastify"),
+    Detector("nextjs", nextjs_routes),
+    Detector("spring", spring_controllers),
+    _go_routes("net_http", "net/http", "net/http", _GO_HTTP),
+    _go_routes("gin", "gin", "github.com/gin-gonic/gin", _GO_GIN),
+    _go_routes("chi", "chi", "github.com/go-chi/chi", _GO_CHI),
+    Detector("axum", axum_routes),
+    Detector("actix", actix_routes),
+    Detector("react_root", react_root),
+    Detector("celery", celery_tasks),
+    Detector("node_cron", node_cron),
+    Detector("spring_scheduled", spring_scheduled),
+)

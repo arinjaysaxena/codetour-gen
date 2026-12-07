@@ -1,0 +1,71 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from codetour.entry import detect_entry_points
+from codetour.parse import parse_repo
+from codetour.scan import scan_repo
+
+FIXTURES = Path(__file__).parent.parent / "fixtures" / "repos"
+
+EXPECTED: dict[str, list[tuple[str, str, str, str]]] = {
+    "fastapi-service": [
+        ("http", "fastapi", "app/main.py", "GET /health"),
+        ("http", "fastapi", "app/routers/orders.py", "POST /"),
+        ("http", "fastapi", "app/routers/orders.py", "GET /{order_id}"),
+    ],
+    "express-app": [
+        ("program", "node", "src/admin.ts", "bin shop-admin"),
+        ("http", "express", "src/routes/orders.ts", "POST /"),
+        ("http", "express", "src/routes/orders.ts", "GET /:id"),
+        ("http", "express", "src/server.ts", "GET /health"),
+    ],
+    "spring-boot-app": [
+        (
+            "program",
+            "java",
+            "src/main/java/com/example/shop/ShopApplication.java",
+            "static void main",
+        ),
+        ("http", "spring", "src/main/java/com/example/shop/OrderController.java", "POST /orders"),
+        (
+            "http",
+            "spring",
+            "src/main/java/com/example/shop/OrderController.java",
+            "GET /orders/{id}",
+        ),
+    ],
+    "go-cli": [
+        ("program", "go", "cmd/shop/main.go", "func main"),
+        ("cli", "cobra", "cmd/shop/main.go", "cobra command"),
+    ],
+    "rust-axum": [
+        ("program", "rust", "src/main.rs", "fn main"),
+        ("http", "axum", "src/routes.rs", "POST /orders"),
+        ("http", "axum", "src/routes.rs", "GET /orders/:id"),
+    ],
+}
+
+
+def entries(name: str) -> list[tuple[str, str, str, str]]:
+    root = FIXTURES / name
+    outcome = parse_repo(root, scan_repo(root).files)
+    manifests = {
+        p.relative_to(root).as_posix(): p.read_text(encoding="utf-8")
+        for p in root.rglob("package.json")
+    }
+    found = detect_entry_points(
+        outcome.parses, lambda rel: (root / rel).read_text(encoding="utf-8"), manifests
+    )
+    return [(e.kind.value, e.framework, e.path, e.label) for e in found]
+
+
+def test_every_fixture_repository_has_an_expectation() -> None:
+    assert sorted(EXPECTED) == sorted(p.name for p in FIXTURES.iterdir() if p.is_dir())
+
+
+@pytest.mark.parametrize("name", sorted(EXPECTED))
+def test_fixture_entry_points(name: str) -> None:
+    assert entries(name) == EXPECTED[name]

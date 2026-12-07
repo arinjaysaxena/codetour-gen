@@ -25,7 +25,7 @@ Rules for v1:
 - [x] Delete the JavaScript prototype (repo is Python + viewer TypeScript only)
 
 ## Milestone 4: entry points + ranking (2026-12-09)
-- [ ] Entry detectors from the DESIGN.md table, each with a fixture test
+- [x] Entry detectors from the DESIGN.md table, each with a fixture test
 - [ ] Importance ranking: PageRank, fan-in, git churn, doc mentions; exclusions for tests, generated and vendored code
 
 ## Milestone 5: planner + narration (2026-12-10)

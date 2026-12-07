@@ -1,0 +1,284 @@
+from __future__ import annotations
+
+import json
+from collections.abc import Mapping
+from textwrap import dedent
+
+import pytest
+
+from codetour.entry import EntryKind, EntryPoint, detect_entry_points
+from codetour.parse import parse_source
+from codetour.scan.languages import detect_language
+
+
+def detect(
+    files: Mapping[str, str], manifests: Mapping[str, str] | None = None
+) -> list[EntryPoint]:
+    texts = {p: dedent(s) for p, s in files.items()}
+    parses = []
+    for path, text in texts.items():
+        language = detect_language(path)
+        assert language is not None
+        parses.append(parse_source(text.encode(), language).model_copy(update={"path": path}))
+    return detect_entry_points(parses, texts.__getitem__, manifests)
+
+
+def summary(entries: list[EntryPoint]) -> list[tuple[str, str, str]]:
+    return [(e.kind.value, e.framework, e.label) for e in entries]
+
+
+class TestProgramEntries:
+    def test_python_main_guard_and_dunder_main(self) -> None:
+        out = detect(
+            {
+                "tool.py": "def run():\n    pass\n\nif __name__ == '__main__':\n    run()\n",
+                "pkg/__main__.py": "import pkg\n",
+                "lib.py": "def f():\n    pass\n",
+            }
+        )
+        assert [(e.path, e.line, e.label) for e in out] == [
+            ("pkg/__main__.py", 1, "python -m entry"),
+            ("tool.py", 4, "__main__ guard"),
+        ]
+
+    def test_go_main_only_in_package_main(self) -> None:
+        out = detect(
+            {
+                "cmd/a/main.go": "package main\n\nfunc main() {}\n",
+                "lib/lib.go": "package lib\n\nfunc main() {}\n",
+            }
+        )
+        assert [(e.path, e.symbol) for e in out] == [("cmd/a/main.go", "main")]
+
+    def test_rust_main_only_in_binary_roots(self) -> None:
+        out = detect(
+            {"src/main.rs": "fn main() {}\n", "src/m.rs": "mod inner { pub fn main() {} }\n"}
+        )
+        assert [(e.path, e.label) for e in out] == [("src/main.rs", "fn main")]
+
+    def test_java_main_needs_static_and_string_args(self) -> None:
+        out = detect(
+            {
+                "A.java": ("public class A {\n  public static void main(String[] args) {}\n}\n"),
+                "B.java": "public class B {\n  public void main() {}\n}\n",
+            }
+        )
+        assert [(e.path, e.symbol) for e in out] == [("A.java", "A.main")]
+
+    def test_package_json_bin_maps_built_file_back_to_source(self) -> None:
+        manifest = json.dumps({"name": "x", "bin": {"x-admin": "dist/admin.js"}})
+        out = detect(
+            {"src/admin.ts": "export {};\n", "src/other.ts": "export {};\n"},
+            {"package.json": manifest},
+        )
+        assert summary(out) == [("program", "node", "bin x-admin")]
+        assert out[0].path == "src/admin.ts"
+
+    def test_package_json_bin_string_form_and_workspace_prefix(self) -> None:
+        manifest = json.dumps({"name": "cli", "bin": "./lib/cli.js"})
+        out = detect({"tools/src/cli.js": "x\n"}, {"tools/package.json": manifest})
+        assert [(e.path, e.label) for e in out] == [("tools/src/cli.js", "bin cli")]
+
+    def test_package_json_bin_ignores_missing_sources_and_bad_json(self) -> None:
+        assert detect({"a.ts": "x\n"}, {"package.json": "{not json"}) == []
+        assert (
+            detect({"a.ts": "x\n"}, {"package.json": json.dumps({"bin": {"z": "dist/z.js"}})}) == []
+        )
+
+
+class TestCliFrameworks:
+    @pytest.mark.parametrize(
+        ("path", "source", "framework"),
+        [
+            ("a.py", "import typer\napp = typer.Typer()\n", "typer"),
+            ("a.py", "import click\n\n@click.group()\ndef cli():\n    pass\n", "click"),
+            ("a.py", "import argparse\np = argparse.ArgumentParser()\n", "argparse"),
+            (
+                "a.ts",
+                "import { Command } from 'commander';\nconst p = new Command();\n",
+                "commander",
+            ),
+            ("a.ts", "import yargs from 'yargs';\nyargs(process.argv).parse();\n", "yargs"),
+            (
+                "a.go",
+                'package main\n\nimport "github.com/spf13/cobra"\n\nvar c = &cobra.Command{Use: "x"}\n',
+                "cobra",
+            ),
+            (
+                "A.java",
+                'import picocli.CommandLine.Command;\n\n@Command(name = "x")\npublic class A {}\n',
+                "picocli",
+            ),
+        ],
+    )
+    def test_detects(self, path: str, source: str, framework: str) -> None:
+        out = [e for e in detect({path: source}) if e.kind is EntryKind.CLI]
+        assert [e.framework for e in out] == [framework]
+
+    def test_requires_the_import(self) -> None:
+        assert detect({"a.py": "app = Typer()\n"}) == []
+        assert detect({"a.py": "class ArgumentParser:\n    pass\nArgumentParser()\n"}) == []
+
+
+class TestHttpFrameworks:
+    def test_fastapi_routes_use_decorators(self) -> None:
+        src = """\
+        from fastapi import FastAPI
+        app = FastAPI()
+
+        @app.get("/health")
+        def health():
+            return 1
+
+        @app.post("/orders")
+        def create():
+            return 2
+        """
+        out = detect({"main.py": src})
+        assert summary(out) == [
+            ("http", "fastapi", "GET /health"),
+            ("http", "fastapi", "POST /orders"),
+        ]
+        assert out[0].symbol == "health"
+        assert out[0].line == 5  # the handler's `def`, not its decorator
+
+    def test_flask_routes(self) -> None:
+        src = """\
+        from flask import Flask
+        app = Flask(__name__)
+
+        @app.route("/ping")
+        def ping():
+            return "pong"
+        """
+        assert summary(detect({"app.py": src})) == [("http", "flask", "ROUTE /ping")]
+
+    def test_django_urlconf(self) -> None:
+        src = "from django.urls import path\n\nurlpatterns = [path('a/', view)]\n"
+        out = detect({"shop/urls.py": src, "shop/other.py": src})
+        assert [(e.path, e.framework) for e in out] == [("shop/urls.py", "django")]
+
+    def test_express_and_fastify(self) -> None:
+        express = "import express from 'express';\nconst app = express();\napp.get('/h', (q, r) => r);\napp.use('/x', y);\n"
+        fastify = (
+            "import Fastify from 'fastify';\nconst f = Fastify();\nf.post('/p', async () => 1);\n"
+        )
+        out = detect({"s.ts": express, "f.ts": fastify})
+        assert sorted(summary(out)) == [
+            ("http", "express", "GET /h"),
+            ("http", "fastify", "POST /p"),
+        ]
+
+    def test_js_route_calls_need_the_framework_import(self) -> None:
+        assert detect({"c.ts": "cache.get('/x');\n"}) == []
+
+    def test_nextjs_requires_dependency_and_maps_paths(self) -> None:
+        manifest = json.dumps({"dependencies": {"next": "14"}})
+        files = {
+            "src/app/api/orders/route.ts": "export function GET() {}\n",
+            "src/app/(shop)/cart/page.tsx": "export default function P() {}\n",
+            "pages/api/ping.ts": "export default function h() {}\n",
+            "pages/index.tsx": "export default function H() {}\n",
+            "pages/_app.tsx": "export default function A() {}\n",
+        }
+        out = detect(files, {"package.json": manifest})
+        assert sorted(summary(out)) == [
+            ("http", "nextjs", "route /api/orders"),
+            ("http", "nextjs", "route /api/ping"),
+            ("ui", "nextjs", "page /"),
+            ("ui", "nextjs", "page /cart"),
+        ]
+        assert detect(files) == []
+
+    def test_spring_controller_combines_class_and_method_paths(self) -> None:
+        src = """\
+        import org.springframework.web.bind.annotation.RestController;
+
+        @RestController
+        @RequestMapping("/orders")
+        public class C {
+            @PostMapping
+            public void create() {}
+
+            @GetMapping("/{id}")
+            public void read() {}
+
+            public void helper() {}
+        }
+        """
+        out = detect({"C.java": src})
+        assert summary(out) == [
+            ("http", "spring", "POST /orders"),
+            ("http", "spring", "GET /orders/{id}"),
+        ]
+        assert out[1].symbol == "C.read"
+
+    def test_go_frameworks(self) -> None:
+        std = 'package main\n\nimport "net/http"\n\nfunc init() { http.HandleFunc("/status", h) }\n'
+        gin = 'package main\n\nimport "github.com/gin-gonic/gin"\n\nfunc r(e *gin.Engine) { e.GET("/g", h) }\n'
+        chi = 'package main\n\nimport "github.com/go-chi/chi/v5"\n\nfunc r(m chi.Router) { m.Post("/c", h) }\n'
+        out = detect({"a.go": std, "b.go": gin, "c.go": chi})
+        assert sorted(summary(out)) == [
+            ("http", "chi", "POST /c"),
+            ("http", "gin", "GET /g"),
+            ("http", "net/http", "ANY /status"),
+        ]
+
+    def test_axum_and_actix(self) -> None:
+        axum = 'use axum::{routing::get, Router};\n\nfn r() -> Router { Router::new().route("/a", get(h)) }\n'
+        actix = 'use actix_web::get;\n\n#[get("/b")]\nasync fn b() {}\n'
+        out = detect({"a.rs": axum, "b.rs": actix})
+        assert sorted(summary(out)) == [("http", "actix", "GET /b"), ("http", "axum", "GET /a")]
+
+
+class TestUiAndJobs:
+    def test_react_root(self) -> None:
+        src = "import { createRoot } from 'react-dom/client';\ncreateRoot(el).render(app);\n"
+        assert summary(detect({"main.tsx": src})) == [("ui", "react", "React root")]
+        assert detect({"main.tsx": "createRoot(el);\n"}) == []
+
+    def test_celery_tasks(self) -> None:
+        src = """\
+        from celery import Celery, shared_task
+        app = Celery()
+
+        @app.task
+        def a():
+            pass
+
+        @shared_task(bind=True)
+        def b(self):
+            pass
+
+        def plain():
+            pass
+        """
+        assert summary(detect({"t.py": src})) == [
+            ("job", "celery", "task a"),
+            ("job", "celery", "task b"),
+        ]
+
+    def test_node_cron_and_spring_scheduled(self) -> None:
+        cron = "import cron from 'node-cron';\ncron.schedule('* * * * *', run);\n"
+        java = """\
+        import org.springframework.scheduling.annotation.Scheduled;
+        public class J {
+            @Scheduled(fixedRate = 1000)
+            public void tick() {}
+        }
+        """
+        out = detect({"c.ts": cron, "J.java": java})
+        assert sorted(summary(out)) == [
+            ("job", "node-cron", "cron schedule"),
+            ("job", "spring", "scheduled tick"),
+        ]
+
+
+def test_results_are_ordered_by_kind_then_path() -> None:
+    out = detect(
+        {
+            "z.py": "if __name__ == '__main__':\n    pass\n",
+            "a.go": 'package main\n\nimport "net/http"\n\nfunc init() { http.Handle("/x", h) }\n',
+        }
+    )
+    assert [e.kind for e in out] == [EntryKind.PROGRAM, EntryKind.HTTP]
