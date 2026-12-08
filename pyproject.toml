@@ -37,12 +37,12 @@ dev = [
 [tool.hatch.build.targets.wheel]
 packages = ["codetour"]
 
-# The compiled viewer ships inside the package; build it first with `pnpm build` in viewer/.
-[tool.hatch.build.targets.wheel.force-include]
-"viewer/dist" = "codetour/site_assets"
+# The compiled viewer ships inside the wheel as codetour/site_assets (see hatch_build.py).
+# Build it first with `pnpm build` in viewer/. Editable installs skip it and read viewer/dist.
+[tool.hatch.build.targets.wheel.hooks.custom]
 
 [tool.hatch.build.targets.sdist]
-include = ["codetour", "viewer/src", "viewer/index.html", "viewer/package.json", "viewer/pnpm-lock.yaml", "viewer/tsconfig.json", "viewer/vite.config.ts", "README.md", "LICENSE"]
+include = ["codetour", "hatch_build.py", "viewer/src", "viewer/index.html", "viewer/package.json", "viewer/pnpm-lock.yaml", "viewer/tsconfig.json", "viewer/vite.config.ts", "README.md", "LICENSE"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
