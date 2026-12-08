@@ -1,12 +1,12 @@
 # codetour-gen plan
 
-Status: v1 rebuild scheduled (Python engine + TypeScript/React viewer), starting 2026-12-06. Spec: [docs/DESIGN.md](docs/DESIGN.md).
+Status: v1 rebuild in progress (Python engine + TypeScript/React viewer), v1 due 2026-12-10. Spec: [docs/DESIGN.md](docs/DESIGN.md).
 
 v0.1 was a JavaScript prototype. v1 is a Python analysis engine on tree-sitter (TS/JS, Python, Java, Go, Rust) with a cross-file reference graph, framework-aware entry detection, PageRank + git-churn ranking, a chaptered tour planner, grounded narration, a React viewer and CodeTour export.
 
 Rules for v1:
 - Work through the milestones in order; one or two tasks per working session, each a complete, tested change.
-- v1 ships only when **every acceptance criterion** below passes and not before **2026-12-14**.
+- v1 ships only when **every acceptance criterion** below passes and not before **2026-12-10**.
 - After v1 ships, keep going down the Roadmap section. There is always a next task.
 
 ## Milestone 1: Python foundation (2026-12-06)
