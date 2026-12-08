@@ -10,7 +10,14 @@ from typing import Annotated
 import typer
 
 from codetour import __version__
-from codetour.export import ViewerNotBuiltError, make_bundle, write_codetour, write_site
+from codetour.export import (
+    SiteNotFoundError,
+    ViewerNotBuiltError,
+    make_bundle,
+    make_server,
+    write_codetour,
+    write_site,
+)
 from codetour.narrate import OpenAICompatClient
 from codetour.parse import parse_repo
 from codetour.pipeline import analyse, tell_tour
@@ -259,6 +266,32 @@ def export_command(
         typer.echo("warning: model unreachable; the rest of the tour uses templates", err=True)
     target = write_codetour(tour, output or path / ".tours")
     typer.echo(f"Tour: {tour.stats.stops} stops in {len(tour.chapters)} chapters → {target}")
+
+
+@app.command()
+def serve(
+    directory: Annotated[
+        Path, typer.Argument(help="Site directory written by `codetour build`.")
+    ] = Path("tour"),
+    host: Annotated[str, typer.Option(help="Interface to listen on.")] = "127.0.0.1",
+    port: Annotated[int, typer.Option(min=0, max=65535, help="Port (0 picks a free one).")] = 8000,
+) -> None:
+    """Serve a built tour site locally."""
+    try:
+        server = make_server(directory, host, port)
+    except SiteNotFoundError as error:
+        typer.echo(f"error: {error}", err=True)
+        raise typer.Exit(2) from error
+    except OSError as error:
+        typer.echo(f"error: cannot listen on {host}:{port}: {error.strerror or error}", err=True)
+        raise typer.Exit(2) from error
+    typer.echo(f"Serving {directory} at http://{host}:{server.server_port}/ (Ctrl+C to stop)")
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        typer.echo("Stopped.")
+    finally:
+        server.server_close()
 
 
 def main() -> None:
