@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CodePane } from './CodePane.js';
 import type { ThemeName } from './highlight.js';
 import { allStops, type Bundle } from './model.js';
+import { Minimap } from './Minimap.js';
 import { directionForKey, move, resolveStop, stopHash } from './route.js';
 import { Sidebar } from './Sidebar.js';
 import { StopDetails } from './StopDetails.js';
@@ -95,7 +96,10 @@ export function App({ bundle }: { bundle: Bundle }) {
           {theme === 'dark' ? 'Light theme' : 'Dark theme'}
         </button>
       </header>
-      <Sidebar chapters={tour.chapters} current={current} visited={visited} />
+      <aside>
+        <Sidebar chapters={tour.chapters} current={current} visited={visited} />
+        <Minimap tour={tour} current={current} visited={visited} />
+      </aside>
       <main>
         <StopDetails stop={stop} numberFor={numberFor} />
         <CodePane stop={stop} source={sources[stop.path]} theme={theme} />

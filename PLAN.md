@@ -35,7 +35,7 @@ Rules for v1:
 
 ## Milestone 6: viewer (2026-12-11)
 - [x] Vite + React + TypeScript viewer: chapter sidebar, keyboard navigation, Shiki code pane, narration, deep links, themes
-- [ ] ELK dependency minimap with current-stop highlight
+- [x] ELK dependency minimap with current-stop highlight
 - [ ] Bundle the viewer into the Python package; `codetour build` writes a static site; Playwright smoke test
 
 ## Milestone 7: exports + serve (2026-12-12)
