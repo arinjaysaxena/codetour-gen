@@ -39,7 +39,7 @@ Rules for v1:
 - [x] Bundle the viewer into the Python package; `codetour build` writes a static site; Playwright smoke test
 
 ## Milestone 7: exports + serve (2026-12-12)
-- [ ] CodeTour `.tour` export compatible with the VS Code extension
+- [x] CodeTour `.tour` export compatible with the VS Code extension
 - [ ] `codetour serve`, `codetour json`; GitHub Pages deployment guide
 - [ ] Opt-in benchmark on real open-source repositories (`make bench`)
 

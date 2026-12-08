@@ -1,0 +1,54 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://aka.ms/codetour-schema",
+  "title": "CodeTour (subset used by codetour-gen)",
+  "type": "object",
+  "required": ["title", "steps"],
+  "additionalProperties": false,
+  "definitions": {
+    "position": {
+      "type": "object",
+      "required": ["line", "character"],
+      "additionalProperties": false,
+      "properties": {
+        "line": { "type": "integer", "minimum": 1 },
+        "character": { "type": "integer", "minimum": 1 }
+      }
+    }
+  },
+  "properties": {
+    "$schema": { "type": "string" },
+    "title": { "type": "string", "minLength": 1 },
+    "description": { "type": "string" },
+    "ref": { "type": "string" },
+    "isPrimary": { "type": "boolean" },
+    "nextTour": { "type": "string" },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["description"],
+        "additionalProperties": false,
+        "properties": {
+          "title": { "type": "string" },
+          "description": { "type": "string", "minLength": 1 },
+          "file": { "type": "string", "minLength": 1 },
+          "directory": { "type": "string" },
+          "uri": { "type": "string" },
+          "line": { "type": "integer", "minimum": 1 },
+          "pattern": { "type": "string" },
+          "selection": {
+            "type": "object",
+            "required": ["start", "end"],
+            "additionalProperties": false,
+            "properties": {
+              "start": { "$ref": "#/definitions/position" },
+              "end": { "$ref": "#/definitions/position" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

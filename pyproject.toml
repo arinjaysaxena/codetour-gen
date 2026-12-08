@@ -32,6 +32,8 @@ dev = [
   "ruff>=0.6",
   "mypy>=1.10",
   "types-networkx>=3.6.1.20261204",
+  "jsonschema>=4.26.0",
+  "types-jsonschema>=4.26.0.20261006",
 ]
 
 [tool.hatch.build.targets.wheel]

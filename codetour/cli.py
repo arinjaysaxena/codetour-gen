@@ -10,7 +10,7 @@ from typing import Annotated
 import typer
 
 from codetour import __version__
-from codetour.export import ViewerNotBuiltError, make_bundle, write_site
+from codetour.export import ViewerNotBuiltError, make_bundle, write_codetour, write_site
 from codetour.narrate import OpenAICompatClient
 from codetour.parse import parse_repo
 from codetour.pipeline import analyse, tell_tour
@@ -160,10 +160,12 @@ def build(
     except ViewerNotBuiltError as error:
         typer.echo(f"error: {error}", err=True)
         raise typer.Exit(2) from error
+    codetour_file = write_codetour(tour, output / ".tours")
     elapsed = time.perf_counter() - started
     typer.echo(
         f"Parsed {tour.stats.files} files, {tour.stats.symbols} symbols in {elapsed:.1f}s\n"
-        f"Tour: {tour.stats.stops} stops in {len(tour.chapters)} chapters → {index}"
+        f"Tour: {tour.stats.stops} stops in {len(tour.chapters)} chapters → {index}\n"
+        f"CodeTour file: {codetour_file}"
     )
 
 
@@ -214,6 +216,49 @@ def json_command(
         output.parent.mkdir(parents=True, exist_ok=True)
         output.write_text(text, encoding="utf-8")
         typer.echo(f"Tour: {tour.stats.stops} stops in {len(tour.chapters)} chapters → {output}")
+
+
+@app.command(name="export")
+def export_command(
+    path: Annotated[Path, typer.Argument(help="Repository directory to tour.")] = Path("."),
+    output: Annotated[
+        Path | None,
+        typer.Option(
+            "-o", "--output", help="Directory for overview.tour (default: <path>/.tours)."
+        ),
+    ] = None,
+    depth: Annotated[Depth, typer.Option(help="How long the tour should be.")] = Depth.STANDARD,
+    max_files: Annotated[int, typer.Option(min=1, help="Stop after this many files.")] = 5000,
+    model: Annotated[
+        str | None,
+        typer.Option(
+            help="Model for narration (env CODETOUR_MODEL). Without one, templates are used."
+        ),
+    ] = None,
+    base_url: Annotated[
+        str | None, typer.Option(help="OpenAI-compatible endpoint (env CODETOUR_BASE_URL).")
+    ] = None,
+    no_cache: Annotated[
+        bool, typer.Option("--no-cache", help="Do not read or write the parse cache.")
+    ] = False,
+) -> None:
+    """Write a CodeTour .tour file that plays in VS Code with the CodeTour extension."""
+    if not path.is_dir():
+        typer.echo(f"error: {path} is not a directory", err=True)
+        raise typer.Exit(2)
+    analysis = analyse(
+        path,
+        max_files=max_files,
+        cache_dir=None if no_cache else path / ".codetour" / "cache",
+    )
+    client = OpenAICompatClient.from_env(model=model, base_url=base_url)
+    tour, report = tell_tour(analysis, depth, client)
+    for problem in report.problems:
+        typer.echo(f"warning: narration: {problem}", err=True)
+    if report.model_disabled:
+        typer.echo("warning: model unreachable; the rest of the tour uses templates", err=True)
+    target = write_codetour(tour, output or path / ".tours")
+    typer.echo(f"Tour: {tour.stats.stops} stops in {len(tour.chapters)} chapters → {target}")
 
 
 def main() -> None:

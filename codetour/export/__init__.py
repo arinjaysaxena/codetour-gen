@@ -1,6 +1,7 @@
-"""Exports: the self-contained site bundle (and, later, CodeTour files)."""
+"""Exports: the self-contained site bundle and CodeTour files."""
 
 from codetour.export.bundle import SourceCollection, TourBundle, collect_sources, make_bundle
+from codetour.export.codetour_file import tour_to_codetour, write_codetour
 from codetour.export.site import (
     ViewerNotBuiltError,
     find_viewer_assets,
@@ -16,5 +17,7 @@ __all__ = [
     "find_viewer_assets",
     "inject_bundle",
     "make_bundle",
+    "tour_to_codetour",
+    "write_codetour",
     "write_site",
 ]
