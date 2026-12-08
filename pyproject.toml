@@ -37,10 +37,20 @@ dev = [
 [tool.hatch.build.targets.wheel]
 packages = ["codetour"]
 
+# The compiled viewer ships inside the package; build it first with `pnpm build` in viewer/.
+[tool.hatch.build.targets.wheel.force-include]
+"viewer/dist" = "codetour/site_assets"
+
+[tool.hatch.build.targets.sdist]
+include = ["codetour", "viewer/src", "viewer/index.html", "viewer/package.json", "viewer/pnpm-lock.yaml", "viewer/tsconfig.json", "viewer/vite.config.ts", "README.md", "LICENSE"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra --strict-markers"
-markers = ["slow: larger performance checks, still part of the default run"]
+markers = [
+  "slow: larger performance checks, still part of the default run",
+  "packaging: builds the wheel and needs the compiled viewer in viewer/dist",
+]
 
 [tool.ruff]
 line-length = 100
