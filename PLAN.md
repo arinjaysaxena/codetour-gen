@@ -41,7 +41,7 @@ Rules for v1:
 ## Milestone 7: exports + serve (2026-12-12)
 - [x] CodeTour `.tour` export compatible with the VS Code extension
 - [x] `codetour serve`, `codetour json`; GitHub Pages deployment guide
-- [ ] Opt-in benchmark on real open-source repositories (`make bench`)
+- [x] Opt-in benchmark on real open-source repositories (`make bench`)
 
 ## Milestone 8: v1 release (2026-12-14)
 - [ ] README rewrite with a screenshot of a real tour, install (`pipx`), CLI reference, how it works, supported frameworks

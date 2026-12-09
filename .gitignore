@@ -10,3 +10,4 @@ __pycache__/
 .codetour/
 build/
 dist/
+bench/.cache/
