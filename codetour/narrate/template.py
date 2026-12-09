@@ -39,6 +39,12 @@ def _opening(stop: Stop, previous: Stop | None) -> str:
         step = stop.role.removeprefix("flow step ")
         reached = f", reached from {_code(previous.name)}" if previous else ""
         return f"{name} is step {step} on the main path{reached}."
+    if stop.role.startswith("changed"):
+        lines = stop.role.removeprefix("changed · ")
+        return f"{name} was changed in this diff ({lines}), in `{stop.path}`."
+    if stop.role.startswith("impacted"):
+        callee = stop.role.removeprefix("impacted · calls ")
+        return f"{name} was not changed, but it calls {_code(callee)}, which was."
     if stop.role.startswith("match"):
         words = stop.role.removeprefix("match · ")
         return f"{name} matches your question ({words}); it is a {stop.kind} in `{stop.path}`."

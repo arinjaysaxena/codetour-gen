@@ -163,7 +163,7 @@ class Planner:
     def score(self, symbol_id: str) -> float:
         return self._score.get(symbol_id, 0.0)
 
-    def _lines(self, path: str) -> list[str]:
+    def lines(self, path: str) -> list[str]:
         return self._read(path).splitlines()
 
     def entry_target(self, entry: EntryPoint) -> SymbolEntry | None:
@@ -213,7 +213,7 @@ class Planner:
         sym = entry.symbol
         key_lines = [o.line for o in sorted(self.index.out.get(entry.id, ()), key=lambda o: o.line)]
         shown = trim_definition(
-            self._lines(entry.path),
+            self.lines(entry.path),
             sym.start_line,
             sym.end_line,
             len(sym.signature.splitlines()) or 1,
@@ -246,7 +246,7 @@ class Planner:
         )
 
     def _file_stop(self, number: int, entry: EntryPoint, role: str) -> Stop:
-        lines = self._lines(entry.path)
+        lines = self.lines(entry.path)
         total = max(len(lines), 1)
         start = max(1, entry.line - 2)
         end = min(total, start + self.budget.cap - 1)

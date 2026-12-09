@@ -18,10 +18,11 @@ from codetour.export import (
     write_codetour,
     write_site,
 )
+from codetour.gitdiff import GitError
 from codetour.narrate import ChatClient, NarrationReport, OpenAICompatClient
 from codetour.parse import parse_repo
 from codetour.pipeline import Analysis, analyse, tell_tour
-from codetour.plan import Depth, QuestionError, Tour
+from codetour.plan import Depth, NoChangesError, QuestionError, Tour
 from codetour.scan import ScanLimits, SkipReason, scan_repo
 
 app = typer.Typer(
@@ -48,14 +49,24 @@ def _root(
 
 
 def _tell(
-    analysis: Analysis, depth: Depth, client: ChatClient | None, question: str | None
+    analysis: Analysis,
+    depth: Depth,
+    client: ChatClient | None,
+    question: str | None,
+    base: str | None = None,
 ) -> tuple[Tour, NarrationReport]:
-    """Plan and narrate the tour; an unanswerable question is a clean error, not a traceback."""
+    """Plan and narrate the tour; bad input is a clean error, not a traceback."""
+    if question is not None and base is not None:
+        typer.echo("error: use either --question or --base, not both", err=True)
+        raise typer.Exit(2)
     try:
-        return tell_tour(analysis, depth, client, question)
-    except QuestionError as error:
+        return tell_tour(analysis, depth, client, question, base=base)
+    except (QuestionError, NoChangesError) as error:
         typer.echo(f"error: {error}", err=True)
         raise typer.Exit(1) from error
+    except GitError as error:
+        typer.echo(f"error: {error}", err=True)
+        raise typer.Exit(2) from error
 
 
 @app.command()
@@ -136,6 +147,13 @@ def build(
         "tour"
     ),
     depth: Annotated[Depth, typer.Option(help="How long the tour should be.")] = Depth.STANDARD,
+    base: Annotated[
+        str | None,
+        typer.Option(
+            "--base",
+            help="Tour what the working tree changes relative to this git revision (a diff tour).",
+        ),
+    ] = None,
     question: Annotated[
         str | None,
         typer.Option(
@@ -173,7 +191,7 @@ def build(
         cache_dir=None if no_cache else path / ".codetour" / "cache",
     )
     client = OpenAICompatClient.from_env(model=model, base_url=base_url)
-    tour, report = _tell(analysis, depth, client, question)
+    tour, report = _tell(analysis, depth, client, question, base)
     for problem in report.problems:
         typer.echo(f"warning: narration: {problem}", err=True)
     if report.model_disabled:
@@ -202,6 +220,13 @@ def json_command(
         Path | None, typer.Option("-o", "--output", help="Write tour.json here (default: stdout).")
     ] = None,
     depth: Annotated[Depth, typer.Option(help="How long the tour should be.")] = Depth.STANDARD,
+    base: Annotated[
+        str | None,
+        typer.Option(
+            "--base",
+            help="Tour what the working tree changes relative to this git revision (a diff tour).",
+        ),
+    ] = None,
     question: Annotated[
         str | None,
         typer.Option(
@@ -234,7 +259,7 @@ def json_command(
         cache_dir=None if no_cache else path / ".codetour" / "cache",
     )
     client = OpenAICompatClient.from_env(model=model, base_url=base_url)
-    tour, report = _tell(analysis, depth, client, question)
+    tour, report = _tell(analysis, depth, client, question, base)
     for problem in report.problems:
         typer.echo(f"warning: narration: {problem}", err=True)
     if report.model_disabled:
@@ -262,6 +287,13 @@ def export_command(
         ),
     ] = None,
     depth: Annotated[Depth, typer.Option(help="How long the tour should be.")] = Depth.STANDARD,
+    base: Annotated[
+        str | None,
+        typer.Option(
+            "--base",
+            help="Tour what the working tree changes relative to this git revision (a diff tour).",
+        ),
+    ] = None,
     question: Annotated[
         str | None,
         typer.Option(
@@ -294,7 +326,7 @@ def export_command(
         cache_dir=None if no_cache else path / ".codetour" / "cache",
     )
     client = OpenAICompatClient.from_env(model=model, base_url=base_url)
-    tour, report = _tell(analysis, depth, client, question)
+    tour, report = _tell(analysis, depth, client, question, base)
     for problem in report.problems:
         typer.echo(f"warning: narration: {problem}", err=True)
     if report.model_disabled:

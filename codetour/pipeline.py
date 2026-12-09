@@ -8,10 +8,19 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from codetour.entry import EntryPoint, detect_entry_points
+from codetour.gitdiff import changed_lines
 from codetour.graph import CodeGraph, RepoIndex, SymbolTable, build_graph
 from codetour.narrate import ChatClient, NarrationReport, narrate_tour
 from codetour.parse import ParseOutcome, parse_repo
-from codetour.plan import Depth, Planner, Tour, plan_question_tour, plan_tour
+from codetour.plan import (
+    Depth,
+    DiffSummary,
+    Planner,
+    Tour,
+    plan_diff_tour,
+    plan_question_tour,
+    plan_tour,
+)
 from codetour.rank import Ranking, git_churn, rank_repo
 from codetour.scan import ScanLimits, ScanResult, scan_repo
 from codetour.scan.walker import IGNORED_DIRS
@@ -112,19 +121,36 @@ def build_question_tour(analysis: Analysis, question: str, depth: Depth = Depth.
     return plan_question_tour(planner, question, repo=analysis.root.name)
 
 
+def build_diff_tour(
+    analysis: Analysis, base: str, depth: Depth = Depth.STANDARD
+) -> tuple[Tour, DiffSummary]:
+    """A tour of what the working tree changes relative to ``base``.
+
+    Raises ``GitError`` when ``base`` cannot be resolved and ``NoChangesError`` when the diff
+    touches no function or class.
+    """
+    planner = Planner(analysis.code, analysis.ranking, analysis.entries, analysis.read, depth)
+    changes = changed_lines(analysis.root, base)
+    return plan_diff_tour(planner, changes, repo=analysis.root.name, base=base)
+
+
 def tell_tour(
     analysis: Analysis,
     depth: Depth = Depth.STANDARD,
     client: ChatClient | None = None,
     question: str | None = None,
+    *,
+    base: str | None = None,
 ) -> tuple[Tour, NarrationReport]:
     """Plan the tour and narrate it: with the model when given, else from graph facts.
 
-    With ``question`` the tour is the code that answers it instead of the general overview.
+    With ``question`` the tour is the code that answers it; with ``base`` it is what changed
+    since that revision. Both replace the general overview.
     """
-    planned = (
-        build_question_tour(analysis, question, depth)
-        if question is not None
-        else build_tour(analysis, depth)
-    )
+    if base is not None:
+        planned, _ = build_diff_tour(analysis, base, depth)
+    elif question is not None:
+        planned = build_question_tour(analysis, question, depth)
+    else:
+        planned = build_tour(analysis, depth)
     return narrate_tour(planned, analysis.code, analysis.read, client)

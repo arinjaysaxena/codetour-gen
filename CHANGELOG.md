@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- Diff tours: `--base REV` on `build`, `json` and `export` tours the changed functions and classes since a git revision, plus the code that depends on them.
 - Tours for a specific question: `-q/--question` on `build`, `json` and `export` tours the code matching the question and its call-graph neighbourhood, callers first.
 
 ## 1.0.0 - 2026-12-10

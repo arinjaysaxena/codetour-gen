@@ -1,5 +1,6 @@
 """Tour planning: chapters, stop selection, ordering and code-range trimming."""
 
+from codetour.plan.diff import DiffSummary, NoChangesError, plan_diff_tour
 from codetour.plan.models import (
     SCHEMA_VERSION,
     Chapter,
@@ -25,11 +26,13 @@ __all__ = [
     "Chapter",
     "ChapterKind",
     "Depth",
+    "DiffSummary",
     "EntryRef",
     "LineSpan",
     "Link",
     "Narration",
     "Neighbor",
+    "NoChangesError",
     "Planner",
     "QuestionError",
     "Stop",
@@ -37,6 +40,7 @@ __all__ = [
     "TourStats",
     "is_infrastructure",
     "merge_spans",
+    "plan_diff_tour",
     "plan_question_tour",
     "plan_tour",
     "question_terms",

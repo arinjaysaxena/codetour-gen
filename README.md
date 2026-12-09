@@ -40,7 +40,7 @@ CODETOUR_MODEL=llama3.2 codetour build path/to/repo
 | `codetour export [path] -o DIR` | Write a CodeTour `.tour` file (default `<path>/.tours`). |
 | `codetour serve [DIR] [--host H] [--port N]` | Serve a built site locally. |
 
-Common options: `-q/--question "..."` (build/json/export), `--depth quick|standard|deep`, `--max-files N` (default 5000), `--no-cache` (build/json), `--model`, `--base-url`, `--viewer DIR`.
+Common options: `-q/--question "..."` and `--base REV` (build/json/export), `--depth quick|standard|deep`, `--max-files N` (default 5000), `--no-cache` (build/json), `--model`, `--base-url`, `--viewer DIR`.
 Environment: `CODETOUR_MODEL`, `CODETOUR_BASE_URL` (default `http://localhost:11434/v1`), `CODETOUR_API_KEY`, `CODETOUR_VIEWER_DIST`.
 
 Deploying to GitHub Pages: [docs/deploy-github-pages.md](docs/deploy-github-pages.md).
@@ -55,6 +55,17 @@ codetour json . --question "how are orders saved?"
 ```
 
 The question is reduced to content words. Symbols whose name, owner, path or signature contain them are *matches*; their direct callers and callees come along as *related* code. The best candidates become stops, ordered callers first, with entry points leading. Each stop says which words it matched. If nothing matches, the command exits with code 1 and names the words it searched for, so rephrase using names from the code. The search is lexical over the dependency graph (no model needed); narration works as usual.
+
+## Tour a change
+
+Explain what a branch or pull request changes, in terms of the code around it:
+
+```sh
+codetour build . --base origin/main -o tour
+codetour json . --base HEAD~3
+```
+
+`--base` compares the working tree with a git revision. The tour has two chapters: the functions and classes that changed (callers first, showing the changed lines), and the unchanged code that calls into them and may behave differently now. Tests and non-source files are left out. Exit code 1 means the diff touches no function or class; 2 means git failed (not a repository, unknown revision). `--base` and `--question` cannot be combined.
 
 ## How it works
 

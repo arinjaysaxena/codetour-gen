@@ -166,7 +166,7 @@ def plan_question_tour(planner: Planner, question: str, *, repo: str) -> Tour:
     limit = _STOPS[planner.depth.value]
     chosen = ordered[:limit]
 
-    sequence = _caller_first(chosen, planner, relevance)
+    sequence = caller_first(chosen, planner, relevance)
     entry_for = _entries_by_symbol(planner)
     entry_stops: list[Stop] = []
     flow_stops: list[Stop] = []
@@ -250,7 +250,7 @@ def _entries_by_symbol(planner: Planner) -> dict[str, EntryPoint]:
     return found
 
 
-def _caller_first(chosen: list[str], planner: Planner, relevance: dict[str, float]) -> list[str]:
+def caller_first(chosen: list[str], planner: Planner, relevance: dict[str, float]) -> list[str]:
     """Order stops so a caller precedes what it calls; cycles break on relevance."""
     members = set(chosen)
     callees: dict[str, set[str]] = defaultdict(set)
