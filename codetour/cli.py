@@ -18,10 +18,10 @@ from codetour.export import (
     write_codetour,
     write_site,
 )
-from codetour.narrate import OpenAICompatClient
+from codetour.narrate import ChatClient, NarrationReport, OpenAICompatClient
 from codetour.parse import parse_repo
-from codetour.pipeline import analyse, tell_tour
-from codetour.plan import Depth
+from codetour.pipeline import Analysis, analyse, tell_tour
+from codetour.plan import Depth, QuestionError, Tour
 from codetour.scan import ScanLimits, SkipReason, scan_repo
 
 app = typer.Typer(
@@ -45,6 +45,17 @@ def _root(
     ] = False,
 ) -> None:
     """codetour command group."""
+
+
+def _tell(
+    analysis: Analysis, depth: Depth, client: ChatClient | None, question: str | None
+) -> tuple[Tour, NarrationReport]:
+    """Plan and narrate the tour; an unanswerable question is a clean error, not a traceback."""
+    try:
+        return tell_tour(analysis, depth, client, question)
+    except QuestionError as error:
+        typer.echo(f"error: {error}", err=True)
+        raise typer.Exit(1) from error
 
 
 @app.command()
@@ -125,6 +136,14 @@ def build(
         "tour"
     ),
     depth: Annotated[Depth, typer.Option(help="How long the tour should be.")] = Depth.STANDARD,
+    question: Annotated[
+        str | None,
+        typer.Option(
+            "-q",
+            "--question",
+            help='Tour the code that answers a question, e.g. "how does checkout work?".',
+        ),
+    ] = None,
     max_files: Annotated[int, typer.Option(min=1, help="Stop after this many files.")] = 5000,
     model: Annotated[
         str | None,
@@ -154,7 +173,7 @@ def build(
         cache_dir=None if no_cache else path / ".codetour" / "cache",
     )
     client = OpenAICompatClient.from_env(model=model, base_url=base_url)
-    tour, report = tell_tour(analysis, depth, client)
+    tour, report = _tell(analysis, depth, client, question)
     for problem in report.problems:
         typer.echo(f"warning: narration: {problem}", err=True)
     if report.model_disabled:
@@ -183,6 +202,14 @@ def json_command(
         Path | None, typer.Option("-o", "--output", help="Write tour.json here (default: stdout).")
     ] = None,
     depth: Annotated[Depth, typer.Option(help="How long the tour should be.")] = Depth.STANDARD,
+    question: Annotated[
+        str | None,
+        typer.Option(
+            "-q",
+            "--question",
+            help='Tour the code that answers a question, e.g. "how does checkout work?".',
+        ),
+    ] = None,
     max_files: Annotated[int, typer.Option(min=1, help="Stop after this many files.")] = 5000,
     model: Annotated[
         str | None,
@@ -207,7 +234,7 @@ def json_command(
         cache_dir=None if no_cache else path / ".codetour" / "cache",
     )
     client = OpenAICompatClient.from_env(model=model, base_url=base_url)
-    tour, report = tell_tour(analysis, depth, client)
+    tour, report = _tell(analysis, depth, client, question)
     for problem in report.problems:
         typer.echo(f"warning: narration: {problem}", err=True)
     if report.model_disabled:
@@ -235,6 +262,14 @@ def export_command(
         ),
     ] = None,
     depth: Annotated[Depth, typer.Option(help="How long the tour should be.")] = Depth.STANDARD,
+    question: Annotated[
+        str | None,
+        typer.Option(
+            "-q",
+            "--question",
+            help='Tour the code that answers a question, e.g. "how does checkout work?".',
+        ),
+    ] = None,
     max_files: Annotated[int, typer.Option(min=1, help="Stop after this many files.")] = 5000,
     model: Annotated[
         str | None,
@@ -259,7 +294,7 @@ def export_command(
         cache_dir=None if no_cache else path / ".codetour" / "cache",
     )
     client = OpenAICompatClient.from_env(model=model, base_url=base_url)
-    tour, report = tell_tour(analysis, depth, client)
+    tour, report = _tell(analysis, depth, client, question)
     for problem in report.problems:
         typer.echo(f"warning: narration: {problem}", err=True)
     if report.model_disabled:

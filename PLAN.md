@@ -57,7 +57,7 @@ Rules for v1:
 - [x] CI green on Python 3.11, 3.12 and 3.13
 
 ## Roadmap (after v1, keep working down this list)
-- [ ] Tours for a specific question ("how does checkout work?") via graph search
+- [x] Tours for a specific question ("how does checkout work?") via graph search
 - [ ] Diff tours: explain what a PR changes in terms of the tour
 - [ ] More languages: C#, Kotlin, PHP
 - [ ] Incremental rebuilds on file change (`codetour watch`)

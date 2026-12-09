@@ -161,5 +161,7 @@ def narrate_tour(
             stops.append(told)
             previous = told
         done = chapter.model_copy(update={"stops": tuple(stops)})
-        chapters.append(done.model_copy(update={"summary": chapter_summary(done)}))
+        # A planner that already wrote a summary (question tours) keeps it.
+        summary = done.summary if done.summary is not None else chapter_summary(done)
+        chapters.append(done.model_copy(update={"summary": summary}))
     return tour.model_copy(update={"chapters": tuple(chapters)}), session.report

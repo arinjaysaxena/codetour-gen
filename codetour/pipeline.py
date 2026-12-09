@@ -11,7 +11,7 @@ from codetour.entry import EntryPoint, detect_entry_points
 from codetour.graph import CodeGraph, RepoIndex, SymbolTable, build_graph
 from codetour.narrate import ChatClient, NarrationReport, narrate_tour
 from codetour.parse import ParseOutcome, parse_repo
-from codetour.plan import Depth, Tour, plan_tour
+from codetour.plan import Depth, Planner, Tour, plan_question_tour, plan_tour
 from codetour.rank import Ranking, git_churn, rank_repo
 from codetour.scan import ScanLimits, ScanResult, scan_repo
 from codetour.scan.walker import IGNORED_DIRS
@@ -106,9 +106,25 @@ def build_tour(analysis: Analysis, depth: Depth = Depth.STANDARD) -> Tour:
     )
 
 
+def build_question_tour(analysis: Analysis, question: str, depth: Depth = Depth.STANDARD) -> Tour:
+    """A tour of the code answering ``question``; ``QuestionError`` when nothing matches."""
+    planner = Planner(analysis.code, analysis.ranking, analysis.entries, analysis.read, depth)
+    return plan_question_tour(planner, question, repo=analysis.root.name)
+
+
 def tell_tour(
-    analysis: Analysis, depth: Depth = Depth.STANDARD, client: ChatClient | None = None
+    analysis: Analysis,
+    depth: Depth = Depth.STANDARD,
+    client: ChatClient | None = None,
+    question: str | None = None,
 ) -> tuple[Tour, NarrationReport]:
-    """Plan the tour and narrate it: with the model when given, else from graph facts."""
-    planned = build_tour(analysis, depth)
+    """Plan the tour and narrate it: with the model when given, else from graph facts.
+
+    With ``question`` the tour is the code that answers it instead of the general overview.
+    """
+    planned = (
+        build_question_tour(analysis, question, depth)
+        if question is not None
+        else build_tour(analysis, depth)
+    )
     return narrate_tour(planned, analysis.code, analysis.read, client)

@@ -14,7 +14,8 @@ from codetour.plan.models import (
     Tour,
     TourStats,
 )
-from codetour.plan.planner import BUDGETS, Budget, is_infrastructure, plan_tour
+from codetour.plan.planner import BUDGETS, Budget, Planner, is_infrastructure, plan_tour
+from codetour.plan.question import QuestionError, plan_question_tour, question_terms
 from codetour.plan.trim import merge_spans, trim_definition
 
 __all__ = [
@@ -29,11 +30,15 @@ __all__ = [
     "Link",
     "Narration",
     "Neighbor",
+    "Planner",
+    "QuestionError",
     "Stop",
     "Tour",
     "TourStats",
     "is_infrastructure",
     "merge_spans",
+    "plan_question_tour",
     "plan_tour",
+    "question_terms",
     "trim_definition",
 ]

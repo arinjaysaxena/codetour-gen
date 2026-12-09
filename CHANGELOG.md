@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- Tours for a specific question: `-q/--question` on `build`, `json` and `export` tours the code matching the question and its call-graph neighbourhood, callers first.
+
 ## 1.0.0 - 2026-12-10
 
 Complete rebuild as a Python analysis engine with a TypeScript/React viewer. The JavaScript prototype is removed.

@@ -136,10 +136,10 @@ def plan_tour(
     depth: Depth = Depth.STANDARD,
 ) -> Tour:
     """Plan a tour of 10-25 stops (fewer for a tiny repository), grouped into chapters."""
-    return _Planner(code, ranking, entries, read, depth).plan(repo)
+    return Planner(code, ranking, entries, read, depth).plan(repo)
 
 
-class _Planner:
+class Planner:
     def __init__(
         self,
         code: CodeGraph,
@@ -166,7 +166,7 @@ class _Planner:
     def _lines(self, path: str) -> list[str]:
         return self._read(path).splitlines()
 
-    def _entry_target(self, entry: EntryPoint) -> SymbolEntry | None:
+    def entry_target(self, entry: EntryPoint) -> SymbolEntry | None:
         table = self.code.table
         if entry.symbol:
             sym = table.lookup(entry.path, entry.symbol)
@@ -202,7 +202,7 @@ class _Planner:
         )
         return shown, len(found)
 
-    def _stop(
+    def stop(
         self,
         number: int,
         entry: SymbolEntry,
@@ -290,7 +290,7 @@ class _Planner:
         for entry in self._ordered_entries():
             if len(picked) == self.budget.entry:
                 break
-            target = self._entry_target(entry)
+            target = self.entry_target(entry)
             key = target.id if target else f"{entry.path}:{entry.line}"
             if key in seen or used[entry.path] >= per_file_limit:
                 continue
@@ -383,7 +383,7 @@ class _Planner:
             label = f"{entry.kind.value} entry · {entry.label}"
             ref = EntryRef(kind=entry.kind, framework=entry.framework, label=entry.label)
             if target is not None:
-                entry_stops.append(self._stop(number, target, label, None, ref))
+                entry_stops.append(self.stop(number, target, label, None, ref))
                 visited.add(target.id)
                 flow_starts.append(target.id)
             else:
@@ -401,7 +401,7 @@ class _Planner:
             if found is None:
                 continue
             flow_stops.append(
-                self._stop(number, found, f"flow step {step} of {len(path)}", previous)
+                self.stop(number, found, f"flow step {step} of {len(path)}", previous)
             )
             visited.add(sid)
             previous = sid
@@ -414,7 +414,7 @@ class _Planner:
             stops: list[Stop] = []
             for found in self._symbols_for(kind, visited)[:size]:
                 number += 1
-                stops.append(self._stop(number, found, f"{role} · rank {len(stops) + 1}", None))
+                stops.append(self.stop(number, found, f"{role} · rank {len(stops) + 1}", None))
                 visited.add(found.id)
             add(kind, stops)
 

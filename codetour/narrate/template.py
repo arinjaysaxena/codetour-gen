@@ -39,6 +39,11 @@ def _opening(stop: Stop, previous: Stop | None) -> str:
         step = stop.role.removeprefix("flow step ")
         reached = f", reached from {_code(previous.name)}" if previous else ""
         return f"{name} is step {step} on the main path{reached}."
+    if stop.role.startswith("match"):
+        words = stop.role.removeprefix("match · ")
+        return f"{name} matches your question ({words}); it is a {stop.kind} in `{stop.path}`."
+    if stop.role.startswith("related"):
+        return f"{name} sits right next to the code your question is about, in `{stop.path}`."
     if stop.role.startswith("infrastructure"):
         return f"{name} is plumbing the rest of the code relies on: a {stop.kind} in `{stop.path}`."
     return f"{name} is one of the most central {stop.kind}s here, defined in `{stop.path}`."
