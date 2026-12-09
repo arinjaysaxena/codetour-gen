@@ -15,6 +15,7 @@ class Language(StrEnum):
     RUST = "rust"
     CSHARP = "csharp"
     KOTLIN = "kotlin"
+    PHP = "php"
 
 
 _EXTENSIONS: dict[str, Language] = {
@@ -33,6 +34,7 @@ _EXTENSIONS: dict[str, Language] = {
     ".rs": Language.RUST,
     ".cs": Language.CSHARP,
     ".kt": Language.KOTLIN,
+    ".php": Language.PHP,
 }
 
 # Machine-written or minified output that is never worth touring.

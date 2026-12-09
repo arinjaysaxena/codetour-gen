@@ -59,3 +59,8 @@ def csharp() -> Parse:
 @pytest.fixture
 def kotlin() -> Parse:
     return lambda src: parse_source(dedent(src).encode(), Language.KOTLIN)
+
+
+@pytest.fixture
+def php() -> Parse:
+    return lambda src: parse_source(dedent(src).encode(), Language.PHP)

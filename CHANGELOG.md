@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- C#, Kotlin and PHP: parsing, `using`/package/PSR-4 import resolution, entry detection (ASP.NET controllers and minimal APIs, Ktor, Spring in Kotlin, Laravel and Symfony routes, `Main`, `fun main`, `index.php`) and syntax highlighting in the viewer. Fixture repositories and golden tours cover each. Known limits: Kotlin's grammar mis-parses a class whose body is on the same line as its header, and C#/Kotlin/PHP namespaces are matched to directories by convention (medium confidence) when no PSR-4 map exists.
 - Diff tours: `--base REV` on `build`, `json` and `export` tours the changed functions and classes since a git revision, plus the code that depends on them.
 - Tours for a specific question: `-q/--question` on `build`, `json` and `export` tours the code matching the question and its call-graph neighbourhood, callers first.
 

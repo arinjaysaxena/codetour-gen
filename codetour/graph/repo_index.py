@@ -11,7 +11,7 @@ from pathlib import Path
 from codetour.scan.walker import IGNORED_DIRS
 
 CONFIG_NAMES = frozenset(
-    {"tsconfig.json", "jsconfig.json", "go.mod", "Cargo.toml", "pyproject.toml"}
+    {"tsconfig.json", "jsconfig.json", "go.mod", "Cargo.toml", "pyproject.toml", "composer.json"}
 )
 _MAX_CONFIG_BYTES = 256 * 1024
 

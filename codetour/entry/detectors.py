@@ -130,6 +130,72 @@ def java_main(view: FileView) -> Iterator[EntryPoint]:
             )
 
 
+def _uses_namespace(view: FileView, *roots: str) -> bool:
+    """True when a PHP ``use`` statement imports from one of the namespaces (or below them)."""
+    return any(m == root or m.startswith(root + "\\") for m in view.modules for root in roots)
+
+
+def php_index(view: FileView) -> Iterator[EntryPoint]:
+    if view.parse.language is not Language.PHP or posixpath.basename(view.path) != "index.php":
+        return
+    directory = posixpath.dirname(view.path)
+    if directory.rsplit("/", 1)[-1] in ("", "public", "public_html", "web", "www"):
+        yield _entry(view, "php_index", EntryKind.PROGRAM, "php", 1, "web entry index.php")
+
+
+_LARAVEL_ROUTE = re.compile(
+    r"""\bRoute\s*::\s*(?P<verb>get|post|put|delete|patch|any)\(\s*['"](?P<path>[^'"]*)['"]"""
+)
+_METHODS_ARG = re.compile(r"methods\s*:\s*\[([^\]]*)\]")
+
+
+def laravel_routes(view: FileView) -> Iterator[EntryPoint]:
+    if view.parse.language is not Language.PHP or not _uses_namespace(
+        view, "Illuminate\\Support\\Facades", "Illuminate\\Routing"
+    ):
+        return
+    for m, line in view.finditer(_LARAVEL_ROUTE):
+        verb = "ANY" if m["verb"] == "any" else m["verb"].upper()
+        yield _entry(
+            view, "laravel", EntryKind.HTTP, "laravel", line, f"{verb} {_join('', m['path'])}"
+        )
+
+
+def symfony_routes(view: FileView) -> Iterator[EntryPoint]:
+    if view.parse.language is not Language.PHP or not _uses_namespace(
+        view, "Symfony\\Component\\Routing"
+    ):
+        return
+    for cls in view.parse.symbols:
+        if cls.kind is not SymbolKind.CLASS:
+            continue
+        base = ""
+        for d in cls.decorators:
+            m = _DECO.match(d)
+            if m and m["name"] == "Route":
+                base = _first_string(m["args"] or "") or ""
+        for sym in view.parse.symbols:
+            if sym.kind is not SymbolKind.METHOD or sym.parent != cls.qualified_name:
+                continue
+            for d in sym.decorators:
+                m = _DECO.match(d)
+                if not m or m["name"] != "Route":
+                    continue
+                args = m["args"] or ""
+                verbs = _METHODS_ARG.search(args)
+                names = re.findall(r"""['"](\w+)['"]""", verbs.group(1)) if verbs else []
+                verb = "/".join(n.upper() for n in names) or "ANY"
+                yield _entry(
+                    view,
+                    "symfony",
+                    EntryKind.HTTP,
+                    "symfony",
+                    sym.start_line,
+                    f"{verb} {_join(base, _first_string(args) or '')}",
+                    sym.qualified_name,
+                )
+
+
 def kotlin_main(view: FileView) -> Iterator[EntryPoint]:
     if view.parse.language is not Language.KOTLIN:
         return
@@ -626,6 +692,9 @@ DETECTORS: tuple[Detector, ...] = (
     _js_routes("fastify", "fastify"),
     Detector("nextjs", nextjs_routes),
     Detector("spring", spring_controllers),
+    Detector("php_index", php_index),
+    Detector("laravel", laravel_routes),
+    Detector("symfony", symfony_routes),
     Detector("kotlin_main", kotlin_main),
     Detector("ktor", ktor_routes),
     Detector("csharp_main", csharp_main),

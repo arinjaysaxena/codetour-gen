@@ -51,6 +51,11 @@ EXPECTED: dict[str, list[tuple[str, str, str, str]]] = {
         ("http", "ktor", "src/main/kotlin/com/example/shop/Application.kt", "POST /orders"),
         ("http", "ktor", "src/main/kotlin/com/example/shop/Application.kt", "GET /orders/{id}"),
     ],
+    "laravel-app": [
+        ("program", "php", "public/index.php", "web entry index.php"),
+        ("http", "laravel", "routes/web.php", "POST /orders"),
+        ("http", "laravel", "routes/web.php", "GET /orders/{id}"),
+    ],
     "rust-axum": [
         ("program", "rust", "src/main.rs", "fn main"),
         ("http", "axum", "src/routes.rs", "POST /orders"),

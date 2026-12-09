@@ -356,3 +356,47 @@ class TestKotlin:
             }
         )
         assert summary(out) == [("http", "spring", "GET /orders/{id}")]
+
+
+class TestPhp:
+    def test_index_php_only_at_a_web_root(self) -> None:
+        out = detect(
+            {"public/index.php": "<?php\n", "app/index.php": "<?php\n", "index.php": "<?php\n"}
+        )
+        assert [(e.path, e.label) for e in out] == [
+            ("index.php", "web entry index.php"),
+            ("public/index.php", "web entry index.php"),
+        ]
+
+    def test_laravel_routes_need_the_facade_import(self) -> None:
+        source = "Route::get('/a', fn() => 1);\nRoute::any('/b', fn() => 1);\n"
+        found = detect(
+            {"routes/web.php": "<?php\nuse Illuminate\\Support\\Facades\\Route;\n" + source}
+        )
+        assert summary(found) == [("http", "laravel", "GET /a"), ("http", "laravel", "ANY /b")]
+        assert detect({"routes/web.php": "<?php\n" + source}) == []
+
+    def test_symfony_attribute_routes_combine_class_and_method(self) -> None:
+        out = detect(
+            {
+                "src/C.php": """<?php
+                use Symfony\\Component\\Routing\\Attribute\\Route;
+
+                #[Route('/orders')]
+                class C
+                {
+                    #[Route('/{id}', methods: ['GET', 'HEAD'])]
+                    public function show() {}
+
+                    #[Route('/new')]
+                    public function create() {}
+
+                    public function helper() {}
+                }
+                """
+            }
+        )
+        assert summary(out) == [
+            ("http", "symfony", "GET/HEAD /orders/{id}"),
+            ("http", "symfony", "ANY /orders/new"),
+        ]

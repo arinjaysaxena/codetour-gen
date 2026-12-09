@@ -53,6 +53,10 @@ def grammar_pointer(language: Language, *, tsx: bool = False) -> object:
         import tree_sitter_kotlin
 
         return tree_sitter_kotlin.language()
+    if language is Language.PHP:
+        import tree_sitter_php
+
+        return tree_sitter_php.language_php()
     import tree_sitter_rust
 
     return tree_sitter_rust.language()
@@ -247,6 +251,28 @@ def _kt_exported(node: Node, _name: str) -> bool:
     )
 
 
+# --- PHP ------------------------------------------------------------------------------------
+
+
+def _php_decorators(node: Node) -> tuple[str, ...]:
+    return tuple(
+        _squash(_text(attribute))
+        for lst in node.children
+        if lst.type == "attribute_list"
+        for group in lst.children
+        if group.type == "attribute_group"
+        for attribute in group.children
+        if attribute.type == "attribute"
+    )
+
+
+def _php_exported(node: Node, _name: str) -> bool:
+    return not any(
+        c.type == "visibility_modifier" and _text(c) in ("private", "protected")
+        for c in node.children
+    )
+
+
 # --- Registry -------------------------------------------------------------------------------
 
 _Exported = Callable[[Node, str], bool]
@@ -274,5 +300,6 @@ SPECS: dict[Language, LanguageSpec] = {
     Language.GO: _spec("go.scm", _no_decorators, _go_exported, _identity),
     Language.RUST: _spec("rust.scm", _rust_decorators, _rust_exported, _identity),
     Language.KOTLIN: _spec("kotlin.scm", _kt_decorators, _kt_exported, _identity),
+    Language.PHP: _spec("php.scm", _php_decorators, _php_exported, _identity),
     Language.CSHARP: _spec("csharp.scm", _cs_decorators, _cs_exported, _identity),
 }

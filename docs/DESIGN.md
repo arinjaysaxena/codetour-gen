@@ -20,7 +20,7 @@ The tour site has chapters (*Entry → Request flow → Core domain → Infrastr
 ## Language and tooling
 
 - **Python 3.11+** for the analysis engine and CLI (package `codetour`):
-  - `tree-sitter` with prebuilt language grammars, parsing TS/JS, Python, Java, Go and Rust;
+  - `tree-sitter` with prebuilt language grammars, parsing TS/JS, Python, Java, Go, Rust, C#, Kotlin and PHP;
   - `networkx` for graph algorithms;
   - `typer` for the CLI, `pydantic` for the data models.
 - **TypeScript + React (Vite)** for the viewer in `viewer/`, built and bundled into the Python package as static assets. Shiki for highlighting, and ELK-based layout for the minimap.
@@ -95,7 +95,7 @@ Detectors with framework-specific signatures, each a small tested rule:
 
 ## Quality bar
 
-- **Fixture repositories** in `tests/fixtures/repos/`: small but realistic polyglot projects (a FastAPI service, an Express app, a Spring Boot app, a Go CLI, a Rust axum service) with **golden tour JSON** checked in.
+- **Fixture repositories** in `tests/fixtures/repos/`: small but realistic polyglot projects (a FastAPI service, an Express app, a Spring Boot app, a Go CLI, a Rust axum service, an ASP.NET app, a Ktor service, a Laravel app) with **golden tour JSON** checked in.
 - Unit tests for every tree-sitter query, every entry detector, resolution, ranking and planner rule.
 - `mypy --strict` clean; ruff clean; viewer type-check and tests clean.
 - Opt-in benchmark (`make bench`) on a few well-known open-source repositories, cloned at fixed commits, reporting parse time, graph size and tour stability.

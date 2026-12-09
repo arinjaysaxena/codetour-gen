@@ -1,0 +1,331 @@
+{
+  "schema_version": 1,
+  "repo": "laravel-app",
+  "depth": "standard",
+  "stats": {
+    "files": 7,
+    "symbols": 16,
+    "entry_points": 3,
+    "stops": 8
+  },
+  "chapters": [
+    {
+      "kind": "entry",
+      "title": "Entry: where execution starts",
+      "summary": {
+        "summary": "3 places where execution or requests enter: `index.php`, `web.php` and `web.php`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 1,
+          "symbol_id": null,
+          "name": "index.php",
+          "kind": "file",
+          "path": "public/index.php",
+          "start_line": 1,
+          "end_line": 11,
+          "shown": [
+            {
+              "start": 1,
+              "end": 11
+            }
+          ],
+          "signature": "<?php",
+          "role": "program entry · web entry index.php",
+          "entry": {
+            "kind": "program",
+            "framework": "php",
+            "label": "web entry index.php"
+          },
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.0954,
+          "narration": {
+            "summary": "`index.php` runs code at module level when it is started (web entry index.php). It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 2,
+          "symbol_id": null,
+          "name": "web.php",
+          "kind": "file",
+          "path": "routes/web.php",
+          "start_line": 4,
+          "end_line": 7,
+          "shown": [
+            {
+              "start": 4,
+              "end": 7
+            }
+          ],
+          "signature": "Route::post('/orders', [OrderController::class, 'store']);",
+          "role": "http entry · POST /orders",
+          "entry": {
+            "kind": "http",
+            "framework": "laravel",
+            "label": "POST /orders"
+          },
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.0954,
+          "narration": {
+            "summary": "`web.php` runs code at module level when it is started (POST /orders). It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 3,
+          "symbol_id": null,
+          "name": "web.php",
+          "kind": "file",
+          "path": "routes/web.php",
+          "start_line": 5,
+          "end_line": 7,
+          "shown": [
+            {
+              "start": 5,
+              "end": 7
+            }
+          ],
+          "signature": "Route::get('/orders/{id}', [OrderController::class, 'show']);",
+          "role": "http entry · GET /orders/{id}",
+          "entry": {
+            "kind": "http",
+            "framework": "laravel",
+            "label": "GET /orders/{id}"
+          },
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.0954,
+          "narration": {
+            "summary": "`web.php` runs code at module level when it is started (GET /orders/{id}). It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    },
+    {
+      "kind": "domain",
+      "title": "Core domain: the model and its rules",
+      "summary": {
+        "summary": "The highest-ranked models and services that the flow touches or leans on: `Order`, `OrderController` and `OrderService`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 4,
+          "symbol_id": "app/Models/Order.php::Order",
+          "name": "Order",
+          "kind": "class",
+          "path": "app/Models/Order.php",
+          "start_line": 5,
+          "end_line": 13,
+          "shown": [
+            {
+              "start": 5,
+              "end": 13
+            }
+          ],
+          "signature": "class Order",
+          "role": "core domain · rank 1",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [
+            {
+              "id": "app/Services/OrderService.php::OrderService.place",
+              "name": "OrderService.place",
+              "path": "app/Services/OrderService.php",
+              "line": 17,
+              "signature": "public function place(string $customer, float $total): Order"
+            }
+          ],
+          "callees": [],
+          "n_callers": 1,
+          "n_callees": 0,
+          "score": 0.5125,
+          "narration": {
+            "summary": "`Order` is one of the most central classs here, defined in `app/Models/Order.php`. It is used from 1 place: `OrderService.place`. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 5,
+          "symbol_id": "app/Http/Controllers/OrderController.php::OrderController",
+          "name": "OrderController",
+          "kind": "class",
+          "path": "app/Http/Controllers/OrderController.php",
+          "start_line": 8,
+          "end_line": 23,
+          "shown": [
+            {
+              "start": 8,
+              "end": 23
+            }
+          ],
+          "signature": "class OrderController",
+          "role": "core domain · rank 2",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.2249,
+          "narration": {
+            "summary": "`OrderController` is one of the most central classs here, defined in `app/Http/Controllers/OrderController.php`. Nothing else in the repository uses it directly. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 6,
+          "symbol_id": "app/Services/OrderService.php::OrderService",
+          "name": "OrderService",
+          "kind": "class",
+          "path": "app/Services/OrderService.php",
+          "start_line": 9,
+          "end_line": 31,
+          "shown": [
+            {
+              "start": 9,
+              "end": 9
+            },
+            {
+              "start": 20,
+              "end": 20
+            },
+            {
+              "start": 24,
+              "end": 24
+            },
+            {
+              "start": 29,
+              "end": 29
+            }
+          ],
+          "signature": "class OrderService",
+          "role": "core domain · rank 3",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.2249,
+          "narration": {
+            "summary": "`OrderService` is one of the most central classs here, defined in `app/Services/OrderService.php`. Nothing else in the repository uses it directly. It does not depend on other code in this repository.",
+            "watch_out": [
+              "Only the key 4 of its 23 lines are shown."
+            ],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    },
+    {
+      "kind": "infrastructure",
+      "title": "Infrastructure: storage, clients and configuration",
+      "summary": {
+        "summary": "The persistence, clients and configuration the code above relies on: `OrderRepository` and `InMemoryOrderRepository`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 7,
+          "symbol_id": "app/Repositories/OrderRepository.php::OrderRepository",
+          "name": "OrderRepository",
+          "kind": "interface",
+          "path": "app/Repositories/OrderRepository.php",
+          "start_line": 7,
+          "end_line": 12,
+          "shown": [
+            {
+              "start": 7,
+              "end": 12
+            }
+          ],
+          "signature": "interface OrderRepository",
+          "role": "infrastructure · rank 1",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [
+            {
+              "id": "app/Repositories/InMemoryOrderRepository.php::InMemoryOrderRepository",
+              "name": "InMemoryOrderRepository",
+              "path": "app/Repositories/InMemoryOrderRepository.php",
+              "line": 7,
+              "signature": "class InMemoryOrderRepository implements OrderRepository"
+            }
+          ],
+          "callees": [],
+          "n_callers": 1,
+          "n_callees": 0,
+          "score": 0.4236,
+          "narration": {
+            "summary": "`OrderRepository` is plumbing the rest of the code relies on: a interface in `app/Repositories/OrderRepository.php`. It is used from 1 place: `InMemoryOrderRepository`. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 8,
+          "symbol_id": "app/Repositories/InMemoryOrderRepository.php::InMemoryOrderRepository",
+          "name": "InMemoryOrderRepository",
+          "kind": "class",
+          "path": "app/Repositories/InMemoryOrderRepository.php",
+          "start_line": 7,
+          "end_line": 23,
+          "shown": [
+            {
+              "start": 7,
+              "end": 23
+            }
+          ],
+          "signature": "class InMemoryOrderRepository implements OrderRepository",
+          "role": "infrastructure · rank 2",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.1749,
+          "narration": {
+            "summary": "`InMemoryOrderRepository` is plumbing the rest of the code relies on: a class in `app/Repositories/InMemoryOrderRepository.php`. Nothing else in the repository uses it directly. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    }
+  ]
+}

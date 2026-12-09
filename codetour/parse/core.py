@@ -38,6 +38,7 @@ _CONTAINER_KINDS = frozenset(
 _WS = re.compile(r"\s+")
 _OPEN_PAREN_SPACE = re.compile(r"\(\s+")
 _CLOSE_PAREN_SPACE = re.compile(r",?\s+\)")
+_LEADING_ATTRIBUTES = re.compile(r"^(?:(?:#\[|\[)[^\]]*\]\s*)+")
 
 CACHE_NAMESPACE = "parse-v1"
 
@@ -78,7 +79,7 @@ def _signature(node: Node, source: bytes) -> str:
         # Annotations on their own lines are not part of the header.
         unannotated = [ln for ln in lines if not ln.lstrip().startswith("@")] or lines
         raw = unannotated[0]
-    header = _collapse(raw.rstrip().rstrip("{:").rstrip())
+    header = _collapse(_LEADING_ATTRIBUTES.sub("", raw).rstrip().rstrip("{:").rstrip())
     header = _OPEN_PAREN_SPACE.sub("(", header)
     return _CLOSE_PAREN_SPACE.sub(")", header)
 

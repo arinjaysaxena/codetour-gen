@@ -33,7 +33,7 @@
               "end": 22
             }
           ],
-          "signature": "[HttpPost] public Order Create(string customer, decimal total)",
+          "signature": "public Order Create(string customer, decimal total)",
           "role": "http entry · POST /orders",
           "entry": {
             "kind": "http",
@@ -75,7 +75,7 @@
               "end": 28
             }
           ],
-          "signature": "[HttpGet(\"{id}\")] public Order? Get(long id)",
+          "signature": "public Order? Get(long id)",
           "role": "http entry · GET /orders/{id}",
           "entry": {
             "kind": "http",
@@ -176,7 +176,7 @@
               "name": "OrdersController.Create",
               "path": "Controllers/OrdersController.cs",
               "line": 18,
-              "signature": "[HttpPost] public Order Create(string customer, decimal total)"
+              "signature": "public Order Create(string customer, decimal total)"
             }
           ],
           "callees": [],

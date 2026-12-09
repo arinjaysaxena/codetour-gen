@@ -9,6 +9,7 @@ from codetour.graph._go import resolve_go
 from codetour.graph._java import resolve_java
 from codetour.graph._js import resolve_js
 from codetour.graph._kotlin import resolve_kotlin
+from codetour.graph._php import resolve_php
 from codetour.graph._python import resolve_python
 from codetour.graph._rust import resolve_rust
 from codetour.graph.models import ResolvedImport
@@ -37,6 +38,8 @@ def resolve_import(
             return resolve_go(importer, ref, index)
         case Language.RUST:
             return resolve_rust(importer, ref, index, table)
+        case Language.PHP:
+            return resolve_php(importer, ref, index, table)
         case Language.KOTLIN:
             return resolve_kotlin(importer, ref, index, table)
         case Language.CSHARP:

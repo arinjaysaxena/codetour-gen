@@ -59,6 +59,6 @@ Rules for v1:
 ## Roadmap (after v1, keep working down this list)
 - [x] Tours for a specific question ("how does checkout work?") via graph search
 - [x] Diff tours: explain what a PR changes in terms of the tour
-- [ ] More languages: C#, Kotlin, PHP
+- [x] More languages: C#, Kotlin, PHP
 - [ ] Incremental rebuilds on file change (`codetour watch`)
 - [ ] Tour quality metrics (coverage of top-ranked symbols, chapter balance)

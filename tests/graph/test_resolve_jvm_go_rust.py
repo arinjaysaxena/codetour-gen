@@ -213,3 +213,58 @@ def test_kotlin_wildcard_unknown_and_external(make_repo: MakeRepo) -> None:
     assert wildcard.confidence is Confidence.MEDIUM
     assert repo.of(ROUTES, "Missing").status is ResolveStatus.EXTERNAL
     assert repo.of(ROUTES, "launch").status is ResolveStatus.EXTERNAL
+
+
+PHP = {
+    "src/Http/OrderController.php": (
+        "<?php\n"
+        "namespace App\\Http;\n"
+        "use App\\Services\\OrderService;\n"
+        "use App\\Models\\{Order, Missing};\n"
+        "use App\\Services\\Pricing as P;\n"
+        "use Illuminate\\Support\\Str;\n"
+        "class OrderController {}\n"
+    ),
+    "src/Services/OrderService.php": "<?php\nnamespace App\\Services;\nclass OrderService {}\n",
+    "src/Models/Order.php": "<?php\nnamespace App\\Models;\nclass Order {}\n",
+    "src/Services/Pricing.php": "<?php\nnamespace App\\Services;\nclass Pricing {}\n",
+}
+COMPOSER = '{"autoload": {"psr-4": {"App\\\\": "src/"}}}'
+CONTROLLER = "src/Http/OrderController.php"
+
+
+def test_php_psr4_import_is_high_confidence(make_repo: MakeRepo) -> None:
+    repo = make_repo(PHP, {"composer.json": COMPOSER})
+    r = repo.of(CONTROLLER, "OrderService", "App\\Services")
+    assert r.targets == ("src/Services/OrderService.php",)
+    assert r.symbol == "OrderService"
+    assert r.confidence is Confidence.HIGH
+    assert repo.of(CONTROLLER, "Order").targets == ("src/Models/Order.php",)
+    aliased = repo.of(CONTROLLER, "Pricing")
+    assert aliased.reference.alias == "P"
+    assert aliased.targets == ("src/Services/Pricing.php",)
+
+
+def test_php_unknown_and_vendor_classes_are_external(make_repo: MakeRepo) -> None:
+    repo = make_repo(PHP, {"composer.json": COMPOSER})
+    assert repo.of(CONTROLLER, "Missing").status is ResolveStatus.EXTERNAL
+    assert repo.of(CONTROLLER, "Str").status is ResolveStatus.EXTERNAL
+
+
+def test_php_without_composer_json_matches_directories_with_medium_confidence(
+    make_repo: MakeRepo,
+) -> None:
+    r = make_repo(PHP).of(CONTROLLER, "Order")
+    assert r.targets == ("src/Models/Order.php",)
+    assert r.confidence is Confidence.MEDIUM
+
+
+def test_php_psr4_map_reads_autoload_and_autoload_dev() -> None:
+    from codetour.graph._php import psr4_map
+
+    text = (
+        '{"autoload": {"psr-4": {"App\\\\": ["app/", "lib/"]}},'
+        ' "autoload-dev": {"psr-4": {"Tests\\\\": "tests/"}}}'
+    )
+    assert psr4_map(text) == {"App": ["app", "lib"], "Tests": ["tests"]}
+    assert psr4_map("not json") == {}

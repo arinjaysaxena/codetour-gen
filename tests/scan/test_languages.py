@@ -15,6 +15,7 @@ from codetour.scan import Language, detect_language
         ("src/lib.rs", Language.RUST),
         ("src/Program.cs", Language.CSHARP),
         ("src/Main.kt", Language.KOTLIN),
+        ("app/Order.php", Language.PHP),
         ("win\\style\\path.py", Language.PYTHON),
     ],
 )
