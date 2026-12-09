@@ -15,12 +15,12 @@ _GENERATED_DIRS = frozenset({"generated", "__generated__", "gen", "autogen"})
 
 _TEST_NAME = re.compile(
     r"""(?:^test_.+\.py$|^.+_test\.(?:py|go|rs)$|^conftest\.py$
-        |^.+\.(?:test|spec)\.[cm]?[jt]sx?$|^.+(?:Test|Tests|IT)\.java$)""",
+        |^.+\.(?:test|spec)\.[cm]?[jt]sx?$|^.+(?:Test|Tests|IT)\.(?:java|kt|cs|php)$)""",
     re.VERBOSE,
 )
 _GENERATED_NAME = re.compile(
     r"""(?:\.pb\.go$|_pb2(?:_grpc)?\.pyi?$|\.generated\.\w+$|_generated\.\w+$
-        |\.gen\.go$|\.g\.dart$|\.min\.[cm]?js$)""",
+        |\.gen\.go$|\.g\.cs$|\.Designer\.cs$|\.g\.dart$|\.min\.[cm]?js$)""",
     re.VERBOSE,
 )
 _GENERATED_MARKER = re.compile(

@@ -14,6 +14,7 @@ from codetour.scan import Language, detect_language
         ("cmd/main.go", Language.GO),
         ("src/lib.rs", Language.RUST),
         ("src/Program.cs", Language.CSHARP),
+        ("src/Main.kt", Language.KOTLIN),
         ("win\\style\\path.py", Language.PYTHON),
     ],
 )

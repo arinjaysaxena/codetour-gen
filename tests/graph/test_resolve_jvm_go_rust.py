@@ -163,3 +163,53 @@ def test_csharp_alias_binds_one_type_and_unknowns_are_external(make_repo: MakeRe
     assert alias.symbol == "Money"
     assert repo.of(me, "*", "System").status is ResolveStatus.EXTERNAL
     assert repo.of(me, "Nope").status is ResolveStatus.EXTERNAL
+
+
+KOTLIN = {
+    "src/main/kotlin/com/shop/web/Routes.kt": (
+        "package com.shop.web\n"
+        "import com.shop.service.OrderService\n"
+        "import com.shop.service.Missing\n"
+        "import com.shop.service.Orders.Line\n"
+        "import com.shop.util.*\n"
+        "import com.shop.service.helper\n"
+        "import kotlinx.coroutines.launch\n"
+        "class Routes\n"
+    ),
+    # The file name does not match the class: Kotlin allows that.
+    "src/main/kotlin/com/shop/service/Services.kt": (
+        "package com.shop.service\n"
+        "class OrderService\n"
+        "class Orders {\n"
+        "    class Line\n"
+        "}\n"
+        "fun helper() {}\n"
+    ),
+    "src/main/kotlin/com/shop/util/Strings.kt": "package com.shop.util\nclass Strings\n",
+}
+ROUTES = "src/main/kotlin/com/shop/web/Routes.kt"
+SERVICES = "src/main/kotlin/com/shop/service/Services.kt"
+
+
+def test_kotlin_import_finds_the_declaring_file_in_the_package(make_repo: MakeRepo) -> None:
+    repo = make_repo(KOTLIN)
+    r = repo.of(ROUTES, "OrderService")
+    assert r.targets == (SERVICES,)
+    assert r.symbol == "OrderService"
+    assert r.confidence is Confidence.HIGH
+    assert repo.of(ROUTES, "helper").symbol == "helper"
+
+
+def test_kotlin_nested_class_import_binds_the_member(make_repo: MakeRepo) -> None:
+    r = make_repo(KOTLIN).of(ROUTES, "Line")
+    assert r.targets == (SERVICES,)
+    assert r.symbol == "Orders.Line"
+
+
+def test_kotlin_wildcard_unknown_and_external(make_repo: MakeRepo) -> None:
+    repo = make_repo(KOTLIN)
+    wildcard = repo.of(ROUTES, "*", "com.shop.util")
+    assert wildcard.targets == ("src/main/kotlin/com/shop/util/Strings.kt",)
+    assert wildcard.confidence is Confidence.MEDIUM
+    assert repo.of(ROUTES, "Missing").status is ResolveStatus.EXTERNAL
+    assert repo.of(ROUTES, "launch").status is ResolveStatus.EXTERNAL

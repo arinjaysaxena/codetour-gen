@@ -320,3 +320,39 @@ class TestDotnet:
         with_import = detect({"Program.cs": "using Microsoft.AspNetCore.Builder;\n" + source})
         assert summary(with_import) == [("http", "aspnet", "POST /orders")]
         assert detect({"Program.cs": source}) == []
+
+
+class TestKotlin:
+    def test_top_level_main(self) -> None:
+        out = detect(
+            {
+                "App.kt": "fun main(args: Array<String>) {\n}\n",
+                "Util.kt": "class C {\n    fun main() {}\n}\n",
+            }
+        )
+        assert summary(out) == [("program", "kotlin", "fun main")]
+
+    def test_ktor_routes_need_the_import(self) -> None:
+        source = 'fun Application.m() {\n    routing {\n        get("/a") {\n        }\n    }\n}\n'
+        found = detect({"R.kt": "import io.ktor.server.routing.*\n" + source})
+        assert summary(found) == [("http", "ktor", "GET /a")]
+        assert detect({"R.kt": source}) == []
+
+    def test_spring_controllers_in_kotlin(self) -> None:
+        out = detect(
+            {
+                "C.kt": """
+                import org.springframework.web.bind.annotation.*
+
+                @RestController
+                @RequestMapping("/orders")
+                class C {
+                    @GetMapping("/{id}")
+                    fun find(id: Long): Int {
+                        return 1
+                    }
+                }
+                """
+            }
+        )
+        assert summary(out) == [("http", "spring", "GET /orders/{id}")]

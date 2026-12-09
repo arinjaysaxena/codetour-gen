@@ -17,6 +17,7 @@ EXPECTED: dict[str, dict[Language, int]] = {
     "go-cli": {Language.GO: 4},
     "rust-axum": {Language.RUST: 4},
     "aspnet-app": {Language.CSHARP: 6},
+    "ktor-app": {Language.KOTLIN: 5},
 }
 
 MARKERS: dict[str, tuple[str, str]] = {
@@ -25,6 +26,7 @@ MARKERS: dict[str, tuple[str, str]] = {
     "spring-boot-app": ("src/main/java/com/example/shop/OrderController.java", "@RestController"),
     "go-cli": ("cmd/shop/main.go", "cobra.Command"),
     "rust-axum": ("src/routes.rs", "Router::new()"),
+    "ktor-app": ("src/main/kotlin/com/example/shop/Application.kt", "embeddedServer("),
     "aspnet-app": ("Controllers/OrdersController.cs", "[ApiController]"),
 }
 

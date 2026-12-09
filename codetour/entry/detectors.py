@@ -14,6 +14,7 @@ from codetour.parse.models import Symbol, SymbolKind
 from codetour.scan.languages import Language
 
 JS_LANGS = frozenset({Language.TYPESCRIPT, Language.JAVASCRIPT})
+JVM_LANGS = frozenset({Language.JAVA, Language.KOTLIN})
 
 
 @dataclass(frozen=True)
@@ -127,6 +128,40 @@ def java_main(view: FileView) -> Iterator[EntryPoint]:
                 "static void main",
                 sym.qualified_name,
             )
+
+
+def kotlin_main(view: FileView) -> Iterator[EntryPoint]:
+    if view.parse.language is not Language.KOTLIN:
+        return
+    for sym in _top_level(view, "main"):
+        yield _entry(
+            view,
+            "kotlin_main",
+            EntryKind.PROGRAM,
+            "kotlin",
+            sym.start_line,
+            "fun main",
+            sym.qualified_name,
+        )
+
+
+_KTOR_ROUTE = re.compile(
+    r"""\b(?P<verb>get|post|put|delete|patch)\(\s*"(?P<path>[^"]*)"\s*\)\s*\{"""
+)
+
+
+def ktor_routes(view: FileView) -> Iterator[EntryPoint]:
+    if view.parse.language is not Language.KOTLIN or not view.imports("io.ktor"):
+        return
+    for m, line in view.finditer(_KTOR_ROUTE):
+        yield _entry(
+            view,
+            "ktor",
+            EntryKind.HTTP,
+            "ktor",
+            line,
+            f"{m['verb'].upper()} {_join('', m['path'])}",
+        )
 
 
 def csharp_main(view: FileView) -> Iterator[EntryPoint]:
@@ -399,7 +434,7 @@ _DECO = re.compile(r"^(?P<name>\w+)(?:\((?P<args>.*)\))?$", re.S)
 
 
 def spring_controllers(view: FileView) -> Iterator[EntryPoint]:
-    if view.parse.language is not Language.JAVA or not view.imports("org.springframework"):
+    if view.parse.language not in JVM_LANGS or not view.imports("org.springframework"):
         return
     for cls in view.parse.symbols:
         names = {m["name"]: m["args"] or "" for d in cls.decorators if (m := _DECO.match(d))}
@@ -519,7 +554,7 @@ def node_cron(view: FileView) -> Iterator[EntryPoint]:
 
 
 def spring_scheduled(view: FileView) -> Iterator[EntryPoint]:
-    if view.parse.language is not Language.JAVA or not view.imports("org.springframework"):
+    if view.parse.language not in JVM_LANGS or not view.imports("org.springframework"):
         return
     for sym in view.parse.symbols:
         if sym.kind is SymbolKind.METHOD and any(
@@ -591,6 +626,8 @@ DETECTORS: tuple[Detector, ...] = (
     _js_routes("fastify", "fastify"),
     Detector("nextjs", nextjs_routes),
     Detector("spring", spring_controllers),
+    Detector("kotlin_main", kotlin_main),
+    Detector("ktor", ktor_routes),
     Detector("csharp_main", csharp_main),
     Detector("aspnet", aspnet_controllers),
     Detector("aspnet_minimal", aspnet_minimal),

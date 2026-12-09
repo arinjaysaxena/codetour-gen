@@ -72,9 +72,12 @@ def _signature(node: Node, source: bytes) -> str:
     if body is not None and body.start_byte > node.start_byte:
         raw = source[node.start_byte : body.start_byte].decode("utf-8", errors="replace")
     else:
-        raw = (
-            source[node.start_byte : node.end_byte].decode("utf-8", errors="replace").split("\n")[0]
+        lines = (
+            source[node.start_byte : node.end_byte].decode("utf-8", errors="replace").split("\n")
         )
+        # Annotations on their own lines are not part of the header.
+        unannotated = [ln for ln in lines if not ln.lstrip().startswith("@")] or lines
+        raw = unannotated[0]
     header = _collapse(raw.rstrip().rstrip("{:").rstrip())
     header = _OPEN_PAREN_SPACE.sub("(", header)
     return _CLOSE_PAREN_SPACE.sub(")", header)

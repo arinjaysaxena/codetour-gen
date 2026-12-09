@@ -46,6 +46,11 @@ EXPECTED: dict[str, list[tuple[str, str, str, str]]] = {
         ("http", "aspnet", "Controllers/OrdersController.cs", "GET /orders/{id}"),
         ("http", "aspnet", "Program.cs", "GET /health"),
     ],
+    "ktor-app": [
+        ("program", "kotlin", "src/main/kotlin/com/example/shop/Application.kt", "fun main"),
+        ("http", "ktor", "src/main/kotlin/com/example/shop/Application.kt", "POST /orders"),
+        ("http", "ktor", "src/main/kotlin/com/example/shop/Application.kt", "GET /orders/{id}"),
+    ],
     "rust-axum": [
         ("program", "rust", "src/main.rs", "fn main"),
         ("http", "axum", "src/routes.rs", "POST /orders"),

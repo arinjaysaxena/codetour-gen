@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 
 from tree_sitter import Node
@@ -48,6 +49,10 @@ def grammar_pointer(language: Language, *, tsx: bool = False) -> object:
         import tree_sitter_c_sharp
 
         return tree_sitter_c_sharp.language()
+    if language is Language.KOTLIN:
+        import tree_sitter_kotlin
+
+        return tree_sitter_kotlin.language()
     import tree_sitter_rust
 
     return tree_sitter_rust.language()
@@ -208,6 +213,40 @@ def _cs_exported(node: Node, _name: str) -> bool:
     )
 
 
+# --- Kotlin ---------------------------------------------------------------------------------
+
+_KT_ANNOTATION = re.compile(r"@(?:\w+:)?(\w+(?:\((?:[^()]|\([^()]*\))*\))?)")
+
+
+def _kt_decorators(node: Node) -> tuple[str, ...]:
+    found: list[str] = []
+    modifiers = next((c for c in node.children if c.type == "modifiers"), None)
+    if modifiers is not None:
+        found.extend(
+            _squash(_text(c)).removeprefix("@")
+            for c in modifiers.children
+            if c.type == "annotation"
+        )
+    # The grammar parses annotations on their own lines as expressions in front of the
+    # declaration, so recover them from the preceding siblings.
+    before: list[str] = []
+    sibling = node.prev_sibling
+    while sibling is not None and sibling.type == "annotated_expression":
+        before = _KT_ANNOTATION.findall(_squash(_text(sibling))) + before
+        sibling = sibling.prev_sibling
+    return tuple(before + found)
+
+
+def _kt_exported(node: Node, _name: str) -> bool:
+    modifiers = next((c for c in node.children if c.type == "modifiers"), None)
+    if modifiers is None:
+        return True
+    return not any(
+        c.type == "visibility_modifier" and _text(c) in ("private", "protected", "internal")
+        for c in modifiers.children
+    )
+
+
 # --- Registry -------------------------------------------------------------------------------
 
 _Exported = Callable[[Node, str], bool]
@@ -234,5 +273,6 @@ SPECS: dict[Language, LanguageSpec] = {
     Language.JAVA: _spec("java.scm", _java_decorators, _java_exported, _identity),
     Language.GO: _spec("go.scm", _no_decorators, _go_exported, _identity),
     Language.RUST: _spec("rust.scm", _rust_decorators, _rust_exported, _identity),
+    Language.KOTLIN: _spec("kotlin.scm", _kt_decorators, _kt_exported, _identity),
     Language.CSHARP: _spec("csharp.scm", _cs_decorators, _cs_exported, _identity),
 }

@@ -54,3 +54,8 @@ def rust() -> Parse:
 @pytest.fixture
 def csharp() -> Parse:
     return lambda src: parse_source(dedent(src).encode(), Language.CSHARP)
+
+
+@pytest.fixture
+def kotlin() -> Parse:
+    return lambda src: parse_source(dedent(src).encode(), Language.KOTLIN)

@@ -14,6 +14,7 @@ class Language(StrEnum):
     GO = "go"
     RUST = "rust"
     CSHARP = "csharp"
+    KOTLIN = "kotlin"
 
 
 _EXTENSIONS: dict[str, Language] = {
@@ -31,6 +32,7 @@ _EXTENSIONS: dict[str, Language] = {
     ".go": Language.GO,
     ".rs": Language.RUST,
     ".cs": Language.CSHARP,
+    ".kt": Language.KOTLIN,
 }
 
 # Machine-written or minified output that is never worth touring.

@@ -1,0 +1,363 @@
+{
+  "schema_version": 1,
+  "repo": "ktor-app",
+  "depth": "standard",
+  "stats": {
+    "files": 5,
+    "symbols": 13,
+    "entry_points": 3,
+    "stops": 7
+  },
+  "chapters": [
+    {
+      "kind": "entry",
+      "title": "Entry: where execution starts",
+      "summary": {
+        "summary": "2 places where execution or requests enter: `main` and `module`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 1,
+          "symbol_id": "src/main/kotlin/com/example/shop/Application.kt::main",
+          "name": "main",
+          "kind": "function",
+          "path": "src/main/kotlin/com/example/shop/Application.kt",
+          "start_line": 12,
+          "end_line": 14,
+          "shown": [
+            {
+              "start": 12,
+              "end": 14
+            }
+          ],
+          "signature": "fun main()",
+          "role": "program entry · fun main",
+          "entry": {
+            "kind": "program",
+            "framework": "kotlin",
+            "label": "fun main"
+          },
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.2216,
+          "narration": {
+            "summary": "Execution starts in `main` (fun main). It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 2,
+          "symbol_id": "src/main/kotlin/com/example/shop/Application.kt::module",
+          "name": "module",
+          "kind": "function",
+          "path": "src/main/kotlin/com/example/shop/Application.kt",
+          "start_line": 16,
+          "end_line": 26,
+          "shown": [
+            {
+              "start": 16,
+              "end": 26
+            }
+          ],
+          "signature": "fun Application.module()",
+          "role": "http entry · POST /orders",
+          "entry": {
+            "kind": "http",
+            "framework": "ktor",
+            "label": "POST /orders"
+          },
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [
+            {
+              "id": "src/main/kotlin/com/example/shop/service/OrderService.kt::OrderService",
+              "name": "OrderService",
+              "path": "src/main/kotlin/com/example/shop/service/OrderService.kt",
+              "line": 6,
+              "signature": "class OrderService(private val store: OrderStore)"
+            },
+            {
+              "id": "src/main/kotlin/com/example/shop/service/OrderService.kt::OrderService.lookup",
+              "name": "OrderService.lookup",
+              "path": "src/main/kotlin/com/example/shop/service/OrderService.kt",
+              "line": 15,
+              "signature": "fun lookup(id: Long): Order?"
+            },
+            {
+              "id": "src/main/kotlin/com/example/shop/service/OrderService.kt::OrderService.place",
+              "name": "OrderService.place",
+              "path": "src/main/kotlin/com/example/shop/service/OrderService.kt",
+              "line": 9,
+              "signature": "fun place(customer: String, total: Double): Order"
+            },
+            {
+              "id": "src/main/kotlin/com/example/shop/store/InMemoryOrderStore.kt::InMemoryOrderStore",
+              "name": "InMemoryOrderStore",
+              "path": "src/main/kotlin/com/example/shop/store/InMemoryOrderStore.kt",
+              "line": 5,
+              "signature": "class InMemoryOrderStore : OrderStore"
+            }
+          ],
+          "n_callers": 0,
+          "n_callees": 4,
+          "score": 0.2216,
+          "narration": {
+            "summary": "`module` handles `POST /orders` (ktor). It relies on `OrderService`, `OrderService.lookup`, `OrderService.place` and `InMemoryOrderStore`.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    },
+    {
+      "kind": "flow",
+      "title": "Flow: what happens next",
+      "summary": {
+        "summary": "The heaviest call path from the entry points towards the domain: `OrderService.place` → `Order`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 3,
+          "symbol_id": "src/main/kotlin/com/example/shop/service/OrderService.kt::OrderService.place",
+          "name": "OrderService.place",
+          "kind": "method",
+          "path": "src/main/kotlin/com/example/shop/service/OrderService.kt",
+          "start_line": 9,
+          "end_line": 13,
+          "shown": [
+            {
+              "start": 9,
+              "end": 13
+            }
+          ],
+          "signature": "fun place(customer: String, total: Double): Order",
+          "role": "flow step 1 of 2",
+          "entry": null,
+          "link_from_previous": {
+            "kind": "call",
+            "confidence": "medium"
+          },
+          "callers": [
+            {
+              "id": "src/main/kotlin/com/example/shop/Application.kt::module",
+              "name": "module",
+              "path": "src/main/kotlin/com/example/shop/Application.kt",
+              "line": 16,
+              "signature": "fun Application.module()"
+            }
+          ],
+          "callees": [
+            {
+              "id": "src/main/kotlin/com/example/shop/model/Order.kt::Order",
+              "name": "Order",
+              "path": "src/main/kotlin/com/example/shop/model/Order.kt",
+              "line": 3,
+              "signature": "data class Order("
+            },
+            {
+              "id": "src/main/kotlin/com/example/shop/store/OrderStore.kt::OrderStore.save",
+              "name": "OrderStore.save",
+              "path": "src/main/kotlin/com/example/shop/store/OrderStore.kt",
+              "line": 6,
+              "signature": "fun save(order: Order): Order"
+            }
+          ],
+          "n_callers": 1,
+          "n_callees": 2,
+          "score": 0.3354,
+          "narration": {
+            "summary": "`OrderService.place` is step 1 of 2 on the main path, reached from `module`. It is used from 1 place: `module`. It relies on `Order` and `OrderStore.save`.",
+            "watch_out": [
+              "The link from the previous stop was matched by name, so check it in the code."
+            ],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 4,
+          "symbol_id": "src/main/kotlin/com/example/shop/model/Order.kt::Order",
+          "name": "Order",
+          "kind": "class",
+          "path": "src/main/kotlin/com/example/shop/model/Order.kt",
+          "start_line": 3,
+          "end_line": 7,
+          "shown": [
+            {
+              "start": 3,
+              "end": 7
+            }
+          ],
+          "signature": "data class Order(",
+          "role": "flow step 2 of 2",
+          "entry": null,
+          "link_from_previous": {
+            "kind": "instantiate",
+            "confidence": "high"
+          },
+          "callers": [
+            {
+              "id": "src/main/kotlin/com/example/shop/service/OrderService.kt::OrderService.place",
+              "name": "OrderService.place",
+              "path": "src/main/kotlin/com/example/shop/service/OrderService.kt",
+              "line": 9,
+              "signature": "fun place(customer: String, total: Double): Order"
+            }
+          ],
+          "callees": [],
+          "n_callers": 1,
+          "n_callees": 0,
+          "score": 0.5358,
+          "narration": {
+            "summary": "`Order` is step 2 of 2 on the main path, reached from `OrderService.place`. It is used from 1 place: `OrderService.place`. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    },
+    {
+      "kind": "domain",
+      "title": "Core domain: the model and its rules",
+      "summary": {
+        "summary": "The highest-ranked models and services that the flow touches or leans on: `OrderStatus`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 5,
+          "symbol_id": "src/main/kotlin/com/example/shop/model/Order.kt::OrderStatus",
+          "name": "OrderStatus",
+          "kind": "enum",
+          "path": "src/main/kotlin/com/example/shop/model/Order.kt",
+          "start_line": 9,
+          "end_line": 13,
+          "shown": [
+            {
+              "start": 9,
+              "end": 13
+            }
+          ],
+          "signature": "enum class OrderStatus",
+          "role": "core domain · rank 1",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.2216,
+          "narration": {
+            "summary": "`OrderStatus` is one of the most central enums here, defined in `src/main/kotlin/com/example/shop/model/Order.kt`. Nothing else in the repository uses it directly. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    },
+    {
+      "kind": "infrastructure",
+      "title": "Infrastructure: storage, clients and configuration",
+      "summary": {
+        "summary": "The persistence, clients and configuration the code above relies on: `OrderStore` and `InMemoryOrderStore`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 6,
+          "symbol_id": "src/main/kotlin/com/example/shop/store/OrderStore.kt::OrderStore",
+          "name": "OrderStore",
+          "kind": "interface",
+          "path": "src/main/kotlin/com/example/shop/store/OrderStore.kt",
+          "start_line": 5,
+          "end_line": 9,
+          "shown": [
+            {
+              "start": 5,
+              "end": 9
+            }
+          ],
+          "signature": "interface OrderStore",
+          "role": "infrastructure · rank 1",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [
+            {
+              "id": "src/main/kotlin/com/example/shop/store/InMemoryOrderStore.kt::InMemoryOrderStore",
+              "name": "InMemoryOrderStore",
+              "path": "src/main/kotlin/com/example/shop/store/InMemoryOrderStore.kt",
+              "line": 5,
+              "signature": "class InMemoryOrderStore : OrderStore"
+            }
+          ],
+          "callees": [],
+          "n_callers": 1,
+          "n_callees": 0,
+          "score": 0.5833,
+          "narration": {
+            "summary": "`OrderStore` is plumbing the rest of the code relies on: a interface in `src/main/kotlin/com/example/shop/store/OrderStore.kt`. It is used from 1 place: `InMemoryOrderStore`. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 7,
+          "symbol_id": "src/main/kotlin/com/example/shop/store/InMemoryOrderStore.kt::InMemoryOrderStore",
+          "name": "InMemoryOrderStore",
+          "kind": "class",
+          "path": "src/main/kotlin/com/example/shop/store/InMemoryOrderStore.kt",
+          "start_line": 5,
+          "end_line": 16,
+          "shown": [
+            {
+              "start": 5,
+              "end": 16
+            }
+          ],
+          "signature": "class InMemoryOrderStore : OrderStore",
+          "role": "infrastructure · rank 2",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [
+            {
+              "id": "src/main/kotlin/com/example/shop/Application.kt::module",
+              "name": "module",
+              "path": "src/main/kotlin/com/example/shop/Application.kt",
+              "line": 16,
+              "signature": "fun Application.module()"
+            }
+          ],
+          "callees": [],
+          "n_callers": 1,
+          "n_callees": 0,
+          "score": 0.3354,
+          "narration": {
+            "summary": "`InMemoryOrderStore` is plumbing the rest of the code relies on: a class in `src/main/kotlin/com/example/shop/store/InMemoryOrderStore.kt`. It is used from 1 place: `module`. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    }
+  ]
+}
