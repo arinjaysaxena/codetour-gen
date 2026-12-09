@@ -1,6 +1,6 @@
 # codetour-gen plan
 
-Status: v1 rebuild in progress (Python engine + TypeScript/React viewer), v1 due 2026-12-10. Spec: [docs/DESIGN.md](docs/DESIGN.md).
+Status: v1.0.0 released; working on roadmap. Spec: [docs/DESIGN.md](docs/DESIGN.md).
 
 v0.1 was a JavaScript prototype. v1 is a Python analysis engine on tree-sitter (TS/JS, Python, Java, Go, Rust) with a cross-file reference graph, framework-aware entry detection, PageRank + git-churn ranking, a chaptered tour planner, grounded narration, a React viewer and CodeTour export.
 
@@ -44,17 +44,17 @@ Rules for v1:
 - [x] Opt-in benchmark on real open-source repositories (`make bench`)
 
 ## Milestone 8: v1 release (2026-12-14)
-- [ ] README rewrite with a screenshot of a real tour, install (`pipx`), CLI reference, how it works, supported frameworks
-- [ ] CHANGELOG, version 1.0.0, PyPI-ready build, release notes
+- [x] README rewrite with a screenshot of a real tour, install (`pipx`), CLI reference, how it works, supported frameworks
+- [x] CHANGELOG, version 1.0.0, PyPI-ready build, release notes
 
 ### v1 acceptance criteria
-- [ ] No JavaScript prototype left; `mypy --strict` and ruff clean; viewer type-check clean
-- [ ] Golden tours stable for all five fixture repositories
-- [ ] Every entry detector covered by a fixture test
-- [ ] Narration never contains identifiers missing from the symbol table (tested with a fake model)
-- [ ] Generated `.tour` file loads in the CodeTour schema validator
-- [ ] Parsing a 2,000-file fixture finishes in under 10 s in CI
-- [ ] CI green on Python 3.11, 3.12 and 3.13
+- [x] No JavaScript prototype left; `mypy --strict` and ruff clean; viewer type-check clean
+- [x] Golden tours stable for all five fixture repositories
+- [x] Every entry detector covered by a fixture test
+- [x] Narration never contains identifiers missing from the symbol table (tested with a fake model)
+- [x] Generated `.tour` file loads in the CodeTour schema validator
+- [x] Parsing a 2,000-file fixture finishes in under 10 s in CI
+- [x] CI green on Python 3.11, 3.12 and 3.13
 
 ## Roadmap (after v1, keep working down this list)
 - [ ] Tours for a specific question ("how does checkout work?") via graph search

@@ -1,0 +1,21 @@
+# Changelog
+
+## 1.0.0 - 2026-12-10
+
+Complete rebuild as a Python analysis engine with a TypeScript/React viewer. The JavaScript prototype is removed.
+
+### Added
+- Repository scan (gitignore-aware, size-limited) and tree-sitter parsing for TypeScript/JavaScript, Python, Java, Go and Rust, with a content-hash parse cache and a process pool.
+- Cross-file symbol resolution and a dependency graph with call, inheritance and instantiation edges and confidence levels.
+- Framework-aware entry-point detection (program mains, CLIs, HTTP routes, UI roots, jobs).
+- Ranking by PageRank, fan-in, git churn and doc mentions; chaptered tour planner with depth levels.
+- Grounded narration (any OpenAI-compatible model, Ollama default) with an identifier check and a deterministic template fallback.
+- Versioned `tour.json` schema and golden tours for five fixture repositories.
+- React viewer: chapter sidebar, keyboard navigation, Shiki code pane, deep links, themes, ELK dependency minimap; bundled into the wheel.
+- CLI: `scan`, `stats`, `build`, `json`, `export`, `serve`.
+- CodeTour `.tour` export validated against the CodeTour schema; GitHub Pages deployment guide.
+- Opt-in `make bench` on pinned open-source repositories.
+
+### Known limitations
+- Static analysis only; dynamic dispatch and reflection yield missing or low-confidence edges.
+- No C#, Kotlin or PHP support yet.

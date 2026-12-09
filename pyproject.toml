@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "codetour-gen"
-version = "0.2.0.dev0"
+version = "1.0.0"
 description = "Generate a guided tour of any code repository from real static analysis."
 readme = "README.md"
 requires-python = ">=3.11"
