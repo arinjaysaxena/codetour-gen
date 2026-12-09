@@ -282,3 +282,41 @@ def test_results_are_ordered_by_kind_then_path() -> None:
         }
     )
     assert [e.kind for e in out] == [EntryKind.PROGRAM, EntryKind.HTTP]
+
+
+class TestDotnet:
+    def test_static_main_only(self) -> None:
+        out = detect(
+            {
+                "Program.cs": "class P { public static void Main(string[] a) {} }",
+                "Other.cs": "class O { public void Main() {} }",
+            }
+        )
+        assert summary(out) == [("program", "dotnet", "static Main")]
+
+    def test_controller_combines_route_and_verbs(self) -> None:
+        out = detect(
+            {
+                "C.cs": """
+                using Microsoft.AspNetCore.Mvc;
+                [ApiController]
+                [Route("api/[controller]")]
+                public class ItemsController : ControllerBase
+                {
+                    [HttpGet] public int List() => 1;
+                    [HttpDelete("{id}")] public void Remove(int id) {}
+                    public void Helper() {}
+                }
+                """
+            }
+        )
+        assert summary(out) == [
+            ("http", "aspnet", "GET /api/items"),
+            ("http", "aspnet", "DELETE /api/items/{id}"),
+        ]
+
+    def test_minimal_api_and_import_requirement(self) -> None:
+        source = 'var app = b.Build();\napp.MapPost("/orders", () => 1);\n'
+        with_import = detect({"Program.cs": "using Microsoft.AspNetCore.Builder;\n" + source})
+        assert summary(with_import) == [("http", "aspnet", "POST /orders")]
+        assert detect({"Program.cs": source}) == []

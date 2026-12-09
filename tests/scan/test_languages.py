@@ -13,6 +13,7 @@ from codetour.scan import Language, detect_language
         ("a/B.java", Language.JAVA),
         ("cmd/main.go", Language.GO),
         ("src/lib.rs", Language.RUST),
+        ("src/Program.cs", Language.CSHARP),
         ("win\\style\\path.py", Language.PYTHON),
     ],
 )

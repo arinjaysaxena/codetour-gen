@@ -44,6 +44,10 @@ def grammar_pointer(language: Language, *, tsx: bool = False) -> object:
         import tree_sitter_go
 
         return tree_sitter_go.language()
+    if language is Language.CSHARP:
+        import tree_sitter_c_sharp
+
+        return tree_sitter_c_sharp.language()
     import tree_sitter_rust
 
     return tree_sitter_rust.language()
@@ -179,6 +183,31 @@ def _no_decorators(_node: Node) -> tuple[str, ...]:
     return ()
 
 
+# --- C# -------------------------------------------------------------------------------------
+
+
+def _cs_decorators(node: Node) -> tuple[str, ...]:
+    found: list[str] = []
+    for lst in node.children:
+        if lst.type != "attribute_list":
+            continue
+        for attr in lst.children:
+            if attr.type == "attribute":
+                found.append(_squash(_text(attr)))
+    return tuple(found)
+
+
+def _cs_exported(node: Node, _name: str) -> bool:
+    if any(c.type == "modifier" and _text(c) == "public" for c in node.children):
+        return True
+    # Interface members are implicitly public.
+    return (
+        node.parent is not None
+        and node.parent.parent is not None
+        and (node.parent.parent.type == "interface_declaration")
+    )
+
+
 # --- Registry -------------------------------------------------------------------------------
 
 _Exported = Callable[[Node, str], bool]
@@ -205,4 +234,5 @@ SPECS: dict[Language, LanguageSpec] = {
     Language.JAVA: _spec("java.scm", _java_decorators, _java_exported, _identity),
     Language.GO: _spec("go.scm", _no_decorators, _go_exported, _identity),
     Language.RUST: _spec("rust.scm", _rust_decorators, _rust_exported, _identity),
+    Language.CSHARP: _spec("csharp.scm", _cs_decorators, _cs_exported, _identity),
 }

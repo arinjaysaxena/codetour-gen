@@ -10,6 +10,7 @@ const LANGUAGES: Record<string, { id: string; load: () => Promise<unknown> }> = 
   java: { id: 'java', load: () => import('shiki/langs/java.mjs') },
   go: { id: 'go', load: () => import('shiki/langs/go.mjs') },
   rs: { id: 'rust', load: () => import('shiki/langs/rust.mjs') },
+  cs: { id: 'csharp', load: () => import('shiki/langs/csharp.mjs') },
   json: { id: 'json', load: () => import('shiki/langs/json.mjs') },
 };
 const ALIASES: Record<string, string> = { mjs: 'js', cjs: 'js', mts: 'ts', cts: 'ts', pyi: 'py' };

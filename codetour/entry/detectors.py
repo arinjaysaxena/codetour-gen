@@ -129,6 +129,94 @@ def java_main(view: FileView) -> Iterator[EntryPoint]:
             )
 
 
+def csharp_main(view: FileView) -> Iterator[EntryPoint]:
+    if view.parse.language is not Language.CSHARP:
+        return
+    for sym in view.parse.symbols:
+        if (
+            sym.kind is SymbolKind.METHOD
+            and sym.name == "Main"
+            and "static" in sym.signature.split("Main(")[0].split()
+        ):
+            yield _entry(
+                view,
+                "csharp_main",
+                EntryKind.PROGRAM,
+                "dotnet",
+                sym.start_line,
+                "static Main",
+                sym.qualified_name,
+            )
+
+
+_ASPNET_VERBS = {
+    "HttpGet": "GET",
+    "HttpPost": "POST",
+    "HttpPut": "PUT",
+    "HttpDelete": "DELETE",
+    "HttpPatch": "PATCH",
+}
+_ASPNET_MINIMAL = re.compile(r"\b\w+\s*\.\s*Map(Get|Post|Put|Delete|Patch)\s*\(\s*\"([^\"]*)\"")
+
+
+def aspnet_controllers(view: FileView) -> Iterator[EntryPoint]:
+    if view.parse.language is not Language.CSHARP or not view.imports("Microsoft.AspNetCore"):
+        return
+    for cls in view.parse.symbols:
+        if cls.kind is not SymbolKind.CLASS:
+            continue
+        names = {m["name"]: m["args"] or "" for d in cls.decorators if (m := _DECO.match(d))}
+        if "ApiController" not in names and not re.search(
+            r":\s*(?:\w+,\s*)*Controller(?:Base)?\b", cls.signature
+        ):
+            continue
+        base = (_first_string(names.get("Route", "")) or "").replace(
+            "[controller]", cls.name.removesuffix("Controller").lower()
+        )
+        found = False
+        for sym in view.parse.symbols:
+            if sym.kind is not SymbolKind.METHOD or sym.parent != cls.qualified_name:
+                continue
+            for d in sym.decorators:
+                m = _DECO.match(d)
+                if m and m["name"] in _ASPNET_VERBS:
+                    found = True
+                    path = _join(base, _first_string(m["args"] or "") or "")
+                    yield _entry(
+                        view,
+                        "aspnet",
+                        EntryKind.HTTP,
+                        "aspnet",
+                        sym.start_line,
+                        f"{_ASPNET_VERBS[m['name']]} {path}",
+                        sym.qualified_name,
+                    )
+        if not found and "ApiController" in names:
+            yield _entry(
+                view,
+                "aspnet",
+                EntryKind.HTTP,
+                "aspnet",
+                cls.start_line,
+                f"controller {base or '/'}",
+                cls.qualified_name,
+            )
+
+
+def aspnet_minimal(view: FileView) -> Iterator[EntryPoint]:
+    if view.parse.language is not Language.CSHARP or not view.imports("Microsoft.AspNetCore"):
+        return
+    for match, line in view.finditer(_ASPNET_MINIMAL):
+        yield _entry(
+            view,
+            "aspnet_minimal",
+            EntryKind.HTTP,
+            "aspnet",
+            line,
+            f"{match.group(1).upper()} {_join('', match.group(2))}",
+        )
+
+
 _BUILD_DIRS = ("dist/", "build/", "lib/", "out/")
 _JS_EXTS = (".ts", ".tsx", ".mts", ".js", ".mjs", ".cjs", ".jsx")
 
@@ -503,6 +591,9 @@ DETECTORS: tuple[Detector, ...] = (
     _js_routes("fastify", "fastify"),
     Detector("nextjs", nextjs_routes),
     Detector("spring", spring_controllers),
+    Detector("csharp_main", csharp_main),
+    Detector("aspnet", aspnet_controllers),
+    Detector("aspnet_minimal", aspnet_minimal),
     _go_routes("net_http", "net/http", "net/http", _GO_HTTP),
     _go_routes("gin", "gin", "github.com/gin-gonic/gin", _GO_GIN),
     _go_routes("chi", "chi", "github.com/go-chi/chi", _GO_CHI),

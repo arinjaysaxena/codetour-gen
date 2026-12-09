@@ -123,3 +123,43 @@ def test_rust_super_self_and_submodules(make_repo: MakeRepo) -> None:
         "src/db.rs",
     )  # `use crate::db;` imports a module
     assert repo.of("src/routes/admin.rs", "Order").targets == ("src/models.rs",)
+
+
+CSHARP = {
+    "src/Web/OrdersController.cs": (
+        "using System;\n"
+        "using Shop.Services;\n"
+        "using static Shop.Util.Strings;\n"
+        "using Total = Shop.Models.Money;\n"
+        "using Missing = Shop.Models.Nope;\n"
+        "namespace Shop.Web;\n"
+        "class OrdersController {}\n"
+    ),
+    "src/Services/OrderService.cs": "namespace Shop.Services;\nclass OrderService {}\n",
+    "src/Services/Pricing.cs": "namespace Shop.Services;\nclass Pricing {}\n",
+    "src/Util/Strings.cs": "namespace Shop.Util;\nstatic class Strings {}\n",
+    "src/Models/Money.cs": "namespace Shop.Models;\nrecord Money(decimal A);\n",
+}
+
+
+def test_csharp_namespace_matches_directory_below_the_root_namespace(make_repo: MakeRepo) -> None:
+    repo = make_repo(CSHARP)
+    r = repo.of("src/Web/OrdersController.cs", "*", "Shop.Services")
+    assert r.targets == ("src/Services/OrderService.cs", "src/Services/Pricing.cs")
+    assert r.confidence is Confidence.MEDIUM
+
+
+def test_csharp_static_using_falls_back_to_the_class_file(make_repo: MakeRepo) -> None:
+    repo = make_repo(CSHARP)
+    r = repo.of("src/Web/OrdersController.cs", "*", "Shop.Util.Strings")
+    assert r.targets == ("src/Util/Strings.cs",)
+
+
+def test_csharp_alias_binds_one_type_and_unknowns_are_external(make_repo: MakeRepo) -> None:
+    repo = make_repo(CSHARP)
+    me = "src/Web/OrdersController.cs"
+    alias = repo.of(me, "Money")
+    assert alias.targets == ("src/Models/Money.cs",)
+    assert alias.symbol == "Money"
+    assert repo.of(me, "*", "System").status is ResolveStatus.EXTERNAL
+    assert repo.of(me, "Nope").status is ResolveStatus.EXTERNAL

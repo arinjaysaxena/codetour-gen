@@ -1,0 +1,350 @@
+{
+  "schema_version": 1,
+  "repo": "aspnet-app",
+  "depth": "standard",
+  "stats": {
+    "files": 6,
+    "symbols": 16,
+    "entry_points": 3,
+    "stops": 8
+  },
+  "chapters": [
+    {
+      "kind": "entry",
+      "title": "Entry: where execution starts",
+      "summary": {
+        "summary": "3 places where execution or requests enter: `OrdersController.Create`, `OrdersController.Get` and `Program.cs`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 1,
+          "symbol_id": "Controllers/OrdersController.cs::OrdersController.Create",
+          "name": "OrdersController.Create",
+          "kind": "method",
+          "path": "Controllers/OrdersController.cs",
+          "start_line": 18,
+          "end_line": 22,
+          "shown": [
+            {
+              "start": 18,
+              "end": 22
+            }
+          ],
+          "signature": "[HttpPost] public Order Create(string customer, decimal total)",
+          "role": "http entry · POST /orders",
+          "entry": {
+            "kind": "http",
+            "framework": "aspnet",
+            "label": "POST /orders"
+          },
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [
+            {
+              "id": "Services/OrderService.cs::OrderService.Place",
+              "name": "OrderService.Place",
+              "path": "Services/OrderService.cs",
+              "line": 16,
+              "signature": "public Order Place(string customer, decimal total)"
+            }
+          ],
+          "n_callers": 0,
+          "n_callees": 1,
+          "score": 0.2432,
+          "narration": {
+            "summary": "`OrdersController.Create` handles `POST /orders` (aspnet). It relies on `OrderService.Place`.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 2,
+          "symbol_id": "Controllers/OrdersController.cs::OrdersController.Get",
+          "name": "OrdersController.Get",
+          "kind": "method",
+          "path": "Controllers/OrdersController.cs",
+          "start_line": 24,
+          "end_line": 28,
+          "shown": [
+            {
+              "start": 24,
+              "end": 28
+            }
+          ],
+          "signature": "[HttpGet(\"{id}\")] public Order? Get(long id)",
+          "role": "http entry · GET /orders/{id}",
+          "entry": {
+            "kind": "http",
+            "framework": "aspnet",
+            "label": "GET /orders/{id}"
+          },
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [
+            {
+              "id": "Services/OrderService.cs::OrderService.Lookup",
+              "name": "OrderService.Lookup",
+              "path": "Services/OrderService.cs",
+              "line": 26,
+              "signature": "public Order? Lookup(long id)"
+            }
+          ],
+          "n_callers": 0,
+          "n_callees": 1,
+          "score": 0.2432,
+          "narration": {
+            "summary": "`OrdersController.Get` handles `GET /orders/{id}` (aspnet). It relies on `OrderService.Lookup`.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 3,
+          "symbol_id": null,
+          "name": "Program.cs",
+          "kind": "file",
+          "path": "Program.cs",
+          "start_line": 10,
+          "end_line": 13,
+          "shown": [
+            {
+              "start": 10,
+              "end": 13
+            }
+          ],
+          "signature": "app.MapGet(\"/health\", () => \"ok\");",
+          "role": "http entry · GET /health",
+          "entry": {
+            "kind": "http",
+            "framework": "aspnet",
+            "label": "GET /health"
+          },
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.0948,
+          "narration": {
+            "summary": "`Program.cs` runs code at module level when it is started (GET /health). It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    },
+    {
+      "kind": "flow",
+      "title": "Flow: what happens next",
+      "summary": {
+        "summary": "The heaviest call path from the entry points towards the domain: `OrderService.Place`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 4,
+          "symbol_id": "Services/OrderService.cs::OrderService.Place",
+          "name": "OrderService.Place",
+          "kind": "method",
+          "path": "Services/OrderService.cs",
+          "start_line": 16,
+          "end_line": 24,
+          "shown": [
+            {
+              "start": 16,
+              "end": 24
+            }
+          ],
+          "signature": "public Order Place(string customer, decimal total)",
+          "role": "flow step 1 of 1",
+          "entry": null,
+          "link_from_previous": {
+            "kind": "call",
+            "confidence": "medium"
+          },
+          "callers": [
+            {
+              "id": "Controllers/OrdersController.cs::OrdersController.Create",
+              "name": "OrdersController.Create",
+              "path": "Controllers/OrdersController.cs",
+              "line": 18,
+              "signature": "[HttpPost] public Order Create(string customer, decimal total)"
+            }
+          ],
+          "callees": [],
+          "n_callers": 1,
+          "n_callees": 0,
+          "score": 0.65,
+          "narration": {
+            "summary": "`OrderService.Place` is step 1 of 1 on the main path, reached from `Program.cs`. It is used from 1 place: `OrdersController.Create`. It does not depend on other code in this repository.",
+            "watch_out": [
+              "The link from the previous stop was matched by name, so check it in the code."
+            ],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    },
+    {
+      "kind": "domain",
+      "title": "Core domain: the model and its rules",
+      "summary": {
+        "summary": "The highest-ranked models and services that the flow touches or leans on: `Order` and `OrderStatus`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 5,
+          "symbol_id": "Models/Order.cs::Order",
+          "name": "Order",
+          "kind": "class",
+          "path": "Models/Order.cs",
+          "start_line": 3,
+          "end_line": 3,
+          "shown": [
+            {
+              "start": 3,
+              "end": 3
+            }
+          ],
+          "signature": "public record Order(long Id, string Customer, decimal Total);",
+          "role": "core domain · rank 1",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.2432,
+          "narration": {
+            "summary": "`Order` is one of the most central classs here, defined in `Models/Order.cs`. Nothing else in the repository uses it directly. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 6,
+          "symbol_id": "Models/Order.cs::OrderStatus",
+          "name": "OrderStatus",
+          "kind": "enum",
+          "path": "Models/Order.cs",
+          "start_line": 5,
+          "end_line": 10,
+          "shown": [
+            {
+              "start": 5,
+              "end": 10
+            }
+          ],
+          "signature": "public enum OrderStatus",
+          "role": "core domain · rank 2",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.2432,
+          "narration": {
+            "summary": "`OrderStatus` is one of the most central enums here, defined in `Models/Order.cs`. Nothing else in the repository uses it directly. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    },
+    {
+      "kind": "infrastructure",
+      "title": "Infrastructure: storage, clients and configuration",
+      "summary": {
+        "summary": "The persistence, clients and configuration the code above relies on: `IOrderRepository` and `InMemoryOrderRepository`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 7,
+          "symbol_id": "Data/IOrderRepository.cs::IOrderRepository",
+          "name": "IOrderRepository",
+          "kind": "interface",
+          "path": "Data/IOrderRepository.cs",
+          "start_line": 5,
+          "end_line": 10,
+          "shown": [
+            {
+              "start": 5,
+              "end": 10
+            }
+          ],
+          "signature": "public interface IOrderRepository",
+          "role": "infrastructure · rank 1",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [
+            {
+              "id": "Data/InMemoryOrderRepository.cs::InMemoryOrderRepository",
+              "name": "InMemoryOrderRepository",
+              "path": "Data/InMemoryOrderRepository.cs",
+              "line": 6,
+              "signature": "public class InMemoryOrderRepository : IOrderRepository"
+            }
+          ],
+          "callees": [],
+          "n_callers": 1,
+          "n_callees": 0,
+          "score": 0.65,
+          "narration": {
+            "summary": "`IOrderRepository` is plumbing the rest of the code relies on: a interface in `Data/IOrderRepository.cs`. It is used from 1 place: `InMemoryOrderRepository`. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 8,
+          "symbol_id": "Data/InMemoryOrderRepository.cs::InMemoryOrderRepository",
+          "name": "InMemoryOrderRepository",
+          "kind": "class",
+          "path": "Data/InMemoryOrderRepository.cs",
+          "start_line": 6,
+          "end_line": 20,
+          "shown": [
+            {
+              "start": 6,
+              "end": 20
+            }
+          ],
+          "signature": "public class InMemoryOrderRepository : IOrderRepository",
+          "role": "infrastructure · rank 2",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.2432,
+          "narration": {
+            "summary": "`InMemoryOrderRepository` is plumbing the rest of the code relies on: a class in `Data/InMemoryOrderRepository.cs`. Nothing else in the repository uses it directly. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    }
+  ]
+}

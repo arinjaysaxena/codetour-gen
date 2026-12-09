@@ -21,6 +21,9 @@ dependencies = [
   "tree-sitter-go>=0.23",
   "tree-sitter-rust>=0.23",
   "networkx>=3.6.1",
+  "tree-sitter-c-sharp>=0.24.0",
+  "tree-sitter-kotlin>=1.1.0",
+  "tree-sitter-php>=0.25.2",
 ]
 
 [project.scripts]

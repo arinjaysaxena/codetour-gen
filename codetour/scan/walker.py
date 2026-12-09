@@ -24,6 +24,7 @@ IGNORED_DIRS: frozenset[str] = frozenset(
         "build",
         "out",
         "target",
+        "obj",
         "coverage",
         "vendor",
         "venv",

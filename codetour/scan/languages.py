@@ -13,6 +13,7 @@ class Language(StrEnum):
     JAVA = "java"
     GO = "go"
     RUST = "rust"
+    CSHARP = "csharp"
 
 
 _EXTENSIONS: dict[str, Language] = {
@@ -29,6 +30,7 @@ _EXTENSIONS: dict[str, Language] = {
     ".java": Language.JAVA,
     ".go": Language.GO,
     ".rs": Language.RUST,
+    ".cs": Language.CSHARP,
 }
 
 # Machine-written or minified output that is never worth touring.

@@ -41,6 +41,11 @@ EXPECTED: dict[str, list[tuple[str, str, str, str]]] = {
         ("program", "go", "cmd/shop/main.go", "func main"),
         ("cli", "cobra", "cmd/shop/main.go", "cobra command"),
     ],
+    "aspnet-app": [
+        ("http", "aspnet", "Controllers/OrdersController.cs", "POST /orders"),
+        ("http", "aspnet", "Controllers/OrdersController.cs", "GET /orders/{id}"),
+        ("http", "aspnet", "Program.cs", "GET /health"),
+    ],
     "rust-axum": [
         ("program", "rust", "src/main.rs", "fn main"),
         ("http", "axum", "src/routes.rs", "POST /orders"),

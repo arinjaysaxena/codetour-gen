@@ -16,6 +16,7 @@ EXPECTED: dict[str, dict[Language, int]] = {
     "spring-boot-app": {Language.JAVA: 5},
     "go-cli": {Language.GO: 4},
     "rust-axum": {Language.RUST: 4},
+    "aspnet-app": {Language.CSHARP: 6},
 }
 
 MARKERS: dict[str, tuple[str, str]] = {
@@ -24,10 +25,11 @@ MARKERS: dict[str, tuple[str, str]] = {
     "spring-boot-app": ("src/main/java/com/example/shop/OrderController.java", "@RestController"),
     "go-cli": ("cmd/shop/main.go", "cobra.Command"),
     "rust-axum": ("src/routes.rs", "Router::new()"),
+    "aspnet-app": ("Controllers/OrdersController.cs", "[ApiController]"),
 }
 
 
-def test_the_five_fixture_repositories_exist() -> None:
+def test_the_fixture_repositories_exist() -> None:
     assert sorted(p.name for p in REPOS.iterdir() if p.is_dir()) == sorted(EXPECTED)
 
 
