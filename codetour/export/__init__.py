@@ -2,6 +2,7 @@
 
 from codetour.export.bundle import SourceCollection, TourBundle, collect_sources, make_bundle
 from codetour.export.codetour_file import tour_to_codetour, write_codetour
+from codetour.export.markdown import tour_to_markdown, write_markdown
 from codetour.export.serve import SiteNotFoundError, make_server
 from codetour.export.site import (
     ViewerNotBuiltError,
@@ -21,6 +22,8 @@ __all__ = [
     "make_bundle",
     "make_server",
     "tour_to_codetour",
+    "tour_to_markdown",
     "write_codetour",
+    "write_markdown",
     "write_site",
 ]

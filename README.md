@@ -38,11 +38,12 @@ CODETOUR_MODEL=llama3.2 codetour build path/to/repo
 | `codetour build [path] -o DIR` | Write the static tour site (and `.tours/overview.tour` in the repository). |
 | `codetour json [path] -o FILE` | Print or write the versioned `tour.json`. |
 | `codetour export [path] -o DIR` | Write a CodeTour `.tour` file (default `<path>/.tours`). |
+| `codetour markdown [path] -o FILE` | Write the tour as one Markdown document with code excerpts (stdout by default). |
 | `codetour quality [path] [--top N] [--min-coverage F] [--json]` | Score how well the overview tour covers the top-ranked code, entry points and chapters. |
 | `codetour serve [DIR] [--host H] [--port N]` | Serve a built site locally. |
 | `codetour watch [path] -o DIR [--interval S] [--no-serve]` | Build, serve and rebuild whenever a source file changes (reload the page to see it). |
 
-Common options: `-q/--question "..."` and `--base REV` (build/json/export), `--depth quick|standard|deep`, `--max-files N` (default 5000), `--no-cache` (build/json), `--model`, `--base-url`, `--viewer DIR`.
+Common options: `-q/--question "..."` and `--base REV` (build/json/export/markdown), `--depth quick|standard|deep`, `--max-files N` (default 5000), `--no-cache` (build/json), `--model`, `--base-url`, `--viewer DIR`.
 Environment: `CODETOUR_MODEL`, `CODETOUR_BASE_URL` (default `http://localhost:11434/v1`), `CODETOUR_API_KEY`, `CODETOUR_VIEWER_DIST`.
 
 Deploying to GitHub Pages: [docs/deploy-github-pages.md](docs/deploy-github-pages.md).

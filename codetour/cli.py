@@ -16,7 +16,9 @@ from codetour.export import (
     ViewerNotBuiltError,
     make_bundle,
     make_server,
+    tour_to_markdown,
     write_codetour,
+    write_markdown,
     write_site,
 )
 from codetour.gitdiff import GitError
@@ -531,6 +533,65 @@ def export_command(
         typer.echo("warning: model unreachable; the rest of the tour uses templates", err=True)
     target = write_codetour(tour, output or path / ".tours")
     typer.echo(f"Tour: {tour.stats.stops} stops in {len(tour.chapters)} chapters → {target}")
+
+
+@app.command()
+def markdown(
+    path: Annotated[Path, typer.Argument(help="Repository directory to tour.")] = Path("."),
+    output: Annotated[
+        Path | None,
+        typer.Option("-o", "--output", help="Markdown file to write (default: stdout)."),
+    ] = None,
+    depth: Annotated[Depth, typer.Option(help="How long the tour should be.")] = Depth.STANDARD,
+    base: Annotated[
+        str | None,
+        typer.Option(
+            "--base",
+            help="Tour what the working tree changes relative to this git revision (a diff tour).",
+        ),
+    ] = None,
+    question: Annotated[
+        str | None,
+        typer.Option(
+            "-q",
+            "--question",
+            help='Tour the code that answers a question, e.g. "how does checkout work?".',
+        ),
+    ] = None,
+    max_files: Annotated[int, typer.Option(min=1, help="Stop after this many files.")] = 5000,
+    model: Annotated[
+        str | None,
+        typer.Option(
+            help="Model for narration (env CODETOUR_MODEL). Without one, templates are used."
+        ),
+    ] = None,
+    base_url: Annotated[
+        str | None, typer.Option(help="OpenAI-compatible endpoint (env CODETOUR_BASE_URL).")
+    ] = None,
+    no_cache: Annotated[
+        bool, typer.Option("--no-cache", help="Do not read or write the parse cache.")
+    ] = False,
+) -> None:
+    """Write the tour as a single Markdown document with code excerpts."""
+    if not path.is_dir():
+        typer.echo(f"error: {path} is not a directory", err=True)
+        raise typer.Exit(2)
+    analysis = analyse(
+        path,
+        max_files=max_files,
+        cache_dir=None if no_cache else path / ".codetour" / "cache",
+    )
+    client = OpenAICompatClient.from_env(model=model, base_url=base_url)
+    tour, report = _tell(analysis, depth, client, question, base)
+    for problem in report.problems:
+        typer.echo(f"warning: narration: {problem}", err=True)
+    if report.model_disabled:
+        typer.echo("warning: model unreachable; the rest of the tour uses templates", err=True)
+    if output is None:
+        typer.echo(tour_to_markdown(tour, analysis.root), nl=False)
+    else:
+        target = write_markdown(tour, analysis.root, output)
+        typer.echo(f"Tour: {tour.stats.stops} stops in {len(tour.chapters)} chapters → {target}")
 
 
 @app.command()
