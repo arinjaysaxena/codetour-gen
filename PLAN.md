@@ -62,3 +62,4 @@ Rules for v1:
 - [x] More languages: C#, Kotlin, PHP
 - [x] Incremental rebuilds on file change (`codetour watch`)
 - [x] Tour quality metrics (coverage of top-ranked symbols, chapter balance)
+- [x] Ruby support: parsing, `require`/`require_relative` resolution, Rails and Sinatra entry points, fixture tour

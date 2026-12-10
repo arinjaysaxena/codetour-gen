@@ -1,0 +1,426 @@
+{
+  "schema_version": 1,
+  "repo": "rails-app",
+  "depth": "standard",
+  "stats": {
+    "files": 8,
+    "symbols": 25,
+    "entry_points": 5,
+    "stops": 11
+  },
+  "chapters": [
+    {
+      "kind": "entry",
+      "title": "Entry: where execution starts",
+      "summary": {
+        "summary": "3 places where execution or requests enter: `shop.rb`, `routes.rb` and `routes.rb`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 1,
+          "symbol_id": null,
+          "name": "shop.rb",
+          "kind": "file",
+          "path": "lib/shop.rb",
+          "start_line": 6,
+          "end_line": 12,
+          "shown": [
+            {
+              "start": 6,
+              "end": 12
+            }
+          ],
+          "signature": "if __FILE__ == $PROGRAM_NAME",
+          "role": "program entry · __FILE__ guard",
+          "entry": {
+            "kind": "program",
+            "framework": "ruby",
+            "label": "__FILE__ guard"
+          },
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.1578,
+          "narration": {
+            "summary": "`shop.rb` runs code at module level when it is started (__FILE__ guard). It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 2,
+          "symbol_id": null,
+          "name": "routes.rb",
+          "kind": "file",
+          "path": "config/routes.rb",
+          "start_line": 1,
+          "end_line": 5,
+          "shown": [
+            {
+              "start": 1,
+              "end": 5
+            }
+          ],
+          "signature": "post \"/orders\", to: \"orders#create\"",
+          "role": "http entry · POST /orders",
+          "entry": {
+            "kind": "http",
+            "framework": "rails",
+            "label": "POST /orders"
+          },
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.1578,
+          "narration": {
+            "summary": "`routes.rb` runs code at module level when it is started (POST /orders). It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 3,
+          "symbol_id": null,
+          "name": "routes.rb",
+          "kind": "file",
+          "path": "config/routes.rb",
+          "start_line": 1,
+          "end_line": 5,
+          "shown": [
+            {
+              "start": 1,
+              "end": 5
+            }
+          ],
+          "signature": "get \"/orders/:id\", to: \"orders#show\"",
+          "role": "http entry · GET /orders/:id",
+          "entry": {
+            "kind": "http",
+            "framework": "rails",
+            "label": "GET /orders/:id"
+          },
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.1578,
+          "narration": {
+            "summary": "`routes.rb` runs code at module level when it is started (GET /orders/:id). It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    },
+    {
+      "kind": "flow",
+      "title": "Flow: what happens next",
+      "summary": {
+        "summary": "The heaviest call path from the entry points towards the domain: `OrderService.place_order`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 4,
+          "symbol_id": "app/services/order_service.rb::OrderService.place_order",
+          "name": "OrderService.place_order",
+          "kind": "method",
+          "path": "app/services/order_service.rb",
+          "start_line": 10,
+          "end_line": 14,
+          "shown": [
+            {
+              "start": 10,
+              "end": 14
+            }
+          ],
+          "signature": "def place_order(customer_id, items)",
+          "role": "flow step 1 of 1",
+          "entry": null,
+          "link_from_previous": {
+            "kind": "call",
+            "confidence": "medium"
+          },
+          "callers": [],
+          "callees": [
+            {
+              "id": "app/repositories/in_memory_order_repository.rb::Shop.InMemoryOrderRepository.save",
+              "name": "Shop.InMemoryOrderRepository.save",
+              "path": "app/repositories/in_memory_order_repository.rb",
+              "line": 11,
+              "signature": "def save(order)"
+            }
+          ],
+          "n_callers": 0,
+          "n_callees": 1,
+          "score": 0.4432,
+          "narration": {
+            "summary": "`OrderService.place_order` is step 1 of 1 on the main path, reached from `routes.rb`. Nothing else in the repository uses it directly. It relies on `Shop.InMemoryOrderRepository.save`.",
+            "watch_out": [
+              "The link from the previous stop was matched by name, so check it in the code."
+            ],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    },
+    {
+      "kind": "domain",
+      "title": "Core domain: the model and its rules",
+      "summary": {
+        "summary": "The highest-ranked models and services that the flow touches or leans on: `ApplicationController`, `OrdersController`, `Order` and `Shop`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 5,
+          "symbol_id": "app/controllers/application_controller.rb::ApplicationController",
+          "name": "ApplicationController",
+          "kind": "class",
+          "path": "app/controllers/application_controller.rb",
+          "start_line": 1,
+          "end_line": 3,
+          "shown": [
+            {
+              "start": 1,
+              "end": 3
+            }
+          ],
+          "signature": "class ApplicationController < ActionController::Base",
+          "role": "core domain · rank 1",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [
+            {
+              "id": "app/controllers/orders_controller.rb::OrdersController",
+              "name": "OrdersController",
+              "path": "app/controllers/orders_controller.rb",
+              "line": 1,
+              "signature": "class OrdersController < ApplicationController"
+            }
+          ],
+          "callees": [],
+          "n_callers": 1,
+          "n_callees": 0,
+          "score": 0.65,
+          "narration": {
+            "summary": "`ApplicationController` is one of the most central classs here, defined in `app/controllers/application_controller.rb`. It is used from 1 place: `OrdersController`. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 6,
+          "symbol_id": "app/controllers/orders_controller.rb::OrdersController",
+          "name": "OrdersController",
+          "kind": "class",
+          "path": "app/controllers/orders_controller.rb",
+          "start_line": 1,
+          "end_line": 17,
+          "shown": [
+            {
+              "start": 1,
+              "end": 17
+            }
+          ],
+          "signature": "class OrdersController < ApplicationController",
+          "role": "core domain · rank 2",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.2432,
+          "narration": {
+            "summary": "`OrdersController` is one of the most central classs here, defined in `app/controllers/orders_controller.rb`. Nothing else in the repository uses it directly. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 7,
+          "symbol_id": "app/models/order.rb::Order",
+          "name": "Order",
+          "kind": "class",
+          "path": "app/models/order.rb",
+          "start_line": 1,
+          "end_line": 17,
+          "shown": [
+            {
+              "start": 1,
+              "end": 17
+            }
+          ],
+          "signature": "class Order",
+          "role": "core domain · rank 3",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.2432,
+          "narration": {
+            "summary": "`Order` is one of the most central classs here, defined in `app/models/order.rb`. Nothing else in the repository uses it directly. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 8,
+          "symbol_id": "lib/shop.rb::Shop",
+          "name": "Shop",
+          "kind": "class",
+          "path": "lib/shop.rb",
+          "start_line": 4,
+          "end_line": 6,
+          "shown": [
+            {
+              "start": 4,
+              "end": 6
+            }
+          ],
+          "signature": "module Shop",
+          "role": "core domain · rank 4",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.2432,
+          "narration": {
+            "summary": "`Shop` is one of the most central classs here, defined in `lib/shop.rb`. Nothing else in the repository uses it directly. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    },
+    {
+      "kind": "infrastructure",
+      "title": "Infrastructure: storage, clients and configuration",
+      "summary": {
+        "summary": "The persistence, clients and configuration the code above relies on: `Shop`, `Shop.InMemoryOrderRepository` and `Shop`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 9,
+          "symbol_id": "app/repositories/in_memory_order_repository.rb::Shop",
+          "name": "Shop",
+          "kind": "class",
+          "path": "app/repositories/in_memory_order_repository.rb",
+          "start_line": 3,
+          "end_line": 25,
+          "shown": [
+            {
+              "start": 3,
+              "end": 3
+            }
+          ],
+          "signature": "module Shop",
+          "role": "infrastructure · rank 1",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.2432,
+          "narration": {
+            "summary": "`Shop` is plumbing the rest of the code relies on: a class in `app/repositories/in_memory_order_repository.rb`. Nothing else in the repository uses it directly. It does not depend on other code in this repository.",
+            "watch_out": [
+              "Only the key 1 of its 23 lines are shown."
+            ],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 10,
+          "symbol_id": "app/repositories/in_memory_order_repository.rb::Shop.InMemoryOrderRepository",
+          "name": "Shop.InMemoryOrderRepository",
+          "kind": "class",
+          "path": "app/repositories/in_memory_order_repository.rb",
+          "start_line": 4,
+          "end_line": 24,
+          "shown": [
+            {
+              "start": 4,
+              "end": 24
+            }
+          ],
+          "signature": "class InMemoryOrderRepository",
+          "role": "infrastructure · rank 2",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.2432,
+          "narration": {
+            "summary": "`Shop.InMemoryOrderRepository` is plumbing the rest of the code relies on: a class in `app/repositories/in_memory_order_repository.rb`. Nothing else in the repository uses it directly. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 11,
+          "symbol_id": "app/repositories/order_repository.rb::Shop",
+          "name": "Shop",
+          "kind": "class",
+          "path": "app/repositories/order_repository.rb",
+          "start_line": 1,
+          "end_line": 11,
+          "shown": [
+            {
+              "start": 1,
+              "end": 11
+            }
+          ],
+          "signature": "module Shop",
+          "role": "infrastructure · rank 3",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.2432,
+          "narration": {
+            "summary": "`Shop` is plumbing the rest of the code relies on: a class in `app/repositories/order_repository.rb`. Nothing else in the repository uses it directly. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    }
+  ]
+}

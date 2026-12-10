@@ -57,6 +57,10 @@ def grammar_pointer(language: Language, *, tsx: bool = False) -> object:
         import tree_sitter_php
 
         return tree_sitter_php.language_php()
+    if language is Language.RUBY:
+        import tree_sitter_ruby
+
+        return tree_sitter_ruby.language()
     import tree_sitter_rust
 
     return tree_sitter_rust.language()
@@ -273,6 +277,30 @@ def _php_exported(node: Node, _name: str) -> bool:
     )
 
 
+# --- Ruby -----------------------------------------------------------------------------------
+
+_RUBY_VISIBILITY = frozenset({"private", "protected", "public"})
+
+
+def _ruby_visibility(node: Node) -> str | None:
+    """``private def x`` or the nearest preceding bare ``private``/``protected``/``public``."""
+    parent = node.parent
+    if parent is not None and parent.type == "argument_list" and parent.parent is not None:
+        keyword = parent.parent.child_by_field_name("method")
+        if keyword is not None and _text(keyword) in _RUBY_VISIBILITY:
+            return _text(keyword)
+    sibling = node.prev_sibling
+    while sibling is not None:
+        if sibling.type == "identifier" and _text(sibling) in _RUBY_VISIBILITY:
+            return _text(sibling)
+        sibling = sibling.prev_sibling
+    return None
+
+
+def _ruby_exported(node: Node, _name: str) -> bool:
+    return _ruby_visibility(node) not in ("private", "protected")
+
+
 # --- Registry -------------------------------------------------------------------------------
 
 _Exported = Callable[[Node, str], bool]
@@ -300,6 +328,7 @@ SPECS: dict[Language, LanguageSpec] = {
     Language.GO: _spec("go.scm", _no_decorators, _go_exported, _identity),
     Language.RUST: _spec("rust.scm", _rust_decorators, _rust_exported, _identity),
     Language.KOTLIN: _spec("kotlin.scm", _kt_decorators, _kt_exported, _identity),
+    Language.RUBY: _spec("ruby.scm", _no_decorators, _ruby_exported, _identity),
     Language.PHP: _spec("php.scm", _php_decorators, _php_exported, _identity),
     Language.CSHARP: _spec("csharp.scm", _cs_decorators, _cs_exported, _identity),
 }

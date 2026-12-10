@@ -368,6 +368,46 @@ class TestPhp:
             ("public/index.php", "web entry index.php"),
         ]
 
+    def test_ruby_main_guard(self) -> None:
+        out = detect(
+            {
+                "lib/tool.rb": "def run; end\n\nif __FILE__ == $0\n  run\nend\n",
+                "lib/lib.rb": "def f; end\n",
+            }
+        )
+        assert [(e.path, e.line, e.label) for e in out] == [("lib/tool.rb", 3, "__FILE__ guard")]
+
+    def test_sinatra_routes_need_the_sinatra_require(self) -> None:
+        source = "get '/a' do\n  1\nend\npost \"/b\" do\n  2\nend\n"
+        out = detect({"app.rb": "require 'sinatra'\n" + source})
+        assert summary(out) == [("http", "sinatra", "GET /a"), ("http", "sinatra", "POST /b")]
+        assert detect({"app.rb": source}) == []
+
+    def test_rails_routes_cover_verbs_and_resources(self) -> None:
+        out = detect(
+            {
+                "config/routes.rb": """\
+                Rails.application.routes.draw do
+                  get "/health", to: "health#show"
+                  post '/orders', to: 'orders#create'
+                  resources :users, only: %i[index show]
+                  resources :posts, except: [:edit, :new, :update, :destroy, :show]
+                  resource :profile, only: :show
+                end
+                """,
+                "app/other.rb": "get '/not-a-route'\n",
+            }
+        )
+        assert summary(out) == [
+            ("http", "rails", "GET /health"),
+            ("http", "rails", "POST /orders"),
+            ("http", "rails", "GET /users"),
+            ("http", "rails", "GET /users/:id"),
+            ("http", "rails", "GET /posts"),
+            ("http", "rails", "POST /posts"),
+            ("http", "rails", "GET /profile"),
+        ]
+
     def test_laravel_routes_need_the_facade_import(self) -> None:
         source = "Route::get('/a', fn() => 1);\nRoute::any('/b', fn() => 1);\n"
         found = detect(

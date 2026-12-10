@@ -56,6 +56,13 @@ EXPECTED: dict[str, list[tuple[str, str, str, str]]] = {
         ("http", "laravel", "routes/web.php", "POST /orders"),
         ("http", "laravel", "routes/web.php", "GET /orders/{id}"),
     ],
+    "rails-app": [
+        ("program", "ruby", "lib/shop.rb", "__FILE__ guard"),
+        ("http", "rails", "config/routes.rb", "POST /orders"),
+        ("http", "rails", "config/routes.rb", "GET /orders/:id"),
+        ("http", "rails", "config/routes.rb", "GET /customers"),
+        ("http", "rails", "config/routes.rb", "GET /customers/:id"),
+    ],
     "rust-axum": [
         ("program", "rust", "src/main.rs", "fn main"),
         ("http", "axum", "src/routes.rs", "POST /orders"),

@@ -11,6 +11,7 @@ from codetour.graph._js import resolve_js
 from codetour.graph._kotlin import resolve_kotlin
 from codetour.graph._php import resolve_php
 from codetour.graph._python import resolve_python
+from codetour.graph._ruby import resolve_ruby
 from codetour.graph._rust import resolve_rust
 from codetour.graph.models import ResolvedImport
 from codetour.graph.repo_index import RepoIndex
@@ -38,6 +39,8 @@ def resolve_import(
             return resolve_go(importer, ref, index)
         case Language.RUST:
             return resolve_rust(importer, ref, index, table)
+        case Language.RUBY:
+            return resolve_ruby(importer, ref, index)
         case Language.PHP:
             return resolve_php(importer, ref, index, table)
         case Language.KOTLIN:

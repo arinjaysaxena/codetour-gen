@@ -19,6 +19,7 @@ EXPECTED: dict[str, dict[Language, int]] = {
     "aspnet-app": {Language.CSHARP: 6},
     "ktor-app": {Language.KOTLIN: 5},
     "laravel-app": {Language.PHP: 7},
+    "rails-app": {Language.RUBY: 8},
 }
 
 MARKERS: dict[str, tuple[str, str]] = {
@@ -28,6 +29,7 @@ MARKERS: dict[str, tuple[str, str]] = {
     "go-cli": ("cmd/shop/main.go", "cobra.Command"),
     "rust-axum": ("src/routes.rs", "Router::new()"),
     "laravel-app": ("routes/web.php", "Route::post("),
+    "rails-app": ("config/routes.rb", "routes.draw"),
     "ktor-app": ("src/main/kotlin/com/example/shop/Application.kt", "embeddedServer("),
     "aspnet-app": ("Controllers/OrdersController.cs", "[ApiController]"),
 }

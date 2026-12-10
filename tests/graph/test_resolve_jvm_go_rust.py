@@ -268,3 +268,34 @@ def test_php_psr4_map_reads_autoload_and_autoload_dev() -> None:
     )
     assert psr4_map(text) == {"App": ["app", "lib"], "Tests": ["tests"]}
     assert psr4_map("not json") == {}
+
+
+RUBY = {
+    "app/services/order_service.rb": (
+        'require_relative "../models/order"\n'
+        'require_relative "../models/missing"\n'
+        'require "shop/pricing"\n'
+        'require "json"\n'
+        "class OrderService; end\n"
+    ),
+    "app/models/order.rb": "class Order; end\n",
+    "lib/shop/pricing.rb": "module Pricing; end\n",
+}
+SERVICE = "app/services/order_service.rb"
+
+
+def test_ruby_require_relative_resolves_against_the_importing_file(make_repo: MakeRepo) -> None:
+    repo = make_repo(RUBY)
+    r = repo.of(SERVICE, "../models/order")
+    assert r.targets == ("app/models/order.rb",)
+    assert r.confidence is Confidence.HIGH
+    assert r.is_module
+    assert repo.of(SERVICE, "../models/missing").status is ResolveStatus.UNRESOLVED
+
+
+def test_ruby_require_searches_the_load_path_and_leaves_gems_external(
+    make_repo: MakeRepo,
+) -> None:
+    repo = make_repo(RUBY)
+    assert repo.of(SERVICE, "shop/pricing").targets == ("lib/shop/pricing.rb",)
+    assert repo.of(SERVICE, "json").status is ResolveStatus.EXTERNAL

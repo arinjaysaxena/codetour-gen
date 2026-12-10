@@ -196,6 +196,90 @@ def symfony_routes(view: FileView) -> Iterator[EntryPoint]:
                 )
 
 
+_RUBY_MAIN = re.compile(r"^if\s+__FILE__\s*==\s*(?:\$0|\$PROGRAM_NAME)\b", re.MULTILINE)
+
+
+def ruby_main(view: FileView) -> Iterator[EntryPoint]:
+    if view.parse.language is not Language.RUBY:
+        return
+    for _, line in view.finditer(_RUBY_MAIN):
+        yield _entry(view, "ruby_main", EntryKind.PROGRAM, "ruby", line, "__FILE__ guard")
+
+
+_SINATRA_ROUTE = re.compile(
+    r"""^[ \t]*(?P<verb>get|post|put|delete|patch)\s*\(?\s*['"](?P<path>[^'"]*)['"]""",
+    re.MULTILINE,
+)
+
+
+def sinatra_routes(view: FileView) -> Iterator[EntryPoint]:
+    if view.parse.language is not Language.RUBY or not view.imports("sinatra"):
+        return
+    for m, line in view.finditer(_SINATRA_ROUTE):
+        yield _entry(
+            view,
+            "sinatra",
+            EntryKind.HTTP,
+            "sinatra",
+            line,
+            f"{m['verb'].upper()} {_join('', m['path'])}",
+        )
+
+
+_RAILS_VERB = re.compile(
+    r"""^[ \t]*(?P<verb>get|post|put|patch|delete)\s+\(?\s*['"]?(?P<path>[\w/:.*-]+)['"]?""",
+    re.MULTILINE,
+)
+_RAILS_RESOURCES = re.compile(
+    r"^[ \t]*(?P<kind>resources|resource)\s+:(?P<name>\w+)(?P<opts>[^\n]*)", re.MULTILINE
+)
+_RESOURCE_ACTIONS: tuple[tuple[str, str, str], ...] = (
+    ("index", "GET", ""),
+    ("create", "POST", ""),
+    ("new", "GET", "/new"),
+    ("show", "GET", "/:id"),
+    ("edit", "GET", "/:id/edit"),
+    ("update", "PATCH", "/:id"),
+    ("destroy", "DELETE", "/:id"),
+)
+_SYMBOL_LIST = re.compile(r"(only|except)\s*(?:=>|:)\s*(%[iw]?\[[^\]]*\]|\[[^\]]*\]|:\w+)")
+
+
+def _action_names(opts: str, key: str) -> set[str] | None:
+    for m in _SYMBOL_LIST.finditer(opts):
+        if m.group(1) == key:
+            return set(re.findall(r"\w+", m.group(2)))
+    return None
+
+
+def rails_routes(view: FileView) -> Iterator[EntryPoint]:
+    """Routes declared in ``config/routes.rb`` (``get``/``post`` lines and ``resources``)."""
+    if view.parse.language is not Language.RUBY or not view.path.endswith("config/routes.rb"):
+        return
+    for m, line in view.finditer(_RAILS_VERB):
+        yield _entry(
+            view,
+            "rails",
+            EntryKind.HTTP,
+            "rails",
+            line,
+            f"{m['verb'].upper()} {_join('', m['path'])}",
+        )
+    for m, line in view.finditer(_RAILS_RESOURCES):
+        opts = m["opts"]
+        only, except_ = _action_names(opts, "only"), _action_names(opts, "except")
+        singular = m["kind"] == "resource"
+        for action, verb, suffix in _RESOURCE_ACTIONS:
+            if only is not None and action not in only:
+                continue
+            if except_ is not None and action in except_:
+                continue
+            if singular and action == "index":
+                continue
+            path = f"/{m['name']}" + (suffix.replace("/:id", "", 1) if singular else suffix)
+            yield _entry(view, "rails", EntryKind.HTTP, "rails", line, f"{verb} {path}")
+
+
 def kotlin_main(view: FileView) -> Iterator[EntryPoint]:
     if view.parse.language is not Language.KOTLIN:
         return
@@ -692,6 +776,9 @@ DETECTORS: tuple[Detector, ...] = (
     _js_routes("fastify", "fastify"),
     Detector("nextjs", nextjs_routes),
     Detector("spring", spring_controllers),
+    Detector("ruby_main", ruby_main),
+    Detector("rails", rails_routes),
+    Detector("sinatra", sinatra_routes),
     Detector("php_index", php_index),
     Detector("laravel", laravel_routes),
     Detector("symfony", symfony_routes),

@@ -64,3 +64,8 @@ def kotlin() -> Parse:
 @pytest.fixture
 def php() -> Parse:
     return lambda src: parse_source(dedent(src).encode(), Language.PHP)
+
+
+@pytest.fixture
+def ruby() -> Parse:
+    return lambda src: parse_source(dedent(src).encode(), Language.RUBY)
