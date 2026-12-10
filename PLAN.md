@@ -61,4 +61,4 @@ Rules for v1:
 - [x] Diff tours: explain what a PR changes in terms of the tour
 - [x] More languages: C#, Kotlin, PHP
 - [x] Incremental rebuilds on file change (`codetour watch`)
-- [ ] Tour quality metrics (coverage of top-ranked symbols, chapter balance)
+- [x] Tour quality metrics (coverage of top-ranked symbols, chapter balance)

@@ -1,0 +1,151 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+from typer.testing import CliRunner
+
+from codetour.cli import app
+from codetour.pipeline import Analysis, analyse, build_tour
+from codetour.plan import (
+    Chapter,
+    ChapterKind,
+    Depth,
+    Narration,
+    Tour,
+    TourQuality,
+    format_quality,
+    measure_tour,
+)
+
+FIXTURES = Path(__file__).parent.parent / "fixtures" / "repos"
+
+
+@pytest.fixture(scope="module")
+def fastapi() -> Analysis:
+    return analyse(FIXTURES / "fastapi-service", use_git=False)
+
+
+def _tour(analysis: Analysis, depth: Depth = Depth.STANDARD) -> Tour:
+    return build_tour(analysis, depth)
+
+
+def test_fixture_tour_covers_most_of_what_matters(fastapi: Analysis) -> None:
+    quality = measure_tour(_tour(fastapi), fastapi.ranking, fastapi.entries)
+    assert quality.stops == len(_tour(fastapi).stops)
+    assert quality.top == len(fastapi.ranking.top_symbols(20))
+    assert quality.symbols_toured <= quality.top
+    assert quality.symbol_coverage == pytest.approx(quality.symbols_toured / quality.top, abs=1e-3)
+    assert quality.importance_coverage >= quality.symbol_coverage - 0.2
+    assert quality.entry_points > 0
+    assert quality.entry_coverage == 1.0, "every detected entry point should be on the tour"
+    assert 0.0 <= quality.chapter_balance <= 1.0
+    assert quality.narrated_by_model == 0.0
+
+
+def test_a_deeper_tour_never_covers_less(fastapi: Analysis) -> None:
+    quick = measure_tour(_tour(fastapi, Depth.QUICK), fastapi.ranking, fastapi.entries)
+    deep = measure_tour(_tour(fastapi, Depth.DEEP), fastapi.ranking, fastapi.entries)
+    assert deep.symbols_toured >= quick.symbols_toured
+    assert deep.importance_coverage >= quick.importance_coverage
+
+
+def test_an_empty_tour_scores_zero_and_lists_what_it_missed(fastapi: Analysis) -> None:
+    empty = Tour(
+        repo="x", depth=Depth.STANDARD, stats=_tour(fastapi).stats.model_copy(), chapters=()
+    )
+    quality = measure_tour(empty, fastapi.ranking, fastapi.entries, top=3)
+    assert quality.symbols_toured == 0
+    assert quality.symbol_coverage == 0.0
+    assert quality.importance_coverage == 0.0
+    assert quality.entry_points_toured == 0
+    assert len(quality.missed) == 3
+    assert quality.chapter_balance == 1.0
+    assert quality.largest_chapter_share == 0.0
+
+
+def test_no_entry_points_means_no_entry_coverage(fastapi: Analysis) -> None:
+    quality = measure_tour(_tour(fastapi), fastapi.ranking, [])
+    assert quality.entry_coverage is None
+    assert quality.entry_points == 0
+
+
+def test_balance_penalises_a_lopsided_tour(fastapi: Analysis) -> None:
+    tour = _tour(fastapi)
+    stops = tour.stops
+    lopsided = tour.model_copy(
+        update={
+            "chapters": (
+                Chapter(kind=ChapterKind.ENTRY, title="a", stops=stops[:-1]),
+                Chapter(kind=ChapterKind.FLOW, title="b", stops=stops[-1:]),
+            )
+        }
+    )
+    even = tour.model_copy(
+        update={
+            "chapters": (
+                Chapter(kind=ChapterKind.ENTRY, title="a", stops=stops[: len(stops) // 2]),
+                Chapter(kind=ChapterKind.FLOW, title="b", stops=stops[len(stops) // 2 :]),
+            )
+        }
+    )
+    skewed = measure_tour(lopsided, fastapi.ranking)
+    flat = measure_tour(even, fastapi.ranking)
+    assert skewed.chapter_balance < flat.chapter_balance
+    assert skewed.largest_chapter_share > flat.largest_chapter_share
+    assert flat.chapter_balance > 0.95
+
+
+def test_counts_model_narrated_stops(fastapi: Analysis) -> None:
+    tour = _tour(fastapi)
+    narrated = [
+        s.model_copy(update={"narration": Narration(summary="x", source="model")})
+        for s in tour.stops
+    ]
+    swapped = tour.model_copy(
+        update={"chapters": (Chapter(kind=ChapterKind.ENTRY, title="a", stops=tuple(narrated)),)}
+    )
+    assert measure_tour(swapped, fastapi.ranking).narrated_by_model == 1.0
+
+
+def test_top_must_be_positive(fastapi: Analysis) -> None:
+    with pytest.raises(ValueError, match="top"):
+        measure_tour(_tour(fastapi), fastapi.ranking, top=0)
+
+
+def test_format_quality_lists_metrics_and_skipped_symbols(fastapi: Analysis) -> None:
+    quality = measure_tour(_tour(fastapi), fastapi.ranking, fastapi.entries, top=40)
+    text = "\n".join(format_quality("fastapi-service", "standard", quality))
+    assert text.startswith("Tour quality for fastapi-service (standard:")
+    assert "top symbols toured" in text
+    assert "entry points toured" in text
+    assert "chapter balance" in text
+    assert "narrated by a model" not in text
+
+
+def test_quality_command_prints_a_report_and_json() -> None:
+    runner = CliRunner()
+    plain = runner.invoke(app, ["quality", str(FIXTURES / "go-cli"), "--no-cache"])
+    assert plain.exit_code == 0, plain.output
+    assert "Tour quality for go-cli" in plain.output
+    as_json = runner.invoke(app, ["quality", str(FIXTURES / "go-cli"), "--no-cache", "--json"])
+    assert as_json.exit_code == 0
+    parsed = TourQuality.model_validate(json.loads(as_json.output))
+    assert parsed.stops > 0
+
+
+def test_quality_command_can_gate_on_coverage() -> None:
+    runner = CliRunner()
+    repo = str(FIXTURES / "go-cli")
+    assert runner.invoke(app, ["quality", repo, "--no-cache", "--min-coverage", "0"]).exit_code == 0
+    failing = runner.invoke(
+        app, ["quality", repo, "--no-cache", "--min-coverage", "1", "--top", "200"]
+    )
+    assert failing.exit_code == 1
+    assert "below --min-coverage" in failing.output
+
+
+def test_quality_command_rejects_a_missing_directory(tmp_path: Path) -> None:
+    result = CliRunner().invoke(app, ["quality", str(tmp_path / "nope")])
+    assert result.exit_code == 2

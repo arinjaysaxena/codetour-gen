@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- `codetour quality [path]`: scores how well the overview tour covers the repository from the ranking alone (no model needed): share of the top-ranked symbols and files that are stops (also weighted by importance), entry points toured, chapter balance, and the highest-ranked symbols it skips. `--json` for machines, `--min-coverage F` to fail CI when importance coverage drops below a threshold, `--narrate` to also report how much a model wrote.
 - `codetour watch`: builds the site, serves it locally and rebuilds when a source file changes. Edit bursts are coalesced into one rebuild, the parse cache keeps rebuilds to the files that changed, and a failed rebuild is reported without stopping the watcher. Changes are detected by polling, so it behaves the same on every OS; reload the page to see the new tour.
 - C#, Kotlin and PHP: parsing, `using`/package/PSR-4 import resolution, entry detection (ASP.NET controllers and minimal APIs, Ktor, Spring in Kotlin, Laravel and Symfony routes, `Main`, `fun main`, `index.php`) and syntax highlighting in the viewer. Fixture repositories and golden tours cover each. Known limits: Kotlin's grammar mis-parses a class whose body is on the same line as its header, and C#/Kotlin/PHP namespaces are matched to directories by convention (medium confidence) when no PSR-4 map exists.
 - Diff tours: `--base REV` on `build`, `json` and `export` tours the changed functions and classes since a git revision, plus the code that depends on them.

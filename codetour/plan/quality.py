@@ -1,0 +1,146 @@
+"""Measure how well a tour covers a repository, from the ranking the tour was planned with.
+
+The numbers answer "did the tour show the code a newcomer most needs to know?" rather than
+"is the prose good?": they use only the ranking, the detected entry points and the tour itself,
+so they are deterministic and need no model.
+"""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Sequence
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from codetour.entry.models import EntryPoint
+from codetour.plan.models import Tour
+from codetour.rank import Ranking
+
+DEFAULT_TOP = 20
+_MISSED_LISTED = 5
+
+
+class TourQuality(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    stops: int = Field(ge=0)
+    chapters: int = Field(ge=0)
+    top: int = Field(ge=0, description="how many of the top-ranked symbols were considered")
+    symbols_toured: int = Field(ge=0, description="of those, how many are a stop of the tour")
+    symbol_coverage: float = Field(ge=0, le=1, description="symbols_toured / top")
+    importance_coverage: float = Field(
+        ge=0, le=1, description="share of the top symbols' importance that the toured ones hold"
+    )
+    files_considered: int = Field(ge=0)
+    files_toured: int = Field(ge=0, description="top-ranked files containing at least one stop")
+    file_coverage: float = Field(ge=0, le=1)
+    entry_points: int = Field(ge=0)
+    entry_points_toured: int = Field(ge=0)
+    entry_coverage: float | None = Field(description="None when no entry point was detected")
+    chapter_balance: float = Field(
+        ge=0, le=1, description="normalised entropy of stops over chapters; 1 is perfectly even"
+    )
+    largest_chapter_share: float = Field(ge=0, le=1)
+    narrated_by_model: float = Field(ge=0, le=1, description="share of stops narrated by a model")
+    missed: tuple[str, ...] = Field(
+        description="highest-ranked symbols the tour skips, as 'name (path)'"
+    )
+
+
+def _ratio(part: float, whole: float) -> float:
+    return round(part / whole, 4) if whole > 0 else 0.0
+
+
+def _balance(sizes: Sequence[int]) -> float:
+    counts = [n for n in sizes if n > 0]
+    if len(counts) <= 1:
+        return 1.0  # a single chapter cannot be unbalanced against another
+    total = sum(counts)
+    entropy = -sum((n / total) * math.log(n / total) for n in counts)
+    return round(entropy / math.log(len(counts)), 4)
+
+
+def measure_tour(
+    tour: Tour,
+    ranking: Ranking,
+    entries: Sequence[EntryPoint] = (),
+    *,
+    top: int = DEFAULT_TOP,
+) -> TourQuality:
+    """Score ``tour`` against the ``ranking`` it came from.
+
+    ``top`` is how many top-ranked symbols and files count as "what a newcomer must see".
+    """
+    if top < 1:
+        raise ValueError("top must be at least 1")
+    stops = tour.stops
+    toured_ids = {s.symbol_id for s in stops if s.symbol_id}
+    toured_paths = {s.path for s in stops}
+
+    symbols = ranking.top_symbols(top)
+    hit = [s for s in symbols if s.id in toured_ids]
+    weight = sum(s.score for s in symbols)
+    files = ranking.top_files(top)
+    files_hit = [f for f in files if f.path in toured_paths]
+
+    reachable = [e for e in entries if e.path not in ranking.excluded]
+    entries_hit = [
+        e
+        for e in reachable
+        if any(s.path == e.path and s.start_line <= e.line <= s.end_line for s in stops)
+    ]
+
+    sizes = [len(c.stops) for c in tour.chapters]
+    model_narrated = sum(1 for s in stops if s.narration and s.narration.source == "model")
+    return TourQuality(
+        stops=len(stops),
+        chapters=len(tour.chapters),
+        top=len(symbols),
+        symbols_toured=len(hit),
+        symbol_coverage=_ratio(len(hit), len(symbols)),
+        importance_coverage=_ratio(sum(s.score for s in hit), weight),
+        files_considered=len(files),
+        files_toured=len(files_hit),
+        file_coverage=_ratio(len(files_hit), len(files)),
+        entry_points=len(reachable),
+        entry_points_toured=len(entries_hit),
+        entry_coverage=_ratio(len(entries_hit), len(reachable)) if reachable else None,
+        chapter_balance=_balance(sizes),
+        largest_chapter_share=_ratio(max(sizes, default=0), len(stops)),
+        narrated_by_model=_ratio(model_narrated, len(stops)),
+        missed=tuple(f"{s.name} ({s.path})" for s in symbols if s.id not in toured_ids)[
+            :_MISSED_LISTED
+        ],
+    )
+
+
+def format_quality(repo: str, depth: str, quality: TourQuality) -> list[str]:
+    """Human-readable report, one metric per line."""
+
+    def pct(value: float) -> str:
+        return f"{round(value * 100)}%"
+
+    q = quality
+    lines = [f"Tour quality for {repo} ({depth}: {q.stops} stops in {q.chapters} chapters)"]
+    lines.append(
+        f"  top symbols toured   {q.symbols_toured}/{q.top} ({pct(q.symbol_coverage)}), "
+        f"{pct(q.importance_coverage)} by importance"
+    )
+    lines.append(
+        f"  top files touched    {q.files_toured}/{q.files_considered} ({pct(q.file_coverage)})"
+    )
+    entry = (
+        "none detected"
+        if q.entry_coverage is None
+        else f"{q.entry_points_toured}/{q.entry_points} ({pct(q.entry_coverage)})"
+    )
+    lines.append(f"  entry points toured  {entry}")
+    lines.append(
+        f"  chapter balance      {q.chapter_balance:.2f} "
+        f"(largest chapter holds {pct(q.largest_chapter_share)} of the stops)"
+    )
+    if q.narrated_by_model > 0:
+        lines.append(f"  narrated by a model  {pct(q.narrated_by_model)}")
+    if q.missed:
+        lines.append(f"  highest ranked, skipped: {', '.join(q.missed)}")
+    return lines

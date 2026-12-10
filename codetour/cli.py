@@ -22,8 +22,16 @@ from codetour.export import (
 from codetour.gitdiff import GitError
 from codetour.narrate import ChatClient, NarrationReport, OpenAICompatClient
 from codetour.parse import parse_repo
-from codetour.pipeline import Analysis, analyse, tell_tour
-from codetour.plan import Depth, NoChangesError, QuestionError, Tour
+from codetour.pipeline import Analysis, analyse, build_tour, tell_tour
+from codetour.plan import (
+    DEFAULT_TOP,
+    Depth,
+    NoChangesError,
+    QuestionError,
+    Tour,
+    format_quality,
+    measure_tour,
+)
 from codetour.scan import ScanLimits, SkipReason, scan_repo
 from codetour.watch import Changes, snapshot
 from codetour.watch import watch as watch_changes
@@ -339,6 +347,68 @@ def watch(
         if server is not None:
             server.shutdown()
             server.server_close()
+
+
+@app.command()
+def quality(
+    path: Annotated[Path, typer.Argument(help="Repository directory to measure.")] = Path("."),
+    depth: Annotated[Depth, typer.Option(help="Tour depth to measure.")] = Depth.STANDARD,
+    top: Annotated[
+        int, typer.Option(min=1, help="Top-ranked symbols and files that count as essential.")
+    ] = DEFAULT_TOP,
+    min_coverage: Annotated[
+        float | None,
+        typer.Option(
+            min=0, max=1, help="Exit 1 when the importance coverage is below this (0 to 1)."
+        ),
+    ] = None,
+    narrate: Annotated[
+        bool,
+        typer.Option(
+            "--narrate", help="Also narrate with the model, to measure how much it wrote."
+        ),
+    ] = False,
+    max_files: Annotated[int, typer.Option(min=1, help="Stop after this many files.")] = 5000,
+    model: Annotated[
+        str | None, typer.Option(help="Model for --narrate (env CODETOUR_MODEL).")
+    ] = None,
+    base_url: Annotated[
+        str | None, typer.Option(help="OpenAI-compatible endpoint (env CODETOUR_BASE_URL).")
+    ] = None,
+    no_cache: Annotated[
+        bool, typer.Option("--no-cache", help="Do not read or write the parse cache.")
+    ] = False,
+    json_output: Annotated[
+        bool, typer.Option("--json", help="Print machine-readable output.")
+    ] = False,
+) -> None:
+    """Score how well the overview tour covers the top-ranked code of the repository."""
+    if not path.is_dir():
+        typer.echo(f"error: {path} is not a directory", err=True)
+        raise typer.Exit(2)
+    analysis = analyse(
+        path,
+        max_files=max_files,
+        cache_dir=None if no_cache else path / ".codetour" / "cache",
+    )
+    if narrate:
+        client = OpenAICompatClient.from_env(model=model, base_url=base_url)
+        tour, _ = _tell(analysis, depth, client, None)
+    else:
+        tour = build_tour(analysis, depth)
+    result = measure_tour(tour, analysis.ranking, analysis.entries, top=top)
+    if json_output:
+        typer.echo(result.model_dump_json(indent=2))
+    else:
+        for line in format_quality(tour.repo, depth.value, result):
+            typer.echo(line)
+    if min_coverage is not None and result.importance_coverage < min_coverage:
+        typer.echo(
+            f"error: importance coverage {result.importance_coverage:.2f} "
+            f"is below --min-coverage {min_coverage:.2f}",
+            err=True,
+        )
+        raise typer.Exit(1)
 
 
 @app.command(name="json")

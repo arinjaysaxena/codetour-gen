@@ -38,6 +38,7 @@ CODETOUR_MODEL=llama3.2 codetour build path/to/repo
 | `codetour build [path] -o DIR` | Write the static tour site (and `.tours/overview.tour` in the repository). |
 | `codetour json [path] -o FILE` | Print or write the versioned `tour.json`. |
 | `codetour export [path] -o DIR` | Write a CodeTour `.tour` file (default `<path>/.tours`). |
+| `codetour quality [path] [--top N] [--min-coverage F] [--json]` | Score how well the overview tour covers the top-ranked code, entry points and chapters. |
 | `codetour serve [DIR] [--host H] [--port N]` | Serve a built site locally. |
 | `codetour watch [path] -o DIR [--interval S] [--no-serve]` | Build, serve and rebuild whenever a source file changes (reload the page to see it). |
 
