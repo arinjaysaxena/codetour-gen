@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import threading
 import time
 from pathlib import Path
 from typing import Annotated
@@ -24,6 +25,8 @@ from codetour.parse import parse_repo
 from codetour.pipeline import Analysis, analyse, tell_tour
 from codetour.plan import Depth, NoChangesError, QuestionError, Tour
 from codetour.scan import ScanLimits, SkipReason, scan_repo
+from codetour.watch import Changes, snapshot
+from codetour.watch import watch as watch_changes
 
 app = typer.Typer(
     help="Guided tours of a code repository, built from static analysis.",
@@ -140,6 +143,49 @@ def stats(
         )
 
 
+def _render_site(
+    path: Path,
+    output: Path,
+    *,
+    depth: Depth,
+    base: str | None,
+    question: str | None,
+    max_files: int,
+    model: str | None,
+    base_url: str | None,
+    viewer: Path | None,
+    no_cache: bool,
+) -> None:
+    """Analyse, narrate and write the site; bad input is a clean error and a non-zero exit."""
+    started = time.perf_counter()
+    analysis = analyse(
+        path,
+        max_files=max_files,
+        cache_dir=None if no_cache else path / ".codetour" / "cache",
+    )
+    client = OpenAICompatClient.from_env(model=model, base_url=base_url)
+    tour, report = _tell(analysis, depth, client, question, base)
+    for problem in report.problems:
+        typer.echo(f"warning: narration: {problem}", err=True)
+    if report.model_disabled:
+        typer.echo("warning: model unreachable; the rest of the tour uses templates", err=True)
+    bundle, collected = make_bundle(tour, analysis.root)
+    for skipped_path, reason in collected.skipped:
+        typer.echo(f"warning: {skipped_path} not included in the site: {reason}", err=True)
+    try:
+        index = write_site(bundle, output, viewer)
+    except ViewerNotBuiltError as error:
+        typer.echo(f"error: {error}", err=True)
+        raise typer.Exit(2) from error
+    codetour_file = write_codetour(tour, output / ".tours")
+    elapsed = time.perf_counter() - started
+    typer.echo(
+        f"Parsed {tour.stats.files} files, {tour.stats.symbols} symbols in {elapsed:.1f}s\n"
+        f"Tour: {tour.stats.stops} stops in {len(tour.chapters)} chapters → {index}\n"
+        f"CodeTour file: {codetour_file}"
+    )
+
+
 @app.command()
 def build(
     path: Annotated[Path, typer.Argument(help="Repository directory to tour.")] = Path("."),
@@ -184,33 +230,115 @@ def build(
     if not path.is_dir():
         typer.echo(f"error: {path} is not a directory", err=True)
         raise typer.Exit(2)
-    started = time.perf_counter()
-    analysis = analyse(
+    _render_site(
         path,
+        output,
+        depth=depth,
+        base=base,
+        question=question,
         max_files=max_files,
-        cache_dir=None if no_cache else path / ".codetour" / "cache",
+        model=model,
+        base_url=base_url,
+        viewer=viewer,
+        no_cache=no_cache,
     )
-    client = OpenAICompatClient.from_env(model=model, base_url=base_url)
-    tour, report = _tell(analysis, depth, client, question, base)
-    for problem in report.problems:
-        typer.echo(f"warning: narration: {problem}", err=True)
-    if report.model_disabled:
-        typer.echo("warning: model unreachable; the rest of the tour uses templates", err=True)
-    bundle, collected = make_bundle(tour, analysis.root)
-    for skipped_path, reason in collected.skipped:
-        typer.echo(f"warning: {skipped_path} not included in the site: {reason}", err=True)
+
+
+@app.command()
+def watch(
+    path: Annotated[Path, typer.Argument(help="Repository directory to tour.")] = Path("."),
+    output: Annotated[Path, typer.Option("-o", "--output", help="Site directory to write.")] = Path(
+        "tour"
+    ),
+    depth: Annotated[Depth, typer.Option(help="How long the tour should be.")] = Depth.STANDARD,
+    base: Annotated[
+        str | None,
+        typer.Option("--base", help="Keep a diff tour against this git revision up to date."),
+    ] = None,
+    question: Annotated[
+        str | None,
+        typer.Option("-q", "--question", help="Keep the tour of a question up to date."),
+    ] = None,
+    max_files: Annotated[int, typer.Option(min=1, help="Stop after this many files.")] = 5000,
+    model: Annotated[
+        str | None,
+        typer.Option(
+            help="Model for narration (env CODETOUR_MODEL). Without one, templates are used."
+        ),
+    ] = None,
+    base_url: Annotated[
+        str | None, typer.Option(help="OpenAI-compatible endpoint (env CODETOUR_BASE_URL).")
+    ] = None,
+    viewer: Annotated[
+        Path | None,
+        typer.Option(help="Directory with the built viewer (env CODETOUR_VIEWER_DIST)."),
+    ] = None,
+    no_cache: Annotated[
+        bool, typer.Option("--no-cache", help="Do not read or write the parse cache.")
+    ] = False,
+    interval: Annotated[
+        float, typer.Option(min=0.05, help="Seconds between checks for changes.")
+    ] = 1.0,
+    serve_site: Annotated[
+        bool, typer.Option("--serve/--no-serve", help="Also serve the site locally.")
+    ] = True,
+    host: Annotated[str, typer.Option(help="Interface to serve on.")] = "127.0.0.1",
+    port: Annotated[int, typer.Option(min=0, max=65535, help="Port (0 picks a free one).")] = 8000,
+) -> None:
+    """Build the tour, then rebuild it when source files change (reload the page to see it)."""
+    if not path.is_dir():
+        typer.echo(f"error: {path} is not a directory", err=True)
+        raise typer.Exit(2)
+
+    def render() -> None:
+        _render_site(
+            path,
+            output,
+            depth=depth,
+            base=base,
+            question=question,
+            max_files=max_files,
+            model=model,
+            base_url=base_url,
+            viewer=viewer,
+            no_cache=no_cache,
+        )
+
+    render()  # a failure here (no viewer, bad question) is fatal: there is nothing to keep fresh
+    server = None
+    if serve_site:
+        try:
+            server = make_server(output, host, port)
+        except OSError as error:
+            typer.echo(
+                f"error: cannot listen on {host}:{port}: {error.strerror or error}", err=True
+            )
+            raise typer.Exit(2) from error
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        typer.echo(f"Serving {output} at http://{host}:{server.server_port}/")
+    typer.echo(f"Watching {path} for changes (Ctrl+C to stop)")
+
+    def on_change(changes: Changes) -> None:
+        typer.echo(f"Changed: {changes.summary()}; rebuilding")
+        try:
+            render()
+        except typer.Exit:
+            pass  # the error is already printed; keep watching, the next edit may fix it
+        except Exception as error:
+            typer.echo(f"error: rebuild failed: {error}", err=True)
+
     try:
-        index = write_site(bundle, output, viewer)
-    except ViewerNotBuiltError as error:
-        typer.echo(f"error: {error}", err=True)
-        raise typer.Exit(2) from error
-    codetour_file = write_codetour(tour, output / ".tours")
-    elapsed = time.perf_counter() - started
-    typer.echo(
-        f"Parsed {tour.stats.files} files, {tour.stats.symbols} symbols in {elapsed:.1f}s\n"
-        f"Tour: {tour.stats.stops} stops in {len(tour.chapters)} chapters → {index}\n"
-        f"CodeTour file: {codetour_file}"
-    )
+        watch_changes(
+            lambda: snapshot(path, max_files=max_files, exclude=output),
+            on_change,
+            interval=interval,
+        )
+    except KeyboardInterrupt:
+        typer.echo("Stopped.")
+    finally:
+        if server is not None:
+            server.shutdown()
+            server.server_close()
 
 
 @app.command(name="json")
