@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from codetour.graph.build import CodeGraph
+from codetour.narrate.cache import NarrationCache
 from codetour.narrate.client import ChatClient, ChatError
 from codetour.narrate.identifiers import (
     check_sentences,
@@ -36,6 +37,8 @@ class ModelNarration(BaseModel):
 @dataclass
 class NarrationReport:
     model_stops: int = 0
+    #: stops (counted in ``model_stops`` too) whose reply came from the cache instead of the model
+    cached_stops: int = 0
     template_stops: int = 0
     flagged: dict[int, tuple[str, ...]] = field(default_factory=dict)
     problems: list[str] = field(default_factory=list)
@@ -88,7 +91,9 @@ class _Session:
         code: CodeGraph,
         read: Callable[[str], str],
         client: ChatClient | None,
+        cache: NarrationCache | None = None,
     ) -> None:
+        self.cache = cache
         self.tour = tour
         self.code = code
         self.read = read
@@ -99,6 +104,17 @@ class _Session:
 
     def _ask(self, prompt: str, known: frozenset[str]) -> Narration | None:
         assert self.client is not None
+        if self.cache is not None:
+            cached = self.cache.get(SYSTEM, prompt)
+            if cached is not None:
+                try:
+                    narration = ground(parse_reply(cached), known)
+                except ValueError:
+                    narration = None  # an unusable entry is a miss; ask the model again
+                else:
+                    if narration is not None:
+                        self.report.cached_stops += 1
+                    return narration
         user = prompt
         for _ in range(2):
             try:
@@ -112,7 +128,10 @@ class _Session:
                 return None
             self.failures = 0
             try:
-                narration = ground(parse_reply(reply), known)
+                parsed = parse_reply(reply)
+                if self.cache is not None:
+                    self.cache.put(SYSTEM, prompt, reply)
+                narration = ground(parsed, known)
             except ValueError as error:
                 self.report.problems.append(f"invalid reply: {error}")
                 user = f"{prompt}\n\nYour reply was rejected ({error}). Reply with JSON only."
@@ -149,9 +168,10 @@ def narrate_tour(
     code: CodeGraph,
     read: Callable[[str], str],
     client: ChatClient | None = None,
+    cache: NarrationCache | None = None,
 ) -> tuple[Tour, NarrationReport]:
     """Add narration to every stop and a summary to every chapter."""
-    session = _Session(tour, code, read, client)
+    session = _Session(tour, code, read, client, cache)
     chapters: list[Chapter] = []
     previous: Stop | None = None
     for chapter in tour.chapters:

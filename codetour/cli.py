@@ -67,13 +67,14 @@ def _tell(
     client: ChatClient | None,
     question: str | None,
     base: str | None = None,
+    cache_dir: Path | None = None,
 ) -> tuple[Tour, NarrationReport]:
     """Plan and narrate the tour; bad input is a clean error, not a traceback."""
     if question is not None and base is not None:
         typer.echo("error: use either --question or --base, not both", err=True)
         raise typer.Exit(2)
     try:
-        return tell_tour(analysis, depth, client, question, base=base)
+        return tell_tour(analysis, depth, client, question, base=base, cache_dir=cache_dir)
     except (QuestionError, NoChangesError) as error:
         typer.echo(f"error: {error}", err=True)
         raise typer.Exit(1) from error
@@ -174,7 +175,9 @@ def _render_site(
         cache_dir=None if no_cache else path / ".codetour" / "cache",
     )
     client = OpenAICompatClient.from_env(model=model, base_url=base_url)
-    tour, report = _tell(analysis, depth, client, question, base)
+    tour, report = _tell(
+        analysis, depth, client, question, base, None if no_cache else path / ".codetour" / "cache"
+    )
     for problem in report.problems:
         typer.echo(f"warning: narration: {problem}", err=True)
     if report.model_disabled:
@@ -395,7 +398,9 @@ def quality(
     )
     if narrate:
         client = OpenAICompatClient.from_env(model=model, base_url=base_url)
-        tour, _ = _tell(analysis, depth, client, None)
+        tour, _ = _tell(
+            analysis, depth, client, None, None, None if no_cache else path / ".codetour" / "cache"
+        )
     else:
         tour = build_tour(analysis, depth)
     result = measure_tour(tour, analysis.ranking, analysis.entries, top=top)
@@ -459,7 +464,9 @@ def json_command(
         cache_dir=None if no_cache else path / ".codetour" / "cache",
     )
     client = OpenAICompatClient.from_env(model=model, base_url=base_url)
-    tour, report = _tell(analysis, depth, client, question, base)
+    tour, report = _tell(
+        analysis, depth, client, question, base, None if no_cache else path / ".codetour" / "cache"
+    )
     for problem in report.problems:
         typer.echo(f"warning: narration: {problem}", err=True)
     if report.model_disabled:
@@ -526,7 +533,9 @@ def export_command(
         cache_dir=None if no_cache else path / ".codetour" / "cache",
     )
     client = OpenAICompatClient.from_env(model=model, base_url=base_url)
-    tour, report = _tell(analysis, depth, client, question, base)
+    tour, report = _tell(
+        analysis, depth, client, question, base, None if no_cache else path / ".codetour" / "cache"
+    )
     for problem in report.problems:
         typer.echo(f"warning: narration: {problem}", err=True)
     if report.model_disabled:
@@ -582,7 +591,9 @@ def markdown(
         cache_dir=None if no_cache else path / ".codetour" / "cache",
     )
     client = OpenAICompatClient.from_env(model=model, base_url=base_url)
-    tour, report = _tell(analysis, depth, client, question, base)
+    tour, report = _tell(
+        analysis, depth, client, question, base, None if no_cache else path / ".codetour" / "cache"
+    )
     for problem in report.problems:
         typer.echo(f"warning: narration: {problem}", err=True)
     if report.model_disabled:

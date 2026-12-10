@@ -48,6 +48,10 @@ Environment: `CODETOUR_MODEL`, `CODETOUR_BASE_URL` (default `http://localhost:11
 
 Deploying to GitHub Pages: [docs/deploy-github-pages.md](docs/deploy-github-pages.md).
 
+## Narration cache
+
+With a model configured, each reply is cached under `.codetour/cache` (next to the parse cache) and reused when the stop's prompt is unchanged: same code, same callers and callees, same previous summary, same model and endpoint. Rebuilds and `codetour watch` therefore only ask the model about what changed. Replies are re-checked against the symbol table every time they are used, and `--no-cache` bypasses the cache.
+
 ## Tour a question
 
 Instead of the general overview, tour only the code that answers a question:

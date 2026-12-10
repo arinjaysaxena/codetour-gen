@@ -10,7 +10,13 @@ from pathlib import Path
 from codetour.entry import EntryPoint, detect_entry_points
 from codetour.gitdiff import changed_lines
 from codetour.graph import CodeGraph, RepoIndex, SymbolTable, build_graph
-from codetour.narrate import ChatClient, NarrationReport, narrate_tour
+from codetour.narrate import (
+    ChatClient,
+    NarrationCache,
+    NarrationReport,
+    client_identity,
+    narrate_tour,
+)
 from codetour.parse import ParseOutcome, parse_repo
 from codetour.plan import (
     Depth,
@@ -141,8 +147,11 @@ def tell_tour(
     question: str | None = None,
     *,
     base: str | None = None,
+    cache_dir: Path | None = None,
 ) -> tuple[Tour, NarrationReport]:
     """Plan the tour and narrate it: with the model when given, else from graph facts.
+
+    With ``cache_dir`` model replies are kept there and reused for stops whose prompt is unchanged.
 
     With ``question`` the tour is the code that answers it; with ``base`` it is what changed
     since that revision. Both replace the general overview.
@@ -153,4 +162,9 @@ def tell_tour(
         planned = build_question_tour(analysis, question, depth)
     else:
         planned = build_tour(analysis, depth)
-    return narrate_tour(planned, analysis.code, analysis.read, client)
+    cache = (
+        NarrationCache(cache_dir, client_identity(client))
+        if cache_dir is not None and client is not None
+        else None
+    )
+    return narrate_tour(planned, analysis.code, analysis.read, client, cache)
