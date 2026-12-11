@@ -13,6 +13,7 @@ from codetour.graph._php import resolve_php
 from codetour.graph._python import resolve_python
 from codetour.graph._ruby import resolve_ruby
 from codetour.graph._rust import resolve_rust
+from codetour.graph._swift import resolve_swift
 from codetour.graph.models import ResolvedImport
 from codetour.graph.repo_index import RepoIndex
 from codetour.graph.symbols import SymbolTable
@@ -39,6 +40,8 @@ def resolve_import(
             return resolve_go(importer, ref, index)
         case Language.RUST:
             return resolve_rust(importer, ref, index, table)
+        case Language.SWIFT:
+            return resolve_swift(importer, ref, index)
         case Language.RUBY:
             return resolve_ruby(importer, ref, index)
         case Language.PHP:

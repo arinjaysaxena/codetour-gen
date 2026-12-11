@@ -63,6 +63,11 @@ EXPECTED: dict[str, list[tuple[str, str, str, str]]] = {
         ("http", "rails", "config/routes.rb", "GET /customers"),
         ("http", "rails", "config/routes.rb", "GET /customers/:id"),
     ],
+    "vapor-app": [
+        ("program", "swift", "Sources/App/entrypoint.swift", "@main"),
+        ("http", "vapor", "Sources/App/routes.swift", "POST /orders"),
+        ("http", "vapor", "Sources/App/routes.swift", "GET /orders/:id"),
+    ],
     "rust-axum": [
         ("program", "rust", "src/main.rs", "fn main"),
         ("http", "axum", "src/routes.rs", "POST /orders"),

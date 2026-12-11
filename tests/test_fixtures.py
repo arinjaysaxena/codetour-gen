@@ -20,6 +20,7 @@ EXPECTED: dict[str, dict[Language, int]] = {
     "ktor-app": {Language.KOTLIN: 5},
     "laravel-app": {Language.PHP: 7},
     "rails-app": {Language.RUBY: 8},
+    "vapor-app": {Language.SWIFT: 7},
 }
 
 MARKERS: dict[str, tuple[str, str]] = {
@@ -30,6 +31,7 @@ MARKERS: dict[str, tuple[str, str]] = {
     "rust-axum": ("src/routes.rs", "Router::new()"),
     "laravel-app": ("routes/web.php", "Route::post("),
     "rails-app": ("config/routes.rb", "routes.draw"),
+    "vapor-app": ("Sources/App/routes.swift", "app.post("),
     "ktor-app": ("src/main/kotlin/com/example/shop/Application.kt", "embeddedServer("),
     "aspnet-app": ("Controllers/OrdersController.cs", "[ApiController]"),
 }

@@ -368,6 +368,35 @@ class TestPhp:
             ("public/index.php", "web entry index.php"),
         ]
 
+    def test_swift_main_attribute_and_main_swift_script(self) -> None:
+        out = detect(
+            {
+                "Sources/App/App.swift": "@main\nstruct Shop: App {\n    var body: some Scene { x }\n}\n",
+                "Sources/Tool/main.swift": "print(1)\n",
+                "Sources/Lib/Lib.swift": "struct Lib {}\n",
+            }
+        )
+        assert [(e.path, e.line, e.label) for e in out] == [
+            ("Sources/App/App.swift", 1, "@main"),
+            ("Sources/Tool/main.swift", 1, "main.swift"),
+        ]
+
+    def test_vapor_routes_need_the_vapor_import_and_join_path_components(self) -> None:
+        source = (
+            "func routes(_ app: Application) {\n"
+            '    app.get("orders", ":id") { req in 1 }\n'
+            '    app.post("orders", use: create)\n'
+            "    app.delete(use: wipe)\n"
+            "}\n"
+        )
+        out = detect({"routes.swift": "import Vapor\n" + source})
+        assert summary(out) == [
+            ("http", "vapor", "GET /orders/:id"),
+            ("http", "vapor", "POST /orders"),
+            ("http", "vapor", "DELETE /"),
+        ]
+        assert detect({"routes.swift": source}) == []
+
     def test_ruby_main_guard(self) -> None:
         out = detect(
             {

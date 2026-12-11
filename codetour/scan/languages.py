@@ -17,6 +17,7 @@ class Language(StrEnum):
     KOTLIN = "kotlin"
     PHP = "php"
     RUBY = "ruby"
+    SWIFT = "swift"
 
 
 _EXTENSIONS: dict[str, Language] = {
@@ -37,6 +38,7 @@ _EXTENSIONS: dict[str, Language] = {
     ".kt": Language.KOTLIN,
     ".php": Language.PHP,
     ".rb": Language.RUBY,
+    ".swift": Language.SWIFT,
 }
 
 # Machine-written or minified output that is never worth touring.

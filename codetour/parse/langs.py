@@ -57,6 +57,10 @@ def grammar_pointer(language: Language, *, tsx: bool = False) -> object:
         import tree_sitter_php
 
         return tree_sitter_php.language_php()
+    if language is Language.SWIFT:
+        import tree_sitter_swift
+
+        return tree_sitter_swift.language()
     if language is Language.RUBY:
         import tree_sitter_ruby
 
@@ -301,6 +305,33 @@ def _ruby_exported(node: Node, _name: str) -> bool:
     return _ruby_visibility(node) not in ("private", "protected")
 
 
+# --- Swift ----------------------------------------------------------------------------------
+
+
+def _swift_modifiers(node: Node) -> Node | None:
+    return next((c for c in node.children if c.type == "modifiers"), None)
+
+
+def _swift_decorators(node: Node) -> tuple[str, ...]:
+    modifiers = _swift_modifiers(node)
+    if modifiers is None:
+        return ()
+    return tuple(
+        _squash(_text(c)).removeprefix("@") for c in modifiers.children if c.type == "attribute"
+    )
+
+
+def _swift_exported(node: Node, _name: str) -> bool:
+    """Swift defaults to ``internal``; only ``private``/``fileprivate`` hide a declaration."""
+    modifiers = _swift_modifiers(node)
+    if modifiers is None:
+        return True
+    return not any(
+        c.type == "visibility_modifier" and _text(c) in ("private", "fileprivate")
+        for c in modifiers.children
+    )
+
+
 # --- Registry -------------------------------------------------------------------------------
 
 _Exported = Callable[[Node, str], bool]
@@ -329,6 +360,7 @@ SPECS: dict[Language, LanguageSpec] = {
     Language.RUST: _spec("rust.scm", _rust_decorators, _rust_exported, _identity),
     Language.KOTLIN: _spec("kotlin.scm", _kt_decorators, _kt_exported, _identity),
     Language.RUBY: _spec("ruby.scm", _no_decorators, _ruby_exported, _identity),
+    Language.SWIFT: _spec("swift.scm", _swift_decorators, _swift_exported, _identity),
     Language.PHP: _spec("php.scm", _php_decorators, _php_exported, _identity),
     Language.CSHARP: _spec("csharp.scm", _cs_decorators, _cs_exported, _identity),
 }

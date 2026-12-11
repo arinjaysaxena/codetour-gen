@@ -14,6 +14,7 @@ const LANGUAGES: Record<string, { id: string; load: () => Promise<unknown> }> = 
   kt: { id: 'kotlin', load: () => import('shiki/langs/kotlin.mjs') },
   php: { id: 'php', load: () => import('shiki/langs/php.mjs') },
   rb: { id: 'ruby', load: () => import('shiki/langs/ruby.mjs') },
+  swift: { id: 'swift', load: () => import('shiki/langs/swift.mjs') },
   json: { id: 'json', load: () => import('shiki/langs/json.mjs') },
 };
 const ALIASES: Record<string, string> = { mjs: 'js', cjs: 'js', mts: 'ts', cts: 'ts', pyi: 'py' };

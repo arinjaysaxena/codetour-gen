@@ -239,3 +239,31 @@ def test_empty_repository(make_repo: MakeRepo) -> None:
     g = build_graph([], RepoIndex([]))
     assert g.edges() == []
     assert g.unresolved == []
+
+
+def test_swift_bare_calls_resolve_to_members_of_the_enclosing_type(make_repo: MakeRepo) -> None:
+    g = graph_of(
+        make_repo,
+        {
+            "Sources/Shop/Service.swift": (
+                "struct Service {\n"
+                "    func create() { validate(); free() }\n"
+                "    func validate() {}\n"
+                "}\n"
+                "extension Service {\n"
+                "    func again() { validate() }\n"
+                "}\n"
+                "func free() {}\n"
+            )
+        },
+    )
+    path = "Sources/Shop/Service.swift"
+    assert (
+        link(g, EdgeKind.CALL, f"{path}::Service.create", f"{path}::Service.validate")
+        is Confidence.HIGH
+    )
+    assert (
+        link(g, EdgeKind.CALL, f"{path}::Service.again", f"{path}::Service.validate")
+        is Confidence.HIGH
+    )
+    assert link(g, EdgeKind.CALL, f"{path}::Service.create", f"{path}::free") is Confidence.HIGH

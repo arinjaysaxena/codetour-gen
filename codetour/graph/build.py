@@ -23,6 +23,7 @@ from codetour.graph.repo_index import RepoIndex
 from codetour.graph.resolve import resolve_imports
 from codetour.graph.symbols import SymbolEntry, SymbolTable, symbol_id
 from codetour.parse.models import FileParse, Reference, RefKind, Symbol, SymbolKind
+from codetour.scan.languages import Language
 
 CLASS_LIKE = frozenset(
     {
@@ -287,6 +288,16 @@ class _Resolver:
                 return Target(inherited.path, inherited.qualified, Confidence.MEDIUM)
         return None
 
+    def implicit_self(self, path: str, ref: Reference) -> Target | None:
+        """A bare call inside a type that names one of its (or its bases') members.
+
+        Swift lets ``self`` be omitted, so ``validate(order)`` in a method is ``self.validate``.
+        """
+        owner = self.owner_class(path, self.enclosing_symbol(path, ref))
+        if owner is None:
+            return None
+        return self.class_members(symbol_id(path, owner), ref.name)
+
     def plain_name(
         self, path: str, ref: Reference, *, class_only: bool
     ) -> tuple[Target | None, str | None]:
@@ -474,7 +485,11 @@ def build_graph(
             if ref.kind not in (RefKind.CALL, RefKind.INSTANTIATE):
                 continue
             if ref.receiver is None:
-                target, reason = resolver.plain_name(parse.path, ref, class_only=False)
+                target, reason = None, None
+                if parse.language is Language.SWIFT and ref.kind is RefKind.CALL:
+                    target = resolver.implicit_self(parse.path, ref)
+                if target is None:
+                    target, reason = resolver.plain_name(parse.path, ref, class_only=False)
             else:
                 target, reason = resolver.with_receiver(parse.path, ref)
             if target is None:

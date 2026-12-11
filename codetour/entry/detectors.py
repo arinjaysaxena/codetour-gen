@@ -17,6 +17,51 @@ JS_LANGS = frozenset({Language.TYPESCRIPT, Language.JAVASCRIPT})
 JVM_LANGS = frozenset({Language.JAVA, Language.KOTLIN})
 
 
+_SWIFT_APP_ATTRS = frozenset({"main", "UIApplicationMain", "NSApplicationMain"})
+
+
+def swift_main(view: FileView) -> Iterator[EntryPoint]:
+    """``@main`` types (SwiftUI ``App``, command-line tools, Vapor) and ``main.swift`` scripts."""
+    if view.parse.language is not Language.SWIFT:
+        return
+    for sym in view.parse.symbols:
+        if sym.parent is None and any(d in _SWIFT_APP_ATTRS for d in sym.decorators):
+            label = "@main" if "main" in sym.decorators else f"@{sym.decorators[0]}"
+            yield _entry(
+                view,
+                "swift_main",
+                EntryKind.PROGRAM,
+                "swift",
+                sym.start_line,
+                label,
+                sym.qualified_name,
+            )
+    if view.path.rsplit("/", 1)[-1] == "main.swift":
+        yield _entry(view, "swift_main", EntryKind.PROGRAM, "swift", 1, "main.swift")
+
+
+_VAPOR_ROUTE = re.compile(
+    r"""\b\w+\s*\.\s*(?P<verb>get|post|put|delete|patch)\s*\((?P<args>(?:\s*"[^"]*"\s*,?)*)"""
+    r"""(?:\s*\)\s*\{|\s*use\s*:)"""
+)
+_VAPOR_GROUP = re.compile(r"""\.grouped?\s*\(((?:\s*"[^"]*"\s*,?)+)\)""")
+
+
+def _swift_path(args: str) -> str:
+    return _join("", "/".join(re.findall(r'"([^"]*)"', args)))
+
+
+def vapor_routes(view: FileView) -> Iterator[EntryPoint]:
+    if view.parse.language is not Language.SWIFT or not view.imports("Vapor"):
+        return
+    group = _VAPOR_GROUP.search(view.text)
+    base = _swift_path(group.group(1)) if group else ""
+    for m, line in view.finditer(_VAPOR_ROUTE):
+        tail = _swift_path(m["args"])
+        path = _join(base, tail) if base else tail
+        yield _entry(view, "vapor", EntryKind.HTTP, "vapor", line, f"{m['verb'].upper()} {path}")
+
+
 @dataclass(frozen=True)
 class Detector:
     name: str
@@ -784,6 +829,8 @@ DETECTORS: tuple[Detector, ...] = (
     Detector("symfony", symfony_routes),
     Detector("kotlin_main", kotlin_main),
     Detector("ktor", ktor_routes),
+    Detector("swift_main", swift_main),
+    Detector("vapor", vapor_routes),
     Detector("csharp_main", csharp_main),
     Detector("aspnet", aspnet_controllers),
     Detector("aspnet_minimal", aspnet_minimal),

@@ -299,3 +299,33 @@ def test_ruby_require_searches_the_load_path_and_leaves_gems_external(
     repo = make_repo(RUBY)
     assert repo.of(SERVICE, "shop/pricing").targets == ("lib/shop/pricing.rb",)
     assert repo.of(SERVICE, "json").status is ResolveStatus.EXTERNAL
+
+
+SWIFT_REPO = {
+    "Sources/App/routes.swift": "import Shop\nimport Vapor\nimport App\nimport Tool\n",
+    "Sources/Shop/Order.swift": "struct Order {}\n",
+    "Sources/Shop/Service.swift": "struct Service {}\n",
+    "Tests/ShopTests/ShopTests.swift": "struct T {}\n",
+    "Loose/Tool/Tool.swift": "struct Tool {}\n",
+}
+SWIFT_ROUTES = "Sources/App/routes.swift"
+
+
+def test_swift_import_binds_every_file_of_the_target(make_repo: MakeRepo) -> None:
+    repo = make_repo(SWIFT_REPO)
+    r = repo.of(SWIFT_ROUTES, "*", "Shop")
+    assert r.targets == ("Sources/Shop/Order.swift", "Sources/Shop/Service.swift")
+    assert r.confidence is Confidence.HIGH
+
+
+def test_swift_import_of_a_plain_directory_is_medium_and_system_modules_are_external(
+    make_repo: MakeRepo,
+) -> None:
+    repo = make_repo(SWIFT_REPO)
+    loose = repo.of(SWIFT_ROUTES, "*", "Tool")
+    assert loose.targets == ("Loose/Tool/Tool.swift",)
+    assert loose.confidence is Confidence.MEDIUM
+    assert repo.of(SWIFT_ROUTES, "*", "Vapor").status is ResolveStatus.EXTERNAL
+    assert (
+        repo.of(SWIFT_ROUTES, "*", "App").status is ResolveStatus.EXTERNAL
+    )  # only the importer itself

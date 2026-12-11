@@ -64,5 +64,5 @@ Rules for v1:
 - [x] Tour quality metrics (coverage of top-ranked symbols, chapter balance)
 - [x] Ruby support: parsing, `require`/`require_relative` resolution, Rails and Sinatra entry points, fixture tour
 - [x] Markdown export (`codetour markdown`): the tour as one document with code excerpts, for pull requests and wikis
-- [ ] Swift support: parsing, import resolution, SwiftUI and Vapor entry points, fixture tour
+- [x] Swift support: parsing, import resolution, SwiftUI and Vapor entry points, fixture tour
 - [x] Narration cache: reuse model replies for unchanged stops across rebuilds
