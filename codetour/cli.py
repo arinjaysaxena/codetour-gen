@@ -45,6 +45,15 @@ app = typer.Typer(
 )
 
 
+ExcludeOption = Annotated[
+    list[str] | None,
+    typer.Option(
+        "--exclude",
+        help="Skip files matching this gitignore-style pattern (repeatable; see .codetourignore).",
+    ),
+]
+
+
 def _version_callback(value: bool) -> None:
     if value:
         typer.echo(f"codetour {__version__}")
@@ -87,6 +96,7 @@ def _tell(
 def scan(
     path: Annotated[Path, typer.Argument(help="Repository directory to scan.")] = Path("."),
     max_files: Annotated[int, typer.Option(min=1, help="Stop after this many files.")] = 5000,
+    exclude: ExcludeOption = None,
     json_output: Annotated[
         bool, typer.Option("--json", help="Print machine-readable output.")
     ] = False,
@@ -95,7 +105,7 @@ def scan(
     if not path.is_dir():
         typer.echo(f"error: {path} is not a directory", err=True)
         raise typer.Exit(2)
-    result = scan_repo(path, ScanLimits(max_files=max_files))
+    result = scan_repo(path, ScanLimits(max_files=max_files, exclude=tuple(exclude or ())))
     by_language = {lang.value: n for lang, n in result.count_by_language().items()}
     if json_output:
         payload = {
@@ -118,6 +128,7 @@ def scan(
 def stats(
     path: Annotated[Path, typer.Argument(help="Repository directory to analyse.")] = Path("."),
     max_files: Annotated[int, typer.Option(min=1, help="Stop after this many files.")] = 5000,
+    exclude: ExcludeOption = None,
     workers: Annotated[
         int | None, typer.Option(min=1, help="Parser processes (default: CPU count, max 8).")
     ] = None,
@@ -133,7 +144,7 @@ def stats(
     if not path.is_dir():
         typer.echo(f"error: {path} is not a directory", err=True)
         raise typer.Exit(2)
-    scanned = scan_repo(path, ScanLimits(max_files=max_files))
+    scanned = scan_repo(path, ScanLimits(max_files=max_files, exclude=tuple(exclude or ())))
     cache = None if no_cache else (cache_dir or path / ".codetour" / "cache")
     started = time.perf_counter()
     outcome = parse_repo(path, scanned.files, cache_dir=cache, workers=workers)
@@ -162,6 +173,7 @@ def _render_site(
     base: str | None,
     question: str | None,
     max_files: int,
+    exclude: tuple[str, ...],
     model: str | None,
     base_url: str | None,
     viewer: Path | None,
@@ -172,6 +184,7 @@ def _render_site(
     analysis = analyse(
         path,
         max_files=max_files,
+        exclude=tuple(exclude or ()),
         cache_dir=None if no_cache else path / ".codetour" / "cache",
     )
     client = OpenAICompatClient.from_env(model=model, base_url=base_url)
@@ -222,6 +235,7 @@ def build(
         ),
     ] = None,
     max_files: Annotated[int, typer.Option(min=1, help="Stop after this many files.")] = 5000,
+    exclude: ExcludeOption = None,
     model: Annotated[
         str | None,
         typer.Option(
@@ -250,6 +264,7 @@ def build(
         base=base,
         question=question,
         max_files=max_files,
+        exclude=tuple(exclude or ()),
         model=model,
         base_url=base_url,
         viewer=viewer,
@@ -273,6 +288,7 @@ def watch(
         typer.Option("-q", "--question", help="Keep the tour of a question up to date."),
     ] = None,
     max_files: Annotated[int, typer.Option(min=1, help="Stop after this many files.")] = 5000,
+    exclude: ExcludeOption = None,
     model: Annotated[
         str | None,
         typer.Option(
@@ -311,6 +327,7 @@ def watch(
             base=base,
             question=question,
             max_files=max_files,
+            exclude=tuple(exclude or ()),
             model=model,
             base_url=base_url,
             viewer=viewer,
@@ -342,7 +359,9 @@ def watch(
 
     try:
         watch_changes(
-            lambda: snapshot(path, max_files=max_files, exclude=output),
+            lambda: snapshot(
+                path, max_files=max_files, exclude=output, ignore=tuple(exclude or ())
+            ),
             on_change,
             interval=interval,
         )
@@ -374,6 +393,7 @@ def quality(
         ),
     ] = False,
     max_files: Annotated[int, typer.Option(min=1, help="Stop after this many files.")] = 5000,
+    exclude: ExcludeOption = None,
     model: Annotated[
         str | None, typer.Option(help="Model for --narrate (env CODETOUR_MODEL).")
     ] = None,
@@ -394,6 +414,7 @@ def quality(
     analysis = analyse(
         path,
         max_files=max_files,
+        exclude=tuple(exclude or ()),
         cache_dir=None if no_cache else path / ".codetour" / "cache",
     )
     if narrate:
@@ -441,6 +462,7 @@ def json_command(
         ),
     ] = None,
     max_files: Annotated[int, typer.Option(min=1, help="Stop after this many files.")] = 5000,
+    exclude: ExcludeOption = None,
     model: Annotated[
         str | None,
         typer.Option(
@@ -461,6 +483,7 @@ def json_command(
     analysis = analyse(
         path,
         max_files=max_files,
+        exclude=tuple(exclude or ()),
         cache_dir=None if no_cache else path / ".codetour" / "cache",
     )
     client = OpenAICompatClient.from_env(model=model, base_url=base_url)
@@ -510,6 +533,7 @@ def export_command(
         ),
     ] = None,
     max_files: Annotated[int, typer.Option(min=1, help="Stop after this many files.")] = 5000,
+    exclude: ExcludeOption = None,
     model: Annotated[
         str | None,
         typer.Option(
@@ -530,6 +554,7 @@ def export_command(
     analysis = analyse(
         path,
         max_files=max_files,
+        exclude=tuple(exclude or ()),
         cache_dir=None if no_cache else path / ".codetour" / "cache",
     )
     client = OpenAICompatClient.from_env(model=model, base_url=base_url)
@@ -568,6 +593,7 @@ def markdown(
         ),
     ] = None,
     max_files: Annotated[int, typer.Option(min=1, help="Stop after this many files.")] = 5000,
+    exclude: ExcludeOption = None,
     model: Annotated[
         str | None,
         typer.Option(
@@ -588,6 +614,7 @@ def markdown(
     analysis = analyse(
         path,
         max_files=max_files,
+        exclude=tuple(exclude or ()),
         cache_dir=None if no_cache else path / ".codetour" / "cache",
     )
     client = OpenAICompatClient.from_env(model=model, base_url=base_url)

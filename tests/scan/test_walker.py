@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import os
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -15,7 +16,7 @@ def write(root: Path, rel: str, text: str = "x = 1\n") -> None:
     target.write_text(text, encoding="utf-8")
 
 
-def paths(root: Path, **kwargs: int) -> list[str]:
+def paths(root: Path, **kwargs: Any) -> list[str]:
     return [f.path for f in scan_repo(root, ScanLimits(**kwargs)).files]
 
 
@@ -103,3 +104,37 @@ def test_rejects_missing_root_and_bad_limits(tmp_path: Path) -> None:
         ScanLimits(max_files=0)
     with pytest.raises(ValueError, match="max_file_bytes"):
         ScanLimits(max_file_bytes=0)
+
+
+def test_codetourignore_and_exclude_patterns_skip_files(tmp_path: Path) -> None:
+    write(tmp_path, ".codetourignore", "# not part of the tour\nscripts/\n*_pb2.py\n")
+    for rel in (
+        "app.py",
+        "scripts/run.py",
+        "api_pb2.py",
+        "pkg/api_pb2.py",
+        "pkg/core.py",
+        "mig/001.py",
+    ):
+        write(tmp_path, rel)
+    assert paths(tmp_path) == ["app.py", "mig/001.py", "pkg/core.py"]
+    limits = ScanLimits(exclude=("mig/", "pkg/core.py"))
+    assert [f.path for f in scan_repo(tmp_path, limits).files] == ["app.py"]
+
+
+def test_exclude_can_reinclude_nothing_hidden_by_gitignore_but_negation_works(
+    tmp_path: Path,
+) -> None:
+    write(tmp_path, ".codetourignore", "*.py\n!keep.py\n")
+    write(tmp_path, "keep.py")
+    write(tmp_path, "drop.py")
+    assert paths(tmp_path) == ["keep.py"]
+
+
+def test_excluded_files_do_not_count_toward_max_files(tmp_path: Path) -> None:
+    write(tmp_path, "a.py")
+    write(tmp_path, "b.py")
+    write(tmp_path, "c.py")
+    result = scan_repo(tmp_path, ScanLimits(max_files=2, exclude=("a.py",)))
+    assert [f.path for f in result.files] == ["b.py", "c.py"]
+    assert not result.truncated

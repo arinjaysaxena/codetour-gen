@@ -229,3 +229,11 @@ def test_watch_command_serves_the_site(tmp_path: Path, monkeypatch: pytest.Monke
     )
     assert result.exit_code == 0, result.output
     assert "codetour-data" in bodies[0]
+
+
+def test_snapshot_honours_ignore_patterns(tmp_path: Path) -> None:
+    for rel in ("a.py", "gen/b.py"):
+        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / rel).write_text("x = 1\n", encoding="utf-8")
+    assert set(snapshot(tmp_path)) == {"a.py", "gen/b.py"}
+    assert set(snapshot(tmp_path, ignore=("gen/",))) == {"a.py"}

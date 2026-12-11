@@ -34,6 +34,9 @@ IGNORED_DIRS: frozenset[str] = frozenset(
 )
 
 
+IGNORE_FILE = ".codetourignore"
+
+
 class SkipReason(StrEnum):
     OVERSIZED = "oversized"
     BINARY = "binary"
@@ -47,6 +50,8 @@ class SkipReason(StrEnum):
 class ScanLimits:
     max_files: int = 5000
     max_file_bytes: int = 512 * 1024
+    exclude: tuple[str, ...] = ()
+    """Extra ``.gitignore``-style patterns, applied on top of ``.codetourignore``."""
 
     def __post_init__(self) -> None:
         if self.max_files < 1:
@@ -82,6 +87,16 @@ class ScanResult:
 
     def skipped_count(self, reason: SkipReason) -> int:
         return sum(1 for _, r in self.skipped if r is reason)
+
+
+def _tool_rules(root: Path, patterns: tuple[str, ...]) -> pathspec.GitIgnoreSpec | None:
+    """Patterns from the repository's ``.codetourignore`` followed by ``--exclude`` patterns."""
+    try:
+        lines = (root / IGNORE_FILE).read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        lines = []
+    lines.extend(patterns)
+    return pathspec.GitIgnoreSpec.from_lines(lines) if lines else None
 
 
 def _load_ignore(directory: Path) -> pathspec.GitIgnoreSpec | None:
@@ -180,6 +195,7 @@ def scan_repo(root: str | Path, limits: ScanLimits | None = None) -> ScanResult:
         result.files.append(SourceFile(rel, language, len(data), hashlib.sha256(data).hexdigest()))
         return True
 
-    visit(root_path, "", [])
+    tool = _tool_rules(root_path, limits.exclude)
+    visit(root_path, "", [("", tool)] if tool is not None else [])
     result.files.sort(key=lambda f: f.path)
     return result

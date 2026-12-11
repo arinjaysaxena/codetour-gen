@@ -44,7 +44,13 @@ class Changes:
         return ", ".join(parts) or "no changes"
 
 
-def snapshot(root: Path, *, max_files: int = 5000, exclude: Path | None = None) -> Fingerprints:
+def snapshot(
+    root: Path,
+    *,
+    max_files: int = 5000,
+    exclude: Path | None = None,
+    ignore: tuple[str, ...] = (),
+) -> Fingerprints:
     """Fingerprint every source file the engine would analyse.
 
     Files under ``exclude`` (the output directory, when it lives inside the repository) are
@@ -58,7 +64,7 @@ def snapshot(root: Path, *, max_files: int = 5000, exclude: Path | None = None) 
         except ValueError:
             skip = None
     prints: Fingerprints = {}
-    for source in scan_repo(base, ScanLimits(max_files=max_files)).files:
+    for source in scan_repo(base, ScanLimits(max_files=max_files, exclude=ignore)).files:
         if skip and (source.path == skip or source.path.startswith(skip + "/")):
             continue
         try:

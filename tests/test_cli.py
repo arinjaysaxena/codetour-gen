@@ -112,3 +112,13 @@ def test_json_rejects_a_missing_directory(tmp_path: Path) -> None:
     result = runner.invoke(app, ["json", str(tmp_path / "nope")])
     assert result.exit_code == 2
     assert "is not a directory" in result.output
+
+
+def test_scan_exclude_option_and_codetourignore(tmp_path: Path) -> None:
+    for rel in ("a.py", "gen/b.py", "docs/c.py"):
+        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / rel).write_text("x = 1\n", encoding="utf-8")
+    (tmp_path / ".codetourignore").write_text("docs/\n", encoding="utf-8")
+    result = runner.invoke(app, ["scan", str(tmp_path), "--exclude", "gen/", "--json"])
+    assert result.exit_code == 0, result.output
+    assert json.loads(result.output)["files"] == ["a.py"]

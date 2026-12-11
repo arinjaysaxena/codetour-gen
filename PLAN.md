@@ -66,3 +66,4 @@ Rules for v1:
 - [x] Markdown export (`codetour markdown`): the tour as one document with code excerpts, for pull requests and wikis
 - [x] Swift support: parsing, import resolution, SwiftUI and Vapor entry points, fixture tour
 - [x] Narration cache: reuse model replies for unchanged stops across rebuilds
+- [x] Exclude files from a tour: `.codetourignore` and a repeatable `--exclude` option
