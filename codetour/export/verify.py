@@ -78,21 +78,12 @@ def _check_step(
     if lines is None:
         return problem(f"{file} no longer exists")
 
-    start = _int(step.get("line"))
-    end = start
-    selection = step.get("selection")
-    if isinstance(selection, dict):
-        sel_start = _int((selection.get("start") or {}).get("line"))
-        sel_end = _int((selection.get("end") or {}).get("line"))
-        if sel_start is not None and sel_end is not None:
-            start = sel_start if start is None else start
-            # An end of (last line + 1, column 1) selects through the final newline.
-            end = sel_end - 1 if (selection["end"].get("character") or 1) == 1 else sel_end
-    if start is None:
+    span = _step_span(step)
+    if span is None:
         return []  # directory or whole-file step
+    start, end = span
     if not 1 <= start <= len(lines):
         return problem(f"{file} has {len(lines)} lines, but the step starts at line {start}")
-    end = max(start, end or start)
     if end > len(lines):
         return problem(f"{file} has {len(lines)} lines, but the step ends at line {end}")
 
@@ -128,3 +119,105 @@ def verify_tours(tour_files: list[Path], root: Path) -> VerifyResult:
         steps += checked
         problems.extend(found)
     return VerifyResult(len(tour_files), steps, tuple(problems))
+
+
+_DEFINITION_KEYWORD = (
+    r"(?:(?:export|public|private|protected|internal|static|async|abstract|final|override|pub|"
+    r"default|open|data|sealed|suspend|partial)\s+)*"
+    r"(?:def|class|function|func|fn|struct|interface|enum|trait|impl|type|module|object|fun|"
+    r"record|protocol|extension|const|let|var|val)\b"
+)
+
+
+def _is_definition(line: str, symbol: str) -> bool:
+    """Whether ``line`` declares ``symbol`` (rather than merely mentioning it)."""
+    name = re.escape(symbol)
+    if re.match(rf"\s*{_DEFINITION_KEYWORD}\s+{name}\b", line):
+        return True
+    if re.match(rf"\s*func\s*\([^)]*\)\s*{name}\b", line):  # Go method
+        return True
+    # Typed method declarations (Java, C#): ``public Order place(...) {``.
+    return bool(re.match(rf"\s*(?:[\w<>\[\],.?*&]+\s+)+{name}\s*\([^;]*$", line))
+
+
+def _step_span(step: dict[str, Any]) -> tuple[int, int] | None:
+    """The 1-based inclusive line range a step shows, or None for a whole-file step."""
+    start = _int(step.get("line"))
+    end = start
+    selection = step.get("selection")
+    if isinstance(selection, dict):
+        sel_start = _int((selection.get("start") or {}).get("line"))
+        sel_end = _int((selection.get("end") or {}).get("line"))
+        if sel_start is not None and sel_end is not None:
+            start = sel_start if start is None else start
+            # An end of (last line + 1, column 1) selects through the final newline.
+            end = sel_end - 1 if (selection["end"].get("character") or 1) == 1 else sel_end
+    if start is None:
+        return None
+    return start, max(start, end or start)
+
+
+def _shift(step: dict[str, Any], offset: int) -> None:
+    if _int(step.get("line")) is not None:
+        step["line"] += offset
+    selection = step.get("selection")
+    if isinstance(selection, dict):
+        for edge in ("start", "end"):
+            position = selection.get(edge)
+            if isinstance(position, dict) and _int(position.get("line")) is not None:
+                position["line"] += offset
+
+
+def relocate_tour_file(tour_file: Path, root: Path) -> int:
+    """Move steps whose symbol now sits elsewhere in the same file; return how many moved.
+
+    A step is moved only when the symbol it was written for is defined on exactly one line of its
+    file and the shifted range stays inside the file. Everything else is left for a human, and
+    ``verify_tour_file`` keeps reporting it.
+    """
+    try:
+        data = json.loads(tour_file.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return 0
+    steps = data.get("steps") if isinstance(data, dict) else None
+    if not isinstance(steps, list):
+        return 0
+    cache: dict[Path, list[str] | None] = {}
+    moved = 0
+    resolved_root = root.resolve()
+    for step in steps:
+        if not isinstance(step, dict) or not isinstance(step.get("file"), str) or not step["file"]:
+            continue
+        file = step["file"]
+        target = (root / file).resolve()
+        if not target.is_relative_to(resolved_root):
+            continue
+        title = step.get("title")
+        symbol = _anchor_symbol(title, file) if isinstance(title, str) else None
+        span = _step_span(step)
+        if symbol is None or span is None:
+            continue
+        if target not in cache:
+            try:
+                cache[target] = target.read_text(encoding="utf-8", errors="replace").splitlines()
+            except OSError:
+                cache[target] = None
+        lines = cache[target]
+        if lines is None:
+            continue
+        start, end = span
+        if end <= len(lines) and symbol in "\n".join(lines[start - 1 : end]):
+            continue  # still current
+        found = [n for n, line in enumerate(lines, start=1) if _is_definition(line, symbol)]
+        if len(found) != 1:
+            continue
+        offset = found[0] - start
+        if found[0] + (end - start) > len(lines):
+            continue
+        _shift(step, offset)
+        moved += 1
+    if moved:
+        tour_file.write_text(
+            json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+        )
+    return moved

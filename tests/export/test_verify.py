@@ -8,7 +8,7 @@ import pytest
 from typer.testing import CliRunner
 
 from codetour.cli import app
-from codetour.export import verify_tour_file, write_codetour
+from codetour.export import relocate_tour_file, verify_tour_file, write_codetour
 from codetour.pipeline import analyse, tell_tour
 
 FIXTURES = Path(__file__).parent.parent / "fixtures" / "repos"
@@ -108,3 +108,74 @@ def test_cli_exit_codes_and_json(tmp_path: Path) -> None:
 def test_cli_without_tours_or_directory_is_a_usage_error(tmp_path: Path) -> None:
     assert runner.invoke(app, ["verify", str(tmp_path)]).exit_code == 2
     assert runner.invoke(app, ["verify", str(tmp_path / "nope")]).exit_code == 2
+
+
+def _prepend(repo: Path, file: str, count: int) -> None:
+    target = repo / file
+    comment = "".join(
+        "// padding\n" if file.endswith((".go", ".ts", ".java")) else "# padding\n"
+        for _ in range(count)
+    )
+    target.write_text(comment + target.read_text(encoding="utf-8"), encoding="utf-8")
+
+
+def test_fix_moves_steps_after_lines_are_inserted(tmp_path: Path) -> None:
+    repo = _repo_with_tour(tmp_path, "fastapi-service")
+    tour_file = repo / ".tours" / "overview.tour"
+    data = json.loads(tour_file.read_text(encoding="utf-8"))
+    files = sorted({s["file"] for s in data["steps"] if str(s["file"]).endswith(".py")})
+    for file in files:
+        _prepend(repo, file, 7)
+    _, before = verify_tour_file(tour_file, repo)
+    assert before
+
+    assert relocate_tour_file(tour_file, repo) > 0
+    _, after = verify_tour_file(tour_file, repo)
+    assert after == []
+    moved = json.loads(tour_file.read_text(encoding="utf-8"))
+    originals = {(s["file"], s["title"]): s["line"] for s in data["steps"]}
+    for step in moved["steps"]:
+        key = (step["file"], step["title"])
+        if key in originals and step["file"] in files:
+            # Steps whose range still holds the symbol are current and stay where they are.
+            assert step["line"] in (originals[key], originals[key] + 7)
+
+
+def test_fix_leaves_ambiguous_and_deleted_code_alone(tmp_path: Path) -> None:
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    (repo / "a.py").write_text(
+        "\n\ndef run():\n    pass\n\ndef run():\n    pass\n", encoding="utf-8"
+    )
+    (repo / "b.py").write_text("x = 1\n", encoding="utf-8")
+    tour = repo / "t.tour"
+    tour.write_text(
+        json.dumps(
+            {
+                "title": "t",
+                "steps": [
+                    {"file": "a.py", "line": 1, "title": "Core: run"},
+                    {"file": "b.py", "line": 1, "title": "Core: gone"},
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    before = tour.read_text(encoding="utf-8")
+    assert relocate_tour_file(tour, repo) == 0
+    assert tour.read_text(encoding="utf-8") == before
+    _, problems = verify_tour_file(tour, repo)
+    assert len(problems) == 2
+
+
+def test_cli_fix_reports_what_it_moved(tmp_path: Path) -> None:
+    repo = _repo_with_tour(tmp_path, "go-cli")
+    data = json.loads((repo / ".tours" / "overview.tour").read_text(encoding="utf-8"))
+    for file in {s["file"] for s in data["steps"] if str(s["file"]).endswith(".go")}:
+        _prepend(repo, file, 4)
+    assert runner.invoke(app, ["verify", str(repo)]).exit_code == 1
+    fixed = runner.invoke(app, ["verify", str(repo), "--fix", "--json"])
+    assert fixed.exit_code == 0, fixed.output
+    payload = json.loads(fixed.output)
+    assert payload["moved"] > 0
+    assert payload["problems"] == []

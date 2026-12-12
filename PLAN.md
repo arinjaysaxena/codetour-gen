@@ -69,3 +69,4 @@ Rules for v1:
 - [x] Exclude files from a tour: `.codetourignore` and a repeatable `--exclude` option
 - [x] Tour one part of a monorepo: a repeatable `--include` option that keeps only matching files
 - [x] Keep committed tours honest: `codetour verify` checks `.tour` files against the working tree and fails CI on stale steps
+- [x] Repair stale committed tours: `codetour verify --fix` relocates steps whose symbol moved within its file

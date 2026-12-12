@@ -17,6 +17,7 @@ from codetour.export import (
     find_tour_files,
     make_bundle,
     make_server,
+    relocate_tour_file,
     tour_to_markdown,
     verify_tours,
     write_codetour,
@@ -690,6 +691,13 @@ def verify(
     json_output: Annotated[
         bool, typer.Option("--json", help="Print machine-readable output.")
     ] = False,
+    fix: Annotated[
+        bool,
+        typer.Option(
+            "--fix",
+            help="Rewrite steps whose symbol moved within its file (only unambiguous moves).",
+        ),
+    ] = False,
 ) -> None:
     """Check committed .tour files against the code: moved or deleted files and symbols exit 1."""
     if path.is_file():
@@ -708,13 +716,17 @@ def verify(
     if not tour_files:
         typer.echo(f"error: no .tour files found under {path}", err=True)
         raise typer.Exit(2)
+    relocated = sum(relocate_tour_file(f, repo) for f in tour_files) if fix else 0
     result = verify_tours(tour_files, repo)
+    if relocated and not json_output:
+        typer.echo(f"Moved {relocated} steps to where their code now is.")
     if json_output:
         typer.echo(
             json.dumps(
                 {
                     "tours": result.tours,
                     "steps": result.steps,
+                    "moved": relocated,
                     "problems": [
                         {"tour": p.tour, "step": p.step, "message": p.message}
                         for p in result.problems

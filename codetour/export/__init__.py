@@ -14,6 +14,7 @@ from codetour.export.verify import (
     TourProblem,
     VerifyResult,
     find_tour_files,
+    relocate_tour_file,
     verify_tour_file,
     verify_tours,
 )
@@ -31,6 +32,7 @@ __all__ = [
     "inject_bundle",
     "make_bundle",
     "make_server",
+    "relocate_tour_file",
     "tour_to_codetour",
     "tour_to_markdown",
     "verify_tour_file",
