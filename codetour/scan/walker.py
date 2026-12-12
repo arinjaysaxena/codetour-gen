@@ -52,6 +52,8 @@ class ScanLimits:
     max_file_bytes: int = 512 * 1024
     exclude: tuple[str, ...] = ()
     """Extra ``.gitignore``-style patterns, applied on top of ``.codetourignore``."""
+    include: tuple[str, ...] = ()
+    """When set, only files matching one of these ``.gitignore``-style patterns are kept."""
 
     def __post_init__(self) -> None:
         if self.max_files < 1:
@@ -166,6 +168,8 @@ def scan_repo(root: str | Path, limits: ScanLimits | None = None) -> ScanResult:
             language = detect_language(name)
             if language is None or _is_ignored(rel, False, rules):
                 continue
+            if keep is not None and not keep.match_file(rel):
+                continue
             if not _add_file(full, rel, language):
                 return False
         return True
@@ -195,6 +199,7 @@ def scan_repo(root: str | Path, limits: ScanLimits | None = None) -> ScanResult:
         result.files.append(SourceFile(rel, language, len(data), hashlib.sha256(data).hexdigest()))
         return True
 
+    keep = pathspec.GitIgnoreSpec.from_lines(limits.include) if limits.include else None
     tool = _tool_rules(root_path, limits.exclude)
     visit(root_path, "", [("", tool)] if tool is not None else [])
     result.files.sort(key=lambda f: f.path)

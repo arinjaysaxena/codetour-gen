@@ -237,3 +237,10 @@ def test_snapshot_honours_ignore_patterns(tmp_path: Path) -> None:
         (tmp_path / rel).write_text("x = 1\n", encoding="utf-8")
     assert set(snapshot(tmp_path)) == {"a.py", "gen/b.py"}
     assert set(snapshot(tmp_path, ignore=("gen/",))) == {"a.py"}
+
+
+def test_snapshot_honours_include_patterns(tmp_path: Path) -> None:
+    for rel in ("a.py", "svc/b.py"):
+        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / rel).write_text("x = 1\n", encoding="utf-8")
+    assert set(snapshot(tmp_path, include=("svc/",))) == {"svc/b.py"}

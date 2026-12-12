@@ -50,6 +50,7 @@ def snapshot(
     max_files: int = 5000,
     exclude: Path | None = None,
     ignore: tuple[str, ...] = (),
+    include: tuple[str, ...] = (),
 ) -> Fingerprints:
     """Fingerprint every source file the engine would analyse.
 
@@ -64,7 +65,9 @@ def snapshot(
         except ValueError:
             skip = None
     prints: Fingerprints = {}
-    for source in scan_repo(base, ScanLimits(max_files=max_files, exclude=ignore)).files:
+    for source in scan_repo(
+        base, ScanLimits(max_files=max_files, exclude=ignore, include=include)
+    ).files:
         if skip and (source.path == skip or source.path.startswith(skip + "/")):
             continue
         try:

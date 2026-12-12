@@ -67,3 +67,4 @@ Rules for v1:
 - [x] Swift support: parsing, import resolution, SwiftUI and Vapor entry points, fixture tour
 - [x] Narration cache: reuse model replies for unchanged stops across rebuilds
 - [x] Exclude files from a tour: `.codetourignore` and a repeatable `--exclude` option
+- [x] Tour one part of a monorepo: a repeatable `--include` option that keeps only matching files

@@ -138,3 +138,24 @@ def test_excluded_files_do_not_count_toward_max_files(tmp_path: Path) -> None:
     result = scan_repo(tmp_path, ScanLimits(max_files=2, exclude=("a.py",)))
     assert [f.path for f in result.files] == ["b.py", "c.py"]
     assert not result.truncated
+
+
+def test_include_keeps_only_matching_files_and_composes_with_exclude(tmp_path: Path) -> None:
+    for rel in ("app.py", "services/api/main.py", "services/api/gen/x.py", "services/web/ui.py"):
+        write(tmp_path, rel)
+    assert paths(tmp_path, include=("services/api/",)) == [
+        "services/api/gen/x.py",
+        "services/api/main.py",
+    ]
+    assert paths(tmp_path, include=("services/api/",), exclude=("gen/",)) == [
+        "services/api/main.py"
+    ]
+    assert paths(tmp_path, include=("app.py", "services/web/")) == ["app.py", "services/web/ui.py"]
+
+
+def test_include_matches_files_outside_it_never_count_toward_max_files(tmp_path: Path) -> None:
+    for rel in ("a.py", "b.py", "keep/c.py", "keep/d.py"):
+        write(tmp_path, rel)
+    result = scan_repo(tmp_path, ScanLimits(max_files=2, include=("keep/",)))
+    assert [f.path for f in result.files] == ["keep/c.py", "keep/d.py"]
+    assert not result.truncated

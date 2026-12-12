@@ -122,3 +122,13 @@ def test_scan_exclude_option_and_codetourignore(tmp_path: Path) -> None:
     result = runner.invoke(app, ["scan", str(tmp_path), "--exclude", "gen/", "--json"])
     assert result.exit_code == 0, result.output
     assert json.loads(result.output)["files"] == ["a.py"]
+
+
+def test_scan_include_option_restricts_to_a_subtree(tmp_path: Path) -> None:
+    for rel in ("a.py", "svc/b.py", "svc/gen/c.py"):
+        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / rel).write_text("x = 1\n", encoding="utf-8")
+    args = ["scan", str(tmp_path), "--include", "svc/", "--exclude", "gen/", "--json"]
+    result = runner.invoke(app, args)
+    assert result.exit_code == 0, result.output
+    assert json.loads(result.output)["files"] == ["svc/b.py"]

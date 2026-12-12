@@ -83,13 +83,14 @@ def analyse(
     *,
     max_files: int = 5000,
     exclude: tuple[str, ...] = (),
+    include: tuple[str, ...] = (),
     workers: int | None = None,
     cache_dir: Path | None = None,
     use_git: bool = True,
 ) -> Analysis:
     """Run the static analysis on a repository directory."""
     base = Path(root).resolve()
-    scanned = scan_repo(base, ScanLimits(max_files=max_files, exclude=exclude))
+    scanned = scan_repo(base, ScanLimits(max_files=max_files, exclude=exclude, include=include))
     parsed = parse_repo(base, scanned.files, cache_dir=cache_dir, workers=workers)
     index = RepoIndex.from_repo(base, [p.path for p in parsed.parses])
     code = build_graph(parsed.parses, index, SymbolTable(parsed.parses))
