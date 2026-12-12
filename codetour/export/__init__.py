@@ -10,19 +10,31 @@ from codetour.export.site import (
     inject_bundle,
     write_site,
 )
+from codetour.export.verify import (
+    TourProblem,
+    VerifyResult,
+    find_tour_files,
+    verify_tour_file,
+    verify_tours,
+)
 
 __all__ = [
     "SiteNotFoundError",
     "SourceCollection",
     "TourBundle",
+    "TourProblem",
+    "VerifyResult",
     "ViewerNotBuiltError",
     "collect_sources",
+    "find_tour_files",
     "find_viewer_assets",
     "inject_bundle",
     "make_bundle",
     "make_server",
     "tour_to_codetour",
     "tour_to_markdown",
+    "verify_tour_file",
+    "verify_tours",
     "write_codetour",
     "write_markdown",
     "write_site",

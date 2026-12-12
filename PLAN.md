@@ -68,3 +68,4 @@ Rules for v1:
 - [x] Narration cache: reuse model replies for unchanged stops across rebuilds
 - [x] Exclude files from a tour: `.codetourignore` and a repeatable `--exclude` option
 - [x] Tour one part of a monorepo: a repeatable `--include` option that keeps only matching files
+- [x] Keep committed tours honest: `codetour verify` checks `.tour` files against the working tree and fails CI on stale steps

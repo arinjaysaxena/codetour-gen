@@ -40,6 +40,7 @@ CODETOUR_MODEL=llama3.2 codetour build path/to/repo
 | `codetour export [path] -o DIR` | Write a CodeTour `.tour` file (default `<path>/.tours`). |
 | `codetour markdown [path] -o FILE` | Write the tour as one Markdown document with code excerpts (stdout by default). |
 | `codetour quality [path] [--top N] [--min-coverage F] [--json]` | Score how well the overview tour covers the top-ranked code, entry points and chapters. |
+| `codetour verify [path\|file.tour] [--json]` | Check committed `.tour` files against the code; exit 1 on deleted files, out-of-range lines or moved symbols (for CI). |
 | `codetour serve [DIR] [--host H] [--port N]` | Serve a built site locally. |
 | `codetour watch [path] -o DIR [--interval S] [--no-serve]` | Build, serve and rebuild whenever a source file changes (reload the page to see it). |
 

@@ -14,9 +14,11 @@ from codetour import __version__
 from codetour.export import (
     SiteNotFoundError,
     ViewerNotBuiltError,
+    find_tour_files,
     make_bundle,
     make_server,
     tour_to_markdown,
+    verify_tours,
     write_codetour,
     write_markdown,
     write_site,
@@ -673,6 +675,63 @@ def markdown(
     else:
         target = write_markdown(tour, analysis.root, output)
         typer.echo(f"Tour: {tour.stats.stops} stops in {len(tour.chapters)} chapters → {target}")
+
+
+@app.command()
+def verify(
+    path: Annotated[
+        Path,
+        typer.Argument(help="Repository directory (checks <path>/.tours) or a single .tour file."),
+    ] = Path("."),
+    root: Annotated[
+        Path | None,
+        typer.Option(help="Repository root the steps are relative to (default: the directory)."),
+    ] = None,
+    json_output: Annotated[
+        bool, typer.Option("--json", help="Print machine-readable output.")
+    ] = False,
+) -> None:
+    """Check committed .tour files against the code: moved or deleted files and symbols exit 1."""
+    if path.is_file():
+        repo = root or (path.parent.parent if path.parent.name == ".tours" else path.parent)
+        tour_files = [path]
+    elif path.is_dir():
+        repo = root or path
+        tours_dir = path / ".tours"
+        tour_files = find_tour_files(tours_dir if tours_dir.is_dir() else path)
+    else:
+        typer.echo(f"error: {path} does not exist", err=True)
+        raise typer.Exit(2)
+    if not repo.is_dir():
+        typer.echo(f"error: {repo} is not a directory", err=True)
+        raise typer.Exit(2)
+    if not tour_files:
+        typer.echo(f"error: no .tour files found under {path}", err=True)
+        raise typer.Exit(2)
+    result = verify_tours(tour_files, repo)
+    if json_output:
+        typer.echo(
+            json.dumps(
+                {
+                    "tours": result.tours,
+                    "steps": result.steps,
+                    "problems": [
+                        {"tour": p.tour, "step": p.step, "message": p.message}
+                        for p in result.problems
+                    ],
+                },
+                indent=2,
+            )
+        )
+    else:
+        for found in result.problems:
+            typer.echo(str(found))
+        typer.echo(
+            f"Checked {result.steps} steps in {result.tours} tours: "
+            + (f"{len(result.problems)} problems" if result.problems else "all steps are current")
+        )
+    if result.problems:
+        raise typer.Exit(1)
 
 
 @app.command()
