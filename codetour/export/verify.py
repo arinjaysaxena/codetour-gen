@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -18,6 +18,7 @@ class TourProblem:
     tour: str
     step: int  # 1-based; 0 means the whole file
     message: str
+    path: Path | None = None  # the .tour file, when known
 
     def __str__(self) -> str:
         where = f"step {self.step}" if self.step else "file"
@@ -36,6 +37,25 @@ def find_tour_files(path: Path) -> list[Path]:
     if path.is_file():
         return [path]
     return sorted(path.glob("*.tour")) if path.is_dir() else []
+
+
+def _escape_annotation(text: str, *, is_property: bool = False) -> str:
+    escaped = text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+    return escaped.replace(":", "%3A").replace(",", "%2C") if is_property else escaped
+
+
+def github_annotation(problem: TourProblem, root: Path) -> str:
+    """The problem as a GitHub Actions ``::error`` command, placed on its ``.tour`` file."""
+    properties = ""
+    if problem.path is not None:
+        try:
+            shown = problem.path.resolve().relative_to(root.resolve())
+        except ValueError:
+            shown = problem.path
+        properties = (
+            f" file={_escape_annotation(shown.as_posix(), is_property=True)},title=Stale tour"
+        )
+    return f"::error{properties}::{_escape_annotation(str(problem))}"
 
 
 def _int(value: Any) -> int | None:
@@ -100,14 +120,16 @@ def verify_tour_file(tour_file: Path, root: Path) -> tuple[int, list[TourProblem
     try:
         data = json.loads(tour_file.read_text(encoding="utf-8"))
     except (OSError, ValueError) as error:
-        return 0, [TourProblem(name, 0, f"cannot be read as JSON: {error}")]
+        return 0, [TourProblem(name, 0, f"cannot be read as JSON: {error}", tour_file)]
     steps = data.get("steps") if isinstance(data, dict) else None
     if not isinstance(steps, list):
-        return 0, [TourProblem(name, 0, "has no 'steps' list")]
+        return 0, [TourProblem(name, 0, "has no 'steps' list", tour_file)]
     problems: list[TourProblem] = []
     cache: dict[Path, list[str] | None] = {}
     for number, step in enumerate(steps, start=1):
-        problems.extend(_check_step(name, number, step, root, cache))
+        problems.extend(
+            replace(found, path=tour_file) for found in _check_step(name, number, step, root, cache)
+        )
     return len(steps), problems
 
 

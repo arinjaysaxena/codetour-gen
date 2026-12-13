@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- `codetour verify --github`: prints each stale or malformed step as a GitHub Actions `::error` annotation on its `.tour` file (workflow-command characters escaped), so a pull request shows the problem inline. Cannot be combined with `--json`.
 - `codetour verify --fix`: moves a step whose symbol is now defined on exactly one other line of the same file (code added or removed above it), then verifies. Ambiguous matches, deleted files and files shorter than the step are never guessed at and still fail the check.
 - `codetour verify [path|file.tour] [--json]`: checks committed `.tour` files against the working tree and exits 1 when a step points at a deleted file, a line range past the end of a file, a path outside the repository, or a symbol that is no longer in the lines the step shows. Meant for CI so a committed tour does not silently rot. Steps whose title names no symbol (files, routes) are checked for file and range only.
 - Tours of one part of a repository: a repeatable `--include PATTERN` option (`.gitignore` syntax, e.g. `--include services/api/`) on every command that scans keeps only matching files, so a monorepo can be toured service by service. It is applied after `.codetourignore` and `--exclude`, never counts files outside it toward `--max-files`, and `watch` ignores edits outside it.

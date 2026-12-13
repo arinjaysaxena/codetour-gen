@@ -105,6 +105,35 @@ def test_cli_exit_codes_and_json(tmp_path: Path) -> None:
     assert "no longer exists" in single.output
 
 
+def test_github_flag_prints_error_annotations_on_the_tour_file(tmp_path: Path) -> None:
+    repo = _repo_with_tour(tmp_path, "go-cli")
+    (repo / _first_step_file(repo)).unlink()
+    result = runner.invoke(app, ["verify", str(repo), "--github"])
+    assert result.exit_code == 1
+    annotations = [line for line in result.output.splitlines() if line.startswith("::error")]
+    assert annotations
+    assert annotations[0].startswith("::error file=.tours/overview.tour,title=Stale tour::")
+    assert "no longer exists" in annotations[0]
+
+
+def test_github_flag_is_quiet_about_a_clean_tour_and_rejects_json(tmp_path: Path) -> None:
+    repo = _repo_with_tour(tmp_path, "go-cli")
+    clean = runner.invoke(app, ["verify", str(repo), "--github"])
+    assert clean.exit_code == 0
+    assert "::error" not in clean.output
+    both = runner.invoke(app, ["verify", str(repo), "--github", "--json"])
+    assert both.exit_code == 2
+
+
+def test_annotation_escapes_workflow_command_characters(tmp_path: Path) -> None:
+    from codetour.export import TourProblem, github_annotation
+
+    problem = TourProblem("a.tour", 2, "50% off\nsecond", tmp_path / "dir,x" / "a.tour")
+    line = github_annotation(problem, tmp_path)
+    assert "file=dir%2Cx/a.tour," in line
+    assert line.endswith("a.tour: step 2: 50%25 off%0Asecond")
+
+
 def test_cli_without_tours_or_directory_is_a_usage_error(tmp_path: Path) -> None:
     assert runner.invoke(app, ["verify", str(tmp_path)]).exit_code == 2
     assert runner.invoke(app, ["verify", str(tmp_path / "nope")]).exit_code == 2

@@ -15,6 +15,7 @@ from codetour.export import (
     SiteNotFoundError,
     ViewerNotBuiltError,
     find_tour_files,
+    github_annotation,
     make_bundle,
     make_server,
     relocate_tour_file,
@@ -691,6 +692,13 @@ def verify(
     json_output: Annotated[
         bool, typer.Option("--json", help="Print machine-readable output.")
     ] = False,
+    github: Annotated[
+        bool,
+        typer.Option(
+            "--github",
+            help="Print problems as GitHub Actions error annotations on the .tour files.",
+        ),
+    ] = False,
     fix: Annotated[
         bool,
         typer.Option(
@@ -700,6 +708,9 @@ def verify(
     ] = False,
 ) -> None:
     """Check committed .tour files against the code: moved or deleted files and symbols exit 1."""
+    if json_output and github:
+        typer.echo("error: --json and --github cannot be combined", err=True)
+        raise typer.Exit(2)
     if path.is_file():
         repo = root or (path.parent.parent if path.parent.name == ".tours" else path.parent)
         tour_files = [path]
@@ -737,7 +748,7 @@ def verify(
         )
     else:
         for found in result.problems:
-            typer.echo(str(found))
+            typer.echo(github_annotation(found, repo) if github else str(found))
         typer.echo(
             f"Checked {result.steps} steps in {result.tours} tours: "
             + (f"{len(result.problems)} problems" if result.problems else "all steps are current")

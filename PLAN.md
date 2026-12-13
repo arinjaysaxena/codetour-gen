@@ -70,3 +70,4 @@ Rules for v1:
 - [x] Tour one part of a monorepo: a repeatable `--include` option that keeps only matching files
 - [x] Keep committed tours honest: `codetour verify` checks `.tour` files against the working tree and fails CI on stale steps
 - [x] Repair stale committed tours: `codetour verify --fix` relocates steps whose symbol moved within its file
+- [x] Show stale tour steps inline on pull requests: `codetour verify --github` emits GitHub Actions error annotations
