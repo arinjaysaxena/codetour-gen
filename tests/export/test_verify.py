@@ -240,3 +240,49 @@ def test_unwritable_sarif_path_is_a_usage_error(tmp_path: Path) -> None:
     result = runner.invoke(app, ["verify", str(repo), "--sarif", str(tmp_path / "no" / "x.sarif")])
     assert result.exit_code == 2
     assert "cannot write" in result.output
+
+
+def _hand_written_tour(repo: Path, steps: list[dict[str, object]]) -> Path:
+    tour = repo / ".tours" / "hand.tour"
+    tour.parent.mkdir(exist_ok=True)
+    tour.write_text(json.dumps({"title": "Hand written", "steps": steps}), encoding="utf-8")
+    return tour
+
+
+def test_directory_steps_must_exist_inside_the_repository(tmp_path: Path) -> None:
+    repo = tmp_path / "repo"
+    (repo / "src").mkdir(parents=True)
+    tour = _hand_written_tour(
+        repo,
+        [
+            {"directory": "src", "description": "ok"},
+            {"directory": "gone", "description": "deleted"},
+            {"directory": "../outside", "description": "escapes"},
+            {"directory": "", "description": "invalid"},
+        ],
+    )
+    steps, problems = verify_tour_file(tour, repo)
+    assert steps == 4
+    assert [p.step for p in problems] == [2, 3, 4]
+    assert "no longer exists" in problems[0].message
+    assert "outside the repository" in problems[1].message
+    assert "invalid 'directory'" in problems[2].message
+
+
+def test_pattern_steps_must_match_a_line(tmp_path: Path) -> None:
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    (repo / "app.py").write_text("import os\n\ndef main():\n    pass\n", encoding="utf-8")
+    tour = _hand_written_tour(
+        repo,
+        [
+            {"file": "app.py", "pattern": r"def main\(", "description": "ok"},
+            {"file": "app.py", "pattern": "def gone", "description": "stale"},
+            {"file": "app.py", "pattern": "(unclosed", "description": "bad regex"},
+            {"file": "app.py", "line": 3, "pattern": "def gone", "description": "line wins"},
+        ],
+    )
+    _, problems = verify_tour_file(tour, repo)
+    assert [p.step for p in problems] == [2, 3]
+    assert "no longer matches" in problems[0].message
+    assert "not a valid regex" in problems[1].message

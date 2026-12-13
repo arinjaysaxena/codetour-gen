@@ -123,6 +123,30 @@ def _anchor_symbol(title: str, file: str) -> str | None:
     return re.split(r"\.|::|#", name)[-1]
 
 
+def _check_directory(name: str, number: int, directory: Any, root: Path) -> list[TourProblem]:
+    if not isinstance(directory, str) or not directory:
+        return [TourProblem(name, number, "has an invalid 'directory'")]
+    target = (root / directory).resolve()
+    if not target.is_relative_to(root.resolve()):
+        return [TourProblem(name, number, f"{directory} points outside the repository")]
+    if not target.is_dir():
+        return [TourProblem(name, number, f"directory {directory} no longer exists")]
+    return []
+
+
+def _check_pattern(
+    name: str, number: int, file: str, pattern: str, lines: list[str]
+) -> list[TourProblem]:
+    """A step anchored by a ``pattern`` (a regular expression CodeTour matches against lines)."""
+    try:
+        compiled = re.compile(pattern)
+    except re.error as error:
+        return [TourProblem(name, number, f"pattern {pattern!r} is not a valid regex: {error}")]
+    if any(compiled.search(line) for line in lines):
+        return []
+    return [TourProblem(name, number, f"pattern {pattern!r} no longer matches any line of {file}")]
+
+
 def _check_step(
     name: str, number: int, step: Any, root: Path, lines_cache: dict[Path, list[str] | None]
 ) -> list[TourProblem]:
@@ -132,6 +156,9 @@ def _check_step(
     if not isinstance(step, dict):
         return problem("is not an object")
     file = step.get("file")
+    directory = step.get("directory")
+    if file is None and directory is not None:
+        return _check_directory(name, number, directory, root)
     if file is None:
         return []  # a content-only step has nothing to anchor
     if not isinstance(file, str) or not file:
@@ -150,7 +177,10 @@ def _check_step(
 
     span = _step_span(step)
     if span is None:
-        return []  # directory or whole-file step
+        pattern = step.get("pattern")
+        if isinstance(pattern, str) and pattern:
+            return _check_pattern(name, number, file, pattern, lines)
+        return []  # whole-file step
     start, end = span
     if not 1 <= start <= len(lines):
         return problem(f"{file} has {len(lines)} lines, but the step starts at line {start}")
