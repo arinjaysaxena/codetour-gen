@@ -58,6 +58,56 @@ def github_annotation(problem: TourProblem, root: Path) -> str:
     return f"::error{properties}::{_escape_annotation(str(problem))}"
 
 
+def _relative_uri(path: Path, root: Path) -> str:
+    try:
+        return path.resolve().relative_to(root.resolve()).as_posix()
+    except ValueError:
+        return path.as_posix()
+
+
+def sarif_report(
+    problems: tuple[TourProblem, ...] | list[TourProblem], root: Path
+) -> dict[str, Any]:
+    """The problems as a SARIF 2.1.0 log, for GitHub code scanning (one result per problem)."""
+    from codetour import __version__
+
+    results: list[dict[str, Any]] = []
+    for found in problems:
+        result: dict[str, Any] = {
+            "ruleId": "stale-tour-step",
+            "level": "error",
+            "message": {"text": str(found)},
+        }
+        if found.path is not None:
+            result["locations"] = [
+                {"physicalLocation": {"artifactLocation": {"uri": _relative_uri(found.path, root)}}}
+            ]
+        results.append(result)
+    return {
+        "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+        "version": "2.1.0",
+        "runs": [
+            {
+                "tool": {
+                    "driver": {
+                        "name": "codetour",
+                        "version": __version__,
+                        "rules": [
+                            {
+                                "id": "stale-tour-step",
+                                "shortDescription": {
+                                    "text": "Tour step no longer matches the code"
+                                },
+                            }
+                        ],
+                    }
+                },
+                "results": results,
+            }
+        ],
+    }
+
+
 def _int(value: Any) -> int | None:
     return value if isinstance(value, int) and not isinstance(value, bool) else None
 

@@ -71,3 +71,4 @@ Rules for v1:
 - [x] Keep committed tours honest: `codetour verify` checks `.tour` files against the working tree and fails CI on stale steps
 - [x] Repair stale committed tours: `codetour verify --fix` relocates steps whose symbol moved within its file
 - [x] Show stale tour steps inline on pull requests: `codetour verify --github` emits GitHub Actions error annotations
+- [x] Show stale tour steps in code scanning: `codetour verify --sarif <file>` writes a SARIF 2.1.0 log

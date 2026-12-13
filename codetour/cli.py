@@ -19,6 +19,7 @@ from codetour.export import (
     make_bundle,
     make_server,
     relocate_tour_file,
+    sarif_report,
     tour_to_markdown,
     verify_tours,
     write_codetour,
@@ -699,6 +700,13 @@ def verify(
             help="Print problems as GitHub Actions error annotations on the .tour files.",
         ),
     ] = False,
+    sarif: Annotated[
+        Path | None,
+        typer.Option(
+            "--sarif",
+            help="Write the problems as a SARIF 2.1.0 file for GitHub code scanning.",
+        ),
+    ] = None,
     fix: Annotated[
         bool,
         typer.Option(
@@ -753,6 +761,15 @@ def verify(
             f"Checked {result.steps} steps in {result.tours} tours: "
             + (f"{len(result.problems)} problems" if result.problems else "all steps are current")
         )
+    if sarif is not None:
+        try:
+            sarif.write_text(
+                json.dumps(sarif_report(result.problems, repo), indent=2) + "\n",
+                encoding="utf-8",
+            )
+        except OSError as error:
+            typer.echo(f"error: cannot write {sarif}: {error.strerror or error}", err=True)
+            raise typer.Exit(2) from error
     if result.problems:
         raise typer.Exit(1)
 

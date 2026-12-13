@@ -208,3 +208,35 @@ def test_cli_fix_reports_what_it_moved(tmp_path: Path) -> None:
     payload = json.loads(fixed.output)
     assert payload["moved"] > 0
     assert payload["problems"] == []
+
+
+def test_sarif_file_lists_stale_steps_on_the_tour_file(tmp_path: Path) -> None:
+    repo = _repo_with_tour(tmp_path, "go-cli")
+    (repo / _first_step_file(repo)).unlink()
+    out = tmp_path / "out.sarif"
+    result = runner.invoke(app, ["verify", str(repo), "--sarif", str(out)])
+    assert result.exit_code == 1
+    log = json.loads(out.read_text(encoding="utf-8"))
+    assert log["version"] == "2.1.0"
+    results = log["runs"][0]["results"]
+    assert results
+    assert results[0]["ruleId"] == "stale-tour-step"
+    assert "no longer exists" in results[0]["message"]["text"]
+    location = results[0]["locations"][0]["physicalLocation"]["artifactLocation"]["uri"]
+    assert location == ".tours/overview.tour"
+
+
+def test_sarif_file_is_written_empty_for_a_clean_tour(tmp_path: Path) -> None:
+    repo = _repo_with_tour(tmp_path, "go-cli")
+    out = tmp_path / "clean.sarif"
+    result = runner.invoke(app, ["verify", str(repo), "--sarif", str(out), "--json"])
+    assert result.exit_code == 0
+    assert json.loads(out.read_text(encoding="utf-8"))["runs"][0]["results"] == []
+    assert json.loads(result.output)["problems"] == []
+
+
+def test_unwritable_sarif_path_is_a_usage_error(tmp_path: Path) -> None:
+    repo = _repo_with_tour(tmp_path, "go-cli")
+    result = runner.invoke(app, ["verify", str(repo), "--sarif", str(tmp_path / "no" / "x.sarif")])
+    assert result.exit_code == 2
+    assert "cannot write" in result.output

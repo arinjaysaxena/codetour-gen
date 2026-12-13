@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- `codetour verify --sarif <file>` writes the stale or malformed steps as a SARIF 2.1.0 log (one `stale-tour-step` result per problem, located on its `.tour` file; an empty log when all steps are current) for upload to GitHub code scanning. It is written whether or not problems are found, and exit codes are unchanged; an unwritable path exits 2.
 - `codetour verify --github`: prints each stale or malformed step as a GitHub Actions `::error` annotation on its `.tour` file (workflow-command characters escaped), so a pull request shows the problem inline. Cannot be combined with `--json`.
 - `codetour verify --fix`: moves a step whose symbol is now defined on exactly one other line of the same file (code added or removed above it), then verifies. Ambiguous matches, deleted files and files shorter than the step are never guessed at and still fail the check.
 - `codetour verify [path|file.tour] [--json]`: checks committed `.tour` files against the working tree and exits 1 when a step points at a deleted file, a line range past the end of a file, a path outside the repository, or a symbol that is no longer in the lines the step shows. Meant for CI so a committed tour does not silently rot. Steps whose title names no symbol (files, routes) are checked for file and range only.
