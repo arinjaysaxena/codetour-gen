@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import shutil
 from pathlib import Path
+from xml.etree import ElementTree
 
 import pytest
 from typer.testing import CliRunner
@@ -11,6 +12,7 @@ from codetour.cli import app
 from codetour.export import (
     TourProblem,
     VerifyResult,
+    junit_report,
     relocate_tour_file,
     summary_markdown,
     verify_tour_file,
@@ -327,5 +329,59 @@ def test_summary_escapes_table_characters() -> None:
 def test_unwritable_summary_path_is_a_usage_error(tmp_path: Path) -> None:
     repo = _repo_with_tour(tmp_path, "go-cli")
     result = runner.invoke(app, ["verify", str(repo), "--summary", str(tmp_path / "no" / "s.md")])
+    assert result.exit_code == 2
+    assert "cannot write" in result.output
+
+
+def test_junit_has_one_test_case_per_tour_file(tmp_path: Path) -> None:
+    repo = _repo_with_tour(tmp_path, "go-cli")
+    (repo / _first_step_file(repo)).unlink()
+    out = tmp_path / "reports" / "verify.xml"
+    out.parent.mkdir()
+    result = runner.invoke(app, ["verify", str(repo), "--junit", str(out)])
+    assert result.exit_code == 1
+    root = ElementTree.fromstring(out.read_text(encoding="utf-8"))
+    assert root.tag == "testsuite"
+    assert root.attrib["tests"] == "1"
+    assert root.attrib["failures"] == "1"
+    case = root.find("testcase")
+    assert case is not None
+    assert case.attrib["name"] == ".tours/overview.tour"
+    failure = case.find("failure")
+    assert failure is not None
+    assert failure.attrib["message"].endswith("problems") or failure.attrib["message"].endswith(
+        "problem"
+    )
+    assert "no longer exists" in (failure.text or "")
+
+
+def test_junit_for_a_clean_tour_passes(tmp_path: Path) -> None:
+    repo = _repo_with_tour(tmp_path, "go-cli")
+    out = tmp_path / "verify.xml"
+    result = runner.invoke(app, ["verify", str(repo), "--junit", str(out)])
+    assert result.exit_code == 0
+    root = ElementTree.fromstring(out.read_text(encoding="utf-8"))
+    assert root.attrib["failures"] == "0"
+    case = root.find("testcase")
+    assert case is not None
+    assert case.find("failure") is None
+
+
+def test_junit_escapes_markup_and_drops_illegal_characters(tmp_path: Path) -> None:
+    tour = tmp_path / 'a"<b>&.tour'
+    problem = TourProblem(tour.name, 2, 'bad <tag> & \x01 "quote"\nnext', tour)
+    xml = junit_report([tour], VerifyResult(1, 3, (problem,)), tmp_path)
+    root = ElementTree.fromstring(xml)
+    case = root.find("testcase")
+    assert case is not None
+    assert case.attrib["name"] == 'a"<b>&.tour'
+    failure = case.find("failure")
+    assert failure is not None
+    assert failure.text == 'step 2: bad <tag> &  "quote"\nnext'
+
+
+def test_unwritable_junit_path_is_a_usage_error(tmp_path: Path) -> None:
+    repo = _repo_with_tour(tmp_path, "go-cli")
+    result = runner.invoke(app, ["verify", str(repo), "--junit", str(tmp_path / "no" / "j.xml")])
     assert result.exit_code == 2
     assert "cannot write" in result.output

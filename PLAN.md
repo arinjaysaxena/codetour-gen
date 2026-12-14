@@ -74,3 +74,4 @@ Rules for v1:
 - [x] Show stale tour steps in code scanning: `codetour verify --sarif <file>` writes a SARIF 2.1.0 log
 - [x] `codetour verify` checks hand-written tours too: `directory` steps must exist and `pattern` steps must still match a line
 - [x] Show tour check results on the GitHub job summary page: `codetour verify --summary <file>` appends a Markdown table
+- [x] Show tour check results in CI test views: `codetour verify --junit <file>` writes a JUnit XML report

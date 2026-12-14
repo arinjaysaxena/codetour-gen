@@ -16,6 +16,7 @@ from codetour.export import (
     ViewerNotBuiltError,
     find_tour_files,
     github_annotation,
+    junit_report,
     make_bundle,
     make_server,
     relocate_tour_file,
@@ -708,6 +709,13 @@ def verify(
             help="Write the problems as a SARIF 2.1.0 file for GitHub code scanning.",
         ),
     ] = None,
+    junit: Annotated[
+        Path | None,
+        typer.Option(
+            "--junit",
+            help="Write a JUnit XML report (one test case per .tour file) for CI test views.",
+        ),
+    ] = None,
     summary: Annotated[
         Path | None,
         typer.Option(
@@ -777,6 +785,12 @@ def verify(
             )
         except OSError as error:
             typer.echo(f"error: cannot write {sarif}: {error.strerror or error}", err=True)
+            raise typer.Exit(2) from error
+    if junit is not None:
+        try:
+            junit.write_text(junit_report(tour_files, result, repo), encoding="utf-8")
+        except OSError as error:
+            typer.echo(f"error: cannot write {junit}: {error.strerror or error}", err=True)
             raise typer.Exit(2) from error
     if summary is not None:
         try:

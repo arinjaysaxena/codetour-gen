@@ -7,6 +7,7 @@ import re
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
+from xml.sax.saxutils import quoteattr
 
 _QUALIFIED_NAME = re.compile(r"[^\W\d]\w*(?:(?:\.|::|#)[^\W\d]\w*)*")
 
@@ -128,6 +129,51 @@ def sarif_report(
             }
         ],
     }
+
+
+# XML 1.0 cannot carry these at all, however they are escaped.
+_XML_ILLEGAL = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]")
+
+
+def _xml_attr(text: str) -> str:
+    return quoteattr(_XML_ILLEGAL.sub("", text), {"\n": "&#10;", "\r": "&#13;", "\t": "&#9;"})
+
+
+def _xml_text(text: str) -> str:
+    cleaned = _XML_ILLEGAL.sub("", text)
+    return cleaned.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+def junit_report(tour_files: list[Path], result: VerifyResult, root: Path) -> str:
+    """The result as JUnit XML: one test case per ``.tour`` file, failed when it has problems."""
+    by_file: dict[Path, list[TourProblem]] = {}
+    for found in result.problems:
+        if found.path is not None:
+            by_file.setdefault(found.path, []).append(found)
+    failing = sum(1 for tour_file in tour_files if tour_file in by_file)
+    lines = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        f'<testsuite name="codetour verify" tests="{len(tour_files)}" failures="{failing}"'
+        ' errors="0" skipped="0">',
+    ]
+    for tour_file in tour_files:
+        name = _relative_uri(tour_file, root)
+        found_here = by_file.get(tour_file, [])
+        if not found_here:
+            lines.append(f'  <testcase classname="codetour.verify" name={_xml_attr(name)}/>')
+            continue
+        noun = "problem" if len(found_here) == 1 else "problems"
+        body = "\n".join(
+            f"{'step ' + str(p.step) if p.step else 'file'}: {p.message}" for p in found_here
+        )
+        lines.append(f'  <testcase classname="codetour.verify" name={_xml_attr(name)}>')
+        lines.append(
+            f'    <failure type="stale-tour-step" message="{len(found_here)} {noun}">'
+            f"{_xml_text(body)}</failure>"
+        )
+        lines.append("  </testcase>")
+    lines += ["</testsuite>", ""]
+    return "\n".join(lines)
 
 
 def _int(value: Any) -> int | None:
