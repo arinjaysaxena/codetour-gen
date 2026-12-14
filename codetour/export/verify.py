@@ -58,6 +58,28 @@ def github_annotation(problem: TourProblem, root: Path) -> str:
     return f"::error{properties}::{_escape_annotation(str(problem))}"
 
 
+def _table_cell(text: str) -> str:
+    return text.replace("\\", "\\\\").replace("|", "\\|").replace("\r", " ").replace("\n", " ")
+
+
+def summary_markdown(result: VerifyResult, root: Path) -> str:
+    """The verify result as Markdown for the GitHub job summary page."""
+    heading = "## Tour check"
+    counts = f"Checked {result.steps} steps in {result.tours} tours."
+    if not result.problems:
+        return f"{heading}\n\n{counts} All steps are current.\n"
+    rows = [
+        "| Tour file | Step | Problem |",
+        "|---|---|---|",
+    ]
+    for problem in result.problems:
+        shown = _relative_uri(problem.path, root) if problem.path is not None else problem.tour
+        step = str(problem.step) if problem.step else "file"
+        rows.append(f"| `{_table_cell(shown)}` | {step} | {_table_cell(problem.message)} |")
+    noun = "problem" if len(result.problems) == 1 else "problems"
+    return f"{heading}\n\n{counts} {len(result.problems)} {noun}:\n\n" + "\n".join(rows) + "\n"
+
+
 def _relative_uri(path: Path, root: Path) -> str:
     try:
         return path.resolve().relative_to(root.resolve()).as_posix()

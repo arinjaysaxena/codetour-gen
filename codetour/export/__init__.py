@@ -17,6 +17,7 @@ from codetour.export.verify import (
     github_annotation,
     relocate_tour_file,
     sarif_report,
+    summary_markdown,
     verify_tour_file,
     verify_tours,
 )
@@ -37,6 +38,7 @@ __all__ = [
     "make_server",
     "relocate_tour_file",
     "sarif_report",
+    "summary_markdown",
     "tour_to_codetour",
     "tour_to_markdown",
     "verify_tour_file",

@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- `codetour verify --summary <file>` appends a Markdown report (a table of stale steps by tour file, or a note that all steps are current) to a file, so a workflow can pass `$GITHUB_STEP_SUMMARY` and show the result on the job summary page. The file is appended to, never truncated; an unwritable path exits 2; exit codes are otherwise unchanged.
 - `codetour verify` now checks hand-written tours: a `directory` step fails when the directory is gone, invalid or outside the repository, and a `pattern` step (a step with no line) fails when its regex is invalid or matches no line of its file.
 - `codetour verify --sarif <file>` writes the stale or malformed steps as a SARIF 2.1.0 log (one `stale-tour-step` result per problem, located on its `.tour` file; an empty log when all steps are current) for upload to GitHub code scanning. It is written whether or not problems are found, and exit codes are unchanged; an unwritable path exits 2.
 - `codetour verify --github`: prints each stale or malformed step as a GitHub Actions `::error` annotation on its `.tour` file (workflow-command characters escaped), so a pull request shows the problem inline. Cannot be combined with `--json`.

@@ -20,6 +20,7 @@ from codetour.export import (
     make_server,
     relocate_tour_file,
     sarif_report,
+    summary_markdown,
     tour_to_markdown,
     verify_tours,
     write_codetour,
@@ -707,6 +708,13 @@ def verify(
             help="Write the problems as a SARIF 2.1.0 file for GitHub code scanning.",
         ),
     ] = None,
+    summary: Annotated[
+        Path | None,
+        typer.Option(
+            "--summary",
+            help="Append a Markdown report to this file (e.g. $GITHUB_STEP_SUMMARY).",
+        ),
+    ] = None,
     fix: Annotated[
         bool,
         typer.Option(
@@ -769,6 +777,13 @@ def verify(
             )
         except OSError as error:
             typer.echo(f"error: cannot write {sarif}: {error.strerror or error}", err=True)
+            raise typer.Exit(2) from error
+    if summary is not None:
+        try:
+            with summary.open("a", encoding="utf-8") as handle:
+                handle.write(summary_markdown(result, repo))
+        except OSError as error:
+            typer.echo(f"error: cannot write {summary}: {error.strerror or error}", err=True)
             raise typer.Exit(2) from error
     if result.problems:
         raise typer.Exit(1)

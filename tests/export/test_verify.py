@@ -8,7 +8,14 @@ import pytest
 from typer.testing import CliRunner
 
 from codetour.cli import app
-from codetour.export import relocate_tour_file, verify_tour_file, write_codetour
+from codetour.export import (
+    TourProblem,
+    VerifyResult,
+    relocate_tour_file,
+    summary_markdown,
+    verify_tour_file,
+    write_codetour,
+)
 from codetour.pipeline import analyse, tell_tour
 
 FIXTURES = Path(__file__).parent.parent / "fixtures" / "repos"
@@ -286,3 +293,39 @@ def test_pattern_steps_must_match_a_line(tmp_path: Path) -> None:
     assert [p.step for p in problems] == [2, 3]
     assert "no longer matches" in problems[0].message
     assert "not a valid regex" in problems[1].message
+
+
+def test_summary_appends_a_table_of_stale_steps(tmp_path: Path) -> None:
+    repo = _repo_with_tour(tmp_path, "go-cli")
+    (repo / _first_step_file(repo)).unlink()
+    out = tmp_path / "summary.md"
+    out.write_text("# Existing\n", encoding="utf-8")
+    result = runner.invoke(app, ["verify", str(repo), "--summary", str(out)])
+    assert result.exit_code == 1
+    text = out.read_text(encoding="utf-8")
+    assert text.startswith("# Existing\n")
+    assert "## Tour check" in text
+    assert "| Tour file | Step | Problem |" in text
+    assert "`.tours/overview.tour`" in text
+    assert "no longer exists" in text
+
+
+def test_summary_for_a_clean_tour_says_so(tmp_path: Path) -> None:
+    repo = _repo_with_tour(tmp_path, "go-cli")
+    out = tmp_path / "summary.md"
+    result = runner.invoke(app, ["verify", str(repo), "--summary", str(out)])
+    assert result.exit_code == 0
+    assert "All steps are current." in out.read_text(encoding="utf-8")
+
+
+def test_summary_escapes_table_characters() -> None:
+    problem = TourProblem(tour="t", step=2, message="a | b\nc")
+    text = summary_markdown(VerifyResult(tours=1, steps=3, problems=(problem,)), Path("."))
+    assert "| `t` | 2 | a \\| b c |" in text
+
+
+def test_unwritable_summary_path_is_a_usage_error(tmp_path: Path) -> None:
+    repo = _repo_with_tour(tmp_path, "go-cli")
+    result = runner.invoke(app, ["verify", str(repo), "--summary", str(tmp_path / "no" / "s.md")])
+    assert result.exit_code == 2
+    assert "cannot write" in result.output
