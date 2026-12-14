@@ -40,6 +40,7 @@ from codetour.plan import (
     Tour,
     format_quality,
     measure_tour,
+    quality_markdown,
 )
 from codetour.scan import ScanLimits, SkipReason, scan_repo
 from codetour.watch import Changes, snapshot
@@ -446,6 +447,13 @@ def quality(
     no_cache: Annotated[
         bool, typer.Option("--no-cache", help="Do not read or write the parse cache.")
     ] = False,
+    summary: Annotated[
+        Path | None,
+        typer.Option(
+            "--summary",
+            help="Append a Markdown report to this file (e.g. $GITHUB_STEP_SUMMARY).",
+        ),
+    ] = None,
     json_output: Annotated[
         bool, typer.Option("--json", help="Print machine-readable output.")
     ] = False,
@@ -474,6 +482,14 @@ def quality(
     else:
         for line in format_quality(tour.repo, depth.value, result):
             typer.echo(line)
+    if summary is not None:
+        try:
+            summary.parent.mkdir(parents=True, exist_ok=True)
+            with summary.open("a", encoding="utf-8") as handle:
+                handle.write(quality_markdown(tour.repo, depth.value, result, min_coverage))
+        except OSError as error:
+            typer.echo(f"error: cannot write {summary}: {error.strerror or error}", err=True)
+            raise typer.Exit(2) from error
     if min_coverage is not None and result.importance_coverage < min_coverage:
         typer.echo(
             f"error: importance coverage {result.importance_coverage:.2f} "

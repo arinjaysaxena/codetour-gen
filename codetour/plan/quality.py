@@ -114,6 +114,53 @@ def measure_tour(
     )
 
 
+def quality_markdown(
+    repo: str, depth: str, quality: TourQuality, min_coverage: float | None = None
+) -> str:
+    """The quality report as Markdown for the GitHub job summary page."""
+
+    def pct(value: float) -> str:
+        return f"{round(value * 100)}%"
+
+    def cell(text: str) -> str:
+        return text.replace("\\", "\\\\").replace("|", "\\|").replace("\r", " ").replace("\n", " ")
+
+    q = quality
+    entry = (
+        "none detected"
+        if q.entry_coverage is None
+        else f"{q.entry_points_toured}/{q.entry_points} ({pct(q.entry_coverage)})"
+    )
+    lines = [
+        "## Tour quality",
+        "",
+        f"`{cell(repo)}` at depth `{depth}`: {q.stops} stops in {q.chapters} chapters.",
+        "",
+        "| Metric | Value |",
+        "|---|---|",
+        f"| Top symbols toured | {q.symbols_toured}/{q.top} ({pct(q.symbol_coverage)}) |",
+        f"| Importance coverage | {pct(q.importance_coverage)} |",
+        f"| Top files touched | {q.files_toured}/{q.files_considered} ({pct(q.file_coverage)}) |",
+        f"| Entry points toured | {entry} |",
+        f"| Chapter balance | {q.chapter_balance:.2f} "
+        f"(largest chapter {pct(q.largest_chapter_share)} of stops) |",
+    ]
+    if q.narrated_by_model > 0:
+        lines.append(f"| Narrated by a model | {pct(q.narrated_by_model)} |")
+    if min_coverage is not None:
+        passed = q.importance_coverage >= min_coverage
+        verdict = "passed" if passed else "failed"
+        lines += [
+            "",
+            f"**Gate {verdict}:** importance coverage {pct(q.importance_coverage)} "
+            f"against a minimum of {pct(min_coverage)}.",
+        ]
+    if q.missed:
+        lines += ["", "Highest ranked, skipped:", ""]
+        lines += [f"- `{cell(item)}`" for item in q.missed]
+    return "\n".join(lines) + "\n"
+
+
 def format_quality(repo: str, depth: str, quality: TourQuality) -> list[str]:
     """Human-readable report, one metric per line."""
 

@@ -17,6 +17,7 @@ from codetour.plan import (
     TourQuality,
     format_quality,
     measure_tour,
+    quality_markdown,
 )
 
 FIXTURES = Path(__file__).parent.parent / "fixtures" / "repos"
@@ -144,6 +145,56 @@ def test_quality_command_can_gate_on_coverage() -> None:
     )
     assert failing.exit_code == 1
     assert "below --min-coverage" in failing.output
+
+
+def test_quality_summary_appends_a_markdown_table(tmp_path: Path) -> None:
+    runner = CliRunner()
+    repo = str(FIXTURES / "go-cli")
+    out = tmp_path / "nested" / "summary.md"
+    first = runner.invoke(app, ["quality", repo, "--no-cache", "--summary", str(out)])
+    assert first.exit_code == 0
+    failing = runner.invoke(
+        app,
+        [
+            "quality",
+            repo,
+            "--no-cache",
+            "--top",
+            "200",
+            "--min-coverage",
+            "1",
+            "--summary",
+            str(out),
+        ],
+    )
+    assert failing.exit_code == 1  # the summary is written even when the gate fails
+    text = out.read_text(encoding="utf-8")
+    assert text.count("## Tour quality") == 2
+    assert "| Importance coverage |" in text
+    assert "**Gate failed:**" in text
+    assert "**Gate passed:**" not in text
+    assert "Highest ranked, skipped:" in text
+
+
+def test_quality_summary_marks_a_passing_gate_and_escapes_cells(fastapi: Analysis) -> None:
+    tour = build_tour(fastapi, Depth.STANDARD)
+    result = measure_tour(tour, fastapi.ranking, fastapi.entries)
+    text = quality_markdown("a|b", "standard", result, 0.0)
+    assert "`a\\|b`" in text
+    assert "**Gate passed:**" in text
+    assert "Gate failed" not in text
+    assert "Gate" not in quality_markdown("r", "standard", result)
+
+
+def test_quality_summary_reports_an_unwritable_file(tmp_path: Path) -> None:
+    blocked = tmp_path / "file"
+    blocked.write_text("x", encoding="utf-8")
+    result = CliRunner().invoke(
+        app,
+        ["quality", str(FIXTURES / "go-cli"), "--no-cache", "--summary", str(blocked / "s.md")],
+    )
+    assert result.exit_code == 2
+    assert "cannot write" in result.output
 
 
 def test_quality_command_rejects_a_missing_directory(tmp_path: Path) -> None:

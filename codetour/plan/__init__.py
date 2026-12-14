@@ -16,7 +16,13 @@ from codetour.plan.models import (
     TourStats,
 )
 from codetour.plan.planner import BUDGETS, Budget, Planner, is_infrastructure, plan_tour
-from codetour.plan.quality import DEFAULT_TOP, TourQuality, format_quality, measure_tour
+from codetour.plan.quality import (
+    DEFAULT_TOP,
+    TourQuality,
+    format_quality,
+    measure_tour,
+    quality_markdown,
+)
 from codetour.plan.question import QuestionError, plan_question_tour, question_terms
 from codetour.plan.trim import merge_spans, trim_definition
 
@@ -48,6 +54,7 @@ __all__ = [
     "plan_diff_tour",
     "plan_question_tour",
     "plan_tour",
+    "quality_markdown",
     "question_terms",
     "trim_definition",
 ]
