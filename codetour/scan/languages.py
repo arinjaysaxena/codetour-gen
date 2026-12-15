@@ -18,6 +18,7 @@ class Language(StrEnum):
     PHP = "php"
     RUBY = "ruby"
     SWIFT = "swift"
+    CPP = "cpp"
 
 
 _EXTENSIONS: dict[str, Language] = {
@@ -39,6 +40,15 @@ _EXTENSIONS: dict[str, Language] = {
     ".php": Language.PHP,
     ".rb": Language.RUBY,
     ".swift": Language.SWIFT,
+    # C and C++ share one grammar: tree-sitter-cpp parses C, and ``.h`` cannot tell them apart.
+    ".c": Language.CPP,
+    ".h": Language.CPP,
+    ".cc": Language.CPP,
+    ".cpp": Language.CPP,
+    ".cxx": Language.CPP,
+    ".hh": Language.CPP,
+    ".hpp": Language.CPP,
+    ".hxx": Language.CPP,
 }
 
 # Machine-written or minified output that is never worth touring.

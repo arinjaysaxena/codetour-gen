@@ -1,0 +1,466 @@
+{
+  "schema_version": 1,
+  "repo": "crow-app",
+  "depth": "standard",
+  "stats": {
+    "files": 8,
+    "symbols": 12,
+    "entry_points": 3,
+    "stops": 11
+  },
+  "chapters": [
+    {
+      "kind": "entry",
+      "title": "Entry: where execution starts",
+      "summary": {
+        "summary": "2 places where execution or requests enter: `main` and `register_routes`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 1,
+          "symbol_id": "src/main.cpp::main",
+          "name": "main",
+          "kind": "function",
+          "path": "src/main.cpp",
+          "start_line": 6,
+          "end_line": 13,
+          "shown": [
+            {
+              "start": 6,
+              "end": 13
+            }
+          ],
+          "signature": "int main()",
+          "role": "program entry · int main",
+          "entry": {
+            "kind": "program",
+            "framework": "cpp",
+            "label": "int main"
+          },
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [
+            {
+              "id": "src/routes.cpp::register_routes",
+              "name": "register_routes",
+              "path": "src/routes.cpp",
+              "line": 13,
+              "signature": "void register_routes(crow::SimpleApp& app, shop::OrderService& service)"
+            }
+          ],
+          "n_callers": 0,
+          "n_callees": 1,
+          "score": 0.2432,
+          "narration": {
+            "summary": "Execution starts in `main` (int main). It relies on `register_routes`.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 2,
+          "symbol_id": "src/routes.cpp::register_routes",
+          "name": "register_routes",
+          "kind": "function",
+          "path": "src/routes.cpp",
+          "start_line": 13,
+          "end_line": 34,
+          "shown": [
+            {
+              "start": 13,
+              "end": 34
+            }
+          ],
+          "signature": "void register_routes(crow::SimpleApp& app, shop::OrderService& service)",
+          "role": "http entry · POST /orders",
+          "entry": {
+            "kind": "http",
+            "framework": "crow",
+            "label": "POST /orders"
+          },
+          "link_from_previous": null,
+          "callers": [
+            {
+              "id": "src/main.cpp::main",
+              "name": "main",
+              "path": "src/main.cpp",
+              "line": 6,
+              "signature": "int main()"
+            }
+          ],
+          "callees": [
+            {
+              "id": "src/routes.cpp::to_json",
+              "name": "to_json",
+              "path": "src/routes.cpp",
+              "line": 5,
+              "signature": "static crow::json::wvalue to_json(const shop::Order& order)"
+            }
+          ],
+          "n_callers": 1,
+          "n_callees": 1,
+          "score": 0.65,
+          "narration": {
+            "summary": "`register_routes` handles `POST /orders` (crow). It is used from 1 place: `main`. It relies on `to_json`.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    },
+    {
+      "kind": "flow",
+      "title": "Flow: what happens next",
+      "summary": {
+        "summary": "The heaviest call path from the entry points towards the domain: `to_json`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 3,
+          "symbol_id": "src/routes.cpp::to_json",
+          "name": "to_json",
+          "kind": "function",
+          "path": "src/routes.cpp",
+          "start_line": 5,
+          "end_line": 11,
+          "shown": [
+            {
+              "start": 5,
+              "end": 11
+            }
+          ],
+          "signature": "static crow::json::wvalue to_json(const shop::Order& order)",
+          "role": "flow step 1 of 1",
+          "entry": null,
+          "link_from_previous": {
+            "kind": "call",
+            "confidence": "high"
+          },
+          "callers": [
+            {
+              "id": "src/routes.cpp::register_routes",
+              "name": "register_routes",
+              "path": "src/routes.cpp",
+              "line": 13,
+              "signature": "void register_routes(crow::SimpleApp& app, shop::OrderService& service)"
+            }
+          ],
+          "callees": [],
+          "n_callers": 1,
+          "n_callees": 0,
+          "score": 0.2432,
+          "narration": {
+            "summary": "`to_json` is step 1 of 1 on the main path, reached from `register_routes`. It is used from 1 place: `register_routes`. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    },
+    {
+      "kind": "domain",
+      "title": "Core domain: the model and its rules",
+      "summary": {
+        "summary": "The highest-ranked models and services that the flow touches or leans on: `Order`, `OrderService`, `OrderService.OrderService`, `OrderService.create` and `OrderService.get`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 4,
+          "symbol_id": "include/shop/order.h::Order",
+          "name": "Order",
+          "kind": "struct",
+          "path": "include/shop/order.h",
+          "start_line": 7,
+          "end_line": 11,
+          "shown": [
+            {
+              "start": 7,
+              "end": 11
+            }
+          ],
+          "signature": "struct Order",
+          "role": "core domain · rank 1",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.2432,
+          "narration": {
+            "summary": "`Order` is one of the most central structs here, defined in `include/shop/order.h`. Nothing else in the repository uses it directly. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 5,
+          "symbol_id": "include/shop/order_service.h::OrderService",
+          "name": "OrderService",
+          "kind": "class",
+          "path": "include/shop/order_service.h",
+          "start_line": 8,
+          "end_line": 19,
+          "shown": [
+            {
+              "start": 8,
+              "end": 19
+            }
+          ],
+          "signature": "class OrderService",
+          "role": "core domain · rank 2",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.2432,
+          "narration": {
+            "summary": "`OrderService` is one of the most central classs here, defined in `include/shop/order_service.h`. Nothing else in the repository uses it directly. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 6,
+          "symbol_id": "src/shop/order_service.cpp::OrderService.OrderService",
+          "name": "OrderService.OrderService",
+          "kind": "method",
+          "path": "src/shop/order_service.cpp",
+          "start_line": 7,
+          "end_line": 7,
+          "shown": [
+            {
+              "start": 7,
+              "end": 7
+            }
+          ],
+          "signature": "OrderService::OrderService(OrderRepository& repository) : repository_(repository)",
+          "role": "core domain · rank 3",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.2432,
+          "narration": {
+            "summary": "`OrderService.OrderService` is one of the most central methods here, defined in `src/shop/order_service.cpp`. Nothing else in the repository uses it directly. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 7,
+          "symbol_id": "src/shop/order_service.cpp::OrderService.create",
+          "name": "OrderService.create",
+          "kind": "method",
+          "path": "src/shop/order_service.cpp",
+          "start_line": 9,
+          "end_line": 15,
+          "shown": [
+            {
+              "start": 9,
+              "end": 15
+            }
+          ],
+          "signature": "Order OrderService::create(const std::string& customer, long cents)",
+          "role": "core domain · rank 4",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [
+            {
+              "id": "src/shop/order_repository.cpp::OrderRepository.save",
+              "name": "OrderRepository.save",
+              "path": "src/shop/order_repository.cpp",
+              "line": 5,
+              "signature": "Order OrderRepository::save(Order order)"
+            }
+          ],
+          "n_callers": 0,
+          "n_callees": 1,
+          "score": 0.2432,
+          "narration": {
+            "summary": "`OrderService.create` is one of the most central methods here, defined in `src/shop/order_service.cpp`. Nothing else in the repository uses it directly. It relies on `OrderRepository.save`.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 8,
+          "symbol_id": "src/shop/order_service.cpp::OrderService.get",
+          "name": "OrderService.get",
+          "kind": "method",
+          "path": "src/shop/order_service.cpp",
+          "start_line": 17,
+          "end_line": 23,
+          "shown": [
+            {
+              "start": 17,
+              "end": 23
+            }
+          ],
+          "signature": "Order OrderService::get(int id) const",
+          "role": "core domain · rank 5",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [
+            {
+              "id": "src/shop/order_repository.cpp::OrderRepository.find",
+              "name": "OrderRepository.find",
+              "path": "src/shop/order_repository.cpp",
+              "line": 11,
+              "signature": "std::optional<Order> OrderRepository::find(int id) const"
+            }
+          ],
+          "n_callers": 0,
+          "n_callees": 1,
+          "score": 0.2432,
+          "narration": {
+            "summary": "`OrderService.get` is one of the most central methods here, defined in `src/shop/order_service.cpp`. Nothing else in the repository uses it directly. It relies on `OrderRepository.find`.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    },
+    {
+      "kind": "infrastructure",
+      "title": "Infrastructure: storage, clients and configuration",
+      "summary": {
+        "summary": "The persistence, clients and configuration the code above relies on: `OrderRepository.find`, `OrderRepository.save` and `OrderRepository`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 9,
+          "symbol_id": "src/shop/order_repository.cpp::OrderRepository.find",
+          "name": "OrderRepository.find",
+          "kind": "method",
+          "path": "src/shop/order_repository.cpp",
+          "start_line": 11,
+          "end_line": 17,
+          "shown": [
+            {
+              "start": 11,
+              "end": 17
+            }
+          ],
+          "signature": "std::optional<Order> OrderRepository::find(int id) const",
+          "role": "infrastructure · rank 1",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [
+            {
+              "id": "src/shop/order_service.cpp::OrderService.get",
+              "name": "OrderService.get",
+              "path": "src/shop/order_service.cpp",
+              "line": 17,
+              "signature": "Order OrderService::get(int id) const"
+            }
+          ],
+          "callees": [],
+          "n_callers": 1,
+          "n_callees": 0,
+          "score": 0.65,
+          "narration": {
+            "summary": "`OrderRepository.find` is plumbing the rest of the code relies on: a method in `src/shop/order_repository.cpp`. It is used from 1 place: `OrderService.get`. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 10,
+          "symbol_id": "src/shop/order_repository.cpp::OrderRepository.save",
+          "name": "OrderRepository.save",
+          "kind": "method",
+          "path": "src/shop/order_repository.cpp",
+          "start_line": 5,
+          "end_line": 9,
+          "shown": [
+            {
+              "start": 5,
+              "end": 9
+            }
+          ],
+          "signature": "Order OrderRepository::save(Order order)",
+          "role": "infrastructure · rank 2",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [
+            {
+              "id": "src/shop/order_service.cpp::OrderService.create",
+              "name": "OrderService.create",
+              "path": "src/shop/order_service.cpp",
+              "line": 9,
+              "signature": "Order OrderService::create(const std::string& customer, long cents)"
+            }
+          ],
+          "callees": [],
+          "n_callers": 1,
+          "n_callees": 0,
+          "score": 0.65,
+          "narration": {
+            "summary": "`OrderRepository.save` is plumbing the rest of the code relies on: a method in `src/shop/order_repository.cpp`. It is used from 1 place: `OrderService.create`. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 11,
+          "symbol_id": "include/shop/order_repository.h::OrderRepository",
+          "name": "OrderRepository",
+          "kind": "class",
+          "path": "include/shop/order_repository.h",
+          "start_line": 10,
+          "end_line": 18,
+          "shown": [
+            {
+              "start": 10,
+              "end": 18
+            }
+          ],
+          "signature": "class OrderRepository",
+          "role": "infrastructure · rank 3",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.2432,
+          "narration": {
+            "summary": "`OrderRepository` is plumbing the rest of the code relies on: a class in `include/shop/order_repository.h`. Nothing else in the repository uses it directly. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    }
+  ]
+}

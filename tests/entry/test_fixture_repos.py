@@ -68,6 +68,11 @@ EXPECTED: dict[str, list[tuple[str, str, str, str]]] = {
         ("http", "vapor", "Sources/App/routes.swift", "POST /orders"),
         ("http", "vapor", "Sources/App/routes.swift", "GET /orders/:id"),
     ],
+    "crow-app": [
+        ("program", "cpp", "src/main.cpp", "int main"),
+        ("http", "crow", "src/routes.cpp", "POST /orders"),
+        ("http", "crow", "src/routes.cpp", "GET /orders/<int>"),
+    ],
     "rust-axum": [
         ("program", "rust", "src/main.rs", "fn main"),
         ("http", "axum", "src/routes.rs", "POST /orders"),

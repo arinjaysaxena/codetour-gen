@@ -62,6 +62,61 @@ def vapor_routes(view: FileView) -> Iterator[EntryPoint]:
         yield _entry(view, "vapor", EntryKind.HTTP, "vapor", line, f"{m['verb'].upper()} {path}")
 
 
+def cpp_main(view: FileView) -> Iterator[EntryPoint]:
+    """``int main(...)`` of a C or C++ program (``wmain`` and ``WinMain`` are not detected)."""
+    if view.parse.language is not Language.CPP:
+        return
+    for sym in _top_level(view, "main"):
+        yield _entry(
+            view,
+            "cpp_main",
+            EntryKind.PROGRAM,
+            "cpp",
+            sym.start_line,
+            "int main",
+            sym.qualified_name,
+        )
+
+
+_CROW_ROUTE = re.compile(
+    r"""\bCROW_ROUTE\s*\(\s*\w+\s*,\s*"(?P<path>[^"]*)"\s*\)(?P<rest>[^;{]*)"""
+)
+_CROW_VERB = re.compile(r"HTTPMethod::(\w+)|\b(GET|POST|PUT|DELETE|PATCH)\b")
+_HTTPLIB_ROUTE = re.compile(
+    r"""\b\w+\s*(?:\.|->)\s*(?P<verb>Get|Post|Put|Delete|Patch)\s*\(\s*
+        (?:R"\((?P<raw>.*?)\)"|"(?P<path>[^"]*)")""",
+    re.VERBOSE,
+)
+
+
+def _includes(view: FileView, *headers: str) -> bool:
+    """True when the file ``#include``s one of ``headers`` (matched by file name)."""
+    return any(m.strip("<>").rsplit("/", 1)[-1] in headers for m in view.modules)
+
+
+def crow_routes(view: FileView) -> Iterator[EntryPoint]:
+    """Crow ``CROW_ROUTE(app, "/path").methods(...)``; the default method is GET."""
+    if view.parse.language is not Language.CPP:  # the macro name is distinctive; no include test
+        return
+    for m, line in view.finditer(_CROW_ROUTE):
+        verbs = [a or b for a, b in _CROW_VERB.findall(m["rest"])] or ["GET"]
+        for verb in dict.fromkeys(v.upper() for v in verbs):
+            yield _entry(
+                view, "crow", EntryKind.HTTP, "crow", line, f"{verb} {_join('', m['path'])}"
+            )
+
+
+def httplib_routes(view: FileView) -> Iterator[EntryPoint]:
+    """cpp-httplib ``svr.Get("/path", handler)`` registrations."""
+    if view.parse.language is not Language.CPP or not _includes(view, "httplib.h"):
+        return
+    for m, line in view.finditer(_HTTPLIB_ROUTE):
+        path = m["path"] if m["path"] is not None else m["raw"]
+        yield _entry(
+            view, "httplib", EntryKind.HTTP, "cpp-httplib", line, f"{m['verb'].upper()} {path}"
+        )
+
+
 @dataclass(frozen=True)
 class Detector:
     name: str
@@ -829,6 +884,9 @@ DETECTORS: tuple[Detector, ...] = (
     Detector("symfony", symfony_routes),
     Detector("kotlin_main", kotlin_main),
     Detector("ktor", ktor_routes),
+    Detector("cpp_main", cpp_main),
+    Detector("crow", crow_routes),
+    Detector("httplib", httplib_routes),
     Detector("swift_main", swift_main),
     Detector("vapor", vapor_routes),
     Detector("csharp_main", csharp_main),

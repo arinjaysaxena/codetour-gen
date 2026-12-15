@@ -78,3 +78,4 @@ Rules for v1:
 - [x] Show tour quality on the GitHub job summary page: `codetour quality --summary <file>` appends a Markdown table
 - [x] Show tour quality in CI test views: `codetour quality --junit <file>` writes a JUnit XML report
 - [x] Gate the other tour quality metrics: `codetour quality --min-entry-coverage` and `--min-balance`
+- [x] More languages: C and C++ (one grammar; `#include` resolution, Crow and cpp-httplib routes)

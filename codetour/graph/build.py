@@ -291,7 +291,8 @@ class _Resolver:
     def implicit_self(self, path: str, ref: Reference) -> Target | None:
         """A bare call inside a type that names one of its (or its bases') members.
 
-        Swift lets ``self`` be omitted, so ``validate(order)`` in a method is ``self.validate``.
+        Swift and C++ let ``self``/``this`` be omitted, so ``validate(order)`` in a method is
+        ``self.validate``.
         """
         owner = self.owner_class(path, self.enclosing_symbol(path, ref))
         if owner is None:
@@ -486,7 +487,7 @@ def build_graph(
                 continue
             if ref.receiver is None:
                 target, reason = None, None
-                if parse.language is Language.SWIFT and ref.kind is RefKind.CALL:
+                if parse.language in (Language.SWIFT, Language.CPP) and ref.kind is RefKind.CALL:
                     target = resolver.implicit_self(parse.path, ref)
                 if target is None:
                     target, reason = resolver.plain_name(parse.path, ref, class_only=False)

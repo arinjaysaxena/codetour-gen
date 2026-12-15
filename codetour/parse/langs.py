@@ -61,6 +61,10 @@ def grammar_pointer(language: Language, *, tsx: bool = False) -> object:
         import tree_sitter_swift
 
         return tree_sitter_swift.language()
+    if language is Language.CPP:
+        import tree_sitter_cpp
+
+        return tree_sitter_cpp.language()
     if language is Language.RUBY:
         import tree_sitter_ruby
 
@@ -332,6 +336,16 @@ def _swift_exported(node: Node, _name: str) -> bool:
     )
 
 
+# --- C / C++ --------------------------------------------------------------------------------
+
+
+def _cpp_exported(node: Node, _name: str) -> bool:
+    """``static`` functions and variables have internal linkage; everything else is visible."""
+    return not any(
+        c.type == "storage_class_specifier" and _text(c) == "static" for c in node.children
+    )
+
+
 # --- Registry -------------------------------------------------------------------------------
 
 _Exported = Callable[[Node, str], bool]
@@ -361,6 +375,7 @@ SPECS: dict[Language, LanguageSpec] = {
     Language.KOTLIN: _spec("kotlin.scm", _kt_decorators, _kt_exported, _identity),
     Language.RUBY: _spec("ruby.scm", _no_decorators, _ruby_exported, _identity),
     Language.SWIFT: _spec("swift.scm", _swift_decorators, _swift_exported, _identity),
+    Language.CPP: _spec("cpp.scm", _no_decorators, _cpp_exported, _identity),
     Language.PHP: _spec("php.scm", _php_decorators, _php_exported, _identity),
     Language.CSHARP: _spec("csharp.scm", _cs_decorators, _cs_exported, _identity),
 }

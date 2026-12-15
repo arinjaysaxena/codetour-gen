@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.20)
+project(shop CXX)
+set(CMAKE_CXX_STANDARD 20)
+add_library(shop src/shop/order_repository.cpp src/shop/order_service.cpp)
+target_include_directories(shop PUBLIC include)
+add_executable(shop_server src/main.cpp src/routes.cpp)
+target_link_libraries(shop_server shop)

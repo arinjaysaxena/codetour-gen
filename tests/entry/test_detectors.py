@@ -469,3 +469,48 @@ class TestPhp:
             ("http", "symfony", "GET/HEAD /orders/{id}"),
             ("http", "symfony", "ANY /orders/new"),
         ]
+
+    def test_cpp_main_is_the_program_entry(self) -> None:
+        out = detect(
+            {
+                "src/main.cpp": "#include <cstdio>\nint main(int argc, char** argv) { return 0; }\n",
+                "src/lib.cpp": "int helper() { return 1; }\n",
+                "src/tool.c": "int main(void) { return 0; }\n",
+            }
+        )
+        assert [(e.path, e.line, e.label) for e in out] == [
+            ("src/main.cpp", 2, "int main"),
+            ("src/tool.c", 1, "int main"),
+        ]
+
+    def test_crow_routes_default_to_get_and_list_their_methods(self) -> None:
+        source = (
+            '#include "crow.h"\n'
+            "int main() {\n"
+            "  crow::SimpleApp app;\n"
+            '  CROW_ROUTE(app, "/orders/<int>")([](int id) { return 1; });\n'
+            '  CROW_ROUTE(app, "/orders").methods(crow::HTTPMethod::POST, "GET"_method)(create);\n'
+            "}\n"
+        )
+        out = detect({"main.cpp": source})
+        assert [e for e in summary(out) if e[0] == "http"] == [
+            ("http", "crow", "GET /orders/<int>"),
+            ("http", "crow", "GET /orders"),
+            ("http", "crow", "POST /orders"),
+        ]
+        plain = detect({"main.cpp": "int main() { return 0; }\n"})
+        assert [e.kind.value for e in plain] == ["program"]
+
+    def test_httplib_routes_need_the_header_and_accept_raw_strings(self) -> None:
+        source = (
+            '#include "httplib.h"\n'
+            "void serve(httplib::Server& svr) {\n"
+            '  svr.Get("/health", health);\n'
+            '  svr.Post(R"(/orders/(\\d+))", create);\n'
+            "}\n"
+        )
+        out = detect({"serve.cpp": source})
+        assert [e for e in summary(out) if e[0] == "http"] == [
+            ("http", "cpp-httplib", "GET /health"),
+            ("http", "cpp-httplib", "POST /orders/(\\d+)"),
+        ]

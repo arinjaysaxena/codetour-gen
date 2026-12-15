@@ -78,7 +78,7 @@ codetour json . --base HEAD~3
 ## How it works
 
 1. **Scan and parse**: a gitignore-aware walk, then tree-sitter queries extract symbols and references (imports, calls, inheritance, instantiation), cached by content hash and parsed in parallel.
-2. **Resolve**: imports are resolved per language (relative paths and `tsconfig` paths, Python packages, Java packages, Go modules, Rust `crate::` paths, C# namespaces, Kotlin packages, PHP PSR-4 autoloading, Ruby `require`/`require_relative`, Swift modules as SwiftPM targets) into a dependency graph. Every edge carries a confidence level; ambiguous references are reported, never guessed.
+2. **Resolve**: imports are resolved per language (relative paths and `tsconfig` paths, Python packages, Java packages, Go modules, Rust `crate::` paths, C# namespaces, Kotlin packages, PHP PSR-4 autoloading, Ruby `require`/`require_relative`, Swift modules as SwiftPM targets, C/C++ `#include` through the include directories) into a dependency graph. Every edge carries a confidence level; ambiguous references are reported, never guessed.
 3. **Find entry points**: program mains, CLIs, HTTP routes, UI roots and jobs.
 4. **Rank**: PageRank, fan-in, recency-weighted git churn and README/doc mentions; tests, generated and vendored code are excluded.
 5. **Plan**: 10-25 stops in four chapters (entry, flow, core domain, infrastructure) with trimmed code ranges.
@@ -88,9 +88,9 @@ Design details: [docs/DESIGN.md](docs/DESIGN.md).
 
 ## Supported languages and frameworks
 
-Languages: TypeScript/JavaScript, Python, Java, Go, Rust, C#, Kotlin, PHP, Ruby, Swift.
+Languages: TypeScript/JavaScript, Python, Java, Go, Rust, C#, Kotlin, PHP, Ruby, Swift, C and C++.
 
-Entry detectors: `__main__`, `main` (Go, Rust, Java, Kotlin, C#), PHP `public/index.php`, Ruby `__FILE__` guards, Swift `@main` and `main.swift`, package.json `bin`; CLIs: typer, click, argparse, commander, yargs, cobra, picocli; HTTP: FastAPI, Flask, Django URLs, Express, Fastify, Next.js routes, Spring controllers (Java and Kotlin), ASP.NET controllers and minimal APIs, Ktor, Laravel and Symfony routes, Rails routes (`get`/`post`, `resources`) and Sinatra routes, Vapor routes, net/http, gin, chi, axum, actix; UI: React roots; jobs: Celery, node cron, Spring `@Scheduled`.
+Entry detectors: `__main__`, `main` (Go, Rust, Java, Kotlin, C#), PHP `public/index.php`, Ruby `__FILE__` guards, Swift `@main` and `main.swift`, C/C++ `int main`, package.json `bin`; CLIs: typer, click, argparse, commander, yargs, cobra, picocli; HTTP: FastAPI, Flask, Django URLs, Express, Fastify, Next.js routes, Spring controllers (Java and Kotlin), ASP.NET controllers and minimal APIs, Ktor, Laravel and Symfony routes, Rails routes (`get`/`post`, `resources`) and Sinatra routes, Vapor routes, Crow and cpp-httplib routes, net/http, gin, chi, axum, actix; UI: React roots; jobs: Celery, node cron, Spring `@Scheduled`.
 
 ## Reproducing the screenshot
 
@@ -103,7 +103,7 @@ codetour serve tour --port 8765
 ## Known limitations
 
 - Static analysis only: dynamic dispatch, reflection and metaprogramming produce missing or low-confidence edges.
-- Other languages (C#, Kotlin, PHP) are not supported yet; see the roadmap in [PLAN.md](PLAN.md).
+- C and C++ are parsed with one grammar and no preprocessor: macros are not expanded, `#ifdef` branches are all read, and overloads, templates and ADL are not resolved, so a call to an overloaded name binds only when one definition is the closest. Other languages are not supported yet; see the roadmap in [PLAN.md](PLAN.md).
 - Narration quality with a model depends on that model; the identifier check guards against invented names but not against vague prose.
 - The 2,000-file parse-time target is checked by a test on the CI runner, not on arbitrary hardware.
 

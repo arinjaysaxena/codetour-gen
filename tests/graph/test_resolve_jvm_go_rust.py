@@ -329,3 +329,58 @@ def test_swift_import_of_a_plain_directory_is_medium_and_system_modules_are_exte
     assert (
         repo.of(SWIFT_ROUTES, "*", "App").status is ResolveStatus.EXTERNAL
     )  # only the importer itself
+
+
+CPP_REPO = {
+    "src/app/main.cpp": (
+        '#include "order.h"\n#include "util/log.h"\n#include "util/clock.h"\n'
+        "#include <shop/model.h>\n#include <vector>\n#include <stdio.h>\n"
+        '#include "../missing.h"\n#include "other.h"\n'
+    ),
+    "src/app/order.h": "struct Order {};\n",
+    "src/app/order.cpp": '#include "order.h"\n',
+    "util/log.h": "void log_it();\n",
+    "util/log.c": "void log_it() {}\n",
+    "include/shop/model.h": "struct Model {};\n",
+    "libs/a/util/clock.h": "int now();\n",
+    "libs/b/util/clock.h": "int now();\n",
+    "third/deep/other.h": "int other();\n",
+}
+CPP_MAIN = "src/app/main.cpp"
+
+
+def test_cpp_include_next_to_the_includer_binds_header_and_implementation(
+    make_repo: MakeRepo,
+) -> None:
+    repo = make_repo(CPP_REPO)
+    r = repo.of(CPP_MAIN, "*", "order.h")
+    assert r.targets == ("src/app/order.h", "src/app/order.cpp")
+    assert r.confidence is Confidence.HIGH
+
+
+def test_cpp_include_directories_and_unmirrored_implementations(make_repo: MakeRepo) -> None:
+    repo = make_repo(CPP_REPO)
+    log = repo.of(CPP_MAIN, "*", "util/log.h")
+    assert log.targets == ("util/log.h", "util/log.c")
+    model = repo.of(CPP_MAIN, "*", "<shop/model.h>")
+    assert model.targets == ("include/shop/model.h",)
+    assert model.confidence is Confidence.HIGH
+
+
+def test_cpp_suffix_match_is_medium_and_ambiguity_is_reported(make_repo: MakeRepo) -> None:
+    repo = make_repo(CPP_REPO)
+    other = repo.of(CPP_MAIN, "*", "other.h")
+    assert other.targets == ("third/deep/other.h",)
+    assert other.confidence is Confidence.MEDIUM
+    clock = repo.of(CPP_MAIN, "*", "util/clock.h")
+    assert clock.status is ResolveStatus.UNRESOLVED
+    assert "ambiguous" in (clock.note or "")
+
+
+def test_cpp_system_headers_are_external_and_missing_relative_ones_unresolved(
+    make_repo: MakeRepo,
+) -> None:
+    repo = make_repo(CPP_REPO)
+    assert repo.of(CPP_MAIN, "*", "<vector>").status is ResolveStatus.EXTERNAL
+    assert repo.of(CPP_MAIN, "*", "<stdio.h>").status is ResolveStatus.EXTERNAL
+    assert repo.of(CPP_MAIN, "*", "../missing.h").status is ResolveStatus.UNRESOLVED
