@@ -117,8 +117,56 @@ def measure_tour(
     )
 
 
+def gate_failures(
+    quality: TourQuality,
+    min_coverage: float | None = None,
+    min_entry_coverage: float | None = None,
+    min_balance: float | None = None,
+) -> list[tuple[str, str]]:
+    """The quality gates that are set and not met, as ``(type, message)`` pairs.
+
+    A repository with no detected entry point has nothing to tour, so ``min_entry_coverage``
+    is not applied to it.
+    """
+    q = quality
+    failures: list[tuple[str, str]] = []
+    if min_coverage is not None and q.importance_coverage < min_coverage:
+        failures.append(
+            (
+                "low-coverage",
+                f"importance coverage {q.importance_coverage:.2f} "
+                f"is below --min-coverage {min_coverage:.2f}",
+            )
+        )
+    if (
+        min_entry_coverage is not None
+        and q.entry_coverage is not None
+        and q.entry_coverage < min_entry_coverage
+    ):
+        failures.append(
+            (
+                "low-entry-coverage",
+                f"entry point coverage {q.entry_coverage:.2f} "
+                f"is below --min-entry-coverage {min_entry_coverage:.2f}",
+            )
+        )
+    if min_balance is not None and q.chapter_balance < min_balance:
+        failures.append(
+            (
+                "unbalanced",
+                f"chapter balance {q.chapter_balance:.2f} is below --min-balance {min_balance:.2f}",
+            )
+        )
+    return failures
+
+
 def quality_markdown(
-    repo: str, depth: str, quality: TourQuality, min_coverage: float | None = None
+    repo: str,
+    depth: str,
+    quality: TourQuality,
+    min_coverage: float | None = None,
+    min_entry_coverage: float | None = None,
+    min_balance: float | None = None,
 ) -> str:
     """The quality report as Markdown for the GitHub job summary page."""
 
@@ -158,6 +206,15 @@ def quality_markdown(
             f"**Gate {verdict}:** importance coverage {pct(q.importance_coverage)} "
             f"against a minimum of {pct(min_coverage)}.",
         ]
+    extra = [
+        (name, message) for name, message in gate_failures(q, None, min_entry_coverage, min_balance)
+    ]
+    if min_entry_coverage is not None or min_balance is not None:
+        if extra:
+            lines += ["", "**Further gates failed:**", ""]
+            lines += [f"- {cell(message)}" for _, message in extra]
+        else:
+            lines += ["", "**Further gates passed.**"]
     if q.missed:
         lines += ["", "Highest ranked, skipped:", ""]
         lines += [f"- `{cell(item)}`" for item in q.missed]
@@ -165,16 +222,23 @@ def quality_markdown(
 
 
 def quality_junit(
-    repo: str, depth: str, quality: TourQuality, min_coverage: float | None = None
+    repo: str,
+    depth: str,
+    quality: TourQuality,
+    min_coverage: float | None = None,
+    min_entry_coverage: float | None = None,
+    min_balance: float | None = None,
 ) -> str:
     """The quality result as JUnit XML for CI test views.
 
-    One test case, ``importance coverage``, fails when ``min_coverage`` is set and the tour is
-    below it; the full report is attached as its output so the metrics show in the test view.
+    One test case, ``importance coverage``, fails when any gate that is set is not met (one
+    ``failure`` element per gate); the full report is attached as its output so the metrics show
+    in the test view.
     """
     q = quality
     name = quoteattr(_XML_ILLEGAL.sub("", f"{repo} importance coverage ({depth})"))
-    failed = min_coverage is not None and q.importance_coverage < min_coverage
+    failures = gate_failures(q, min_coverage, min_entry_coverage, min_balance)
+    failed = bool(failures)
     report = escape(_XML_ILLEGAL.sub("", "\n".join(format_quality(repo, depth, q))))
     lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
@@ -182,12 +246,8 @@ def quality_junit(
         ' errors="0" skipped="0">',
         f'  <testcase classname="codetour.quality" name={name}>',
     ]
-    if failed:
-        message = (
-            f"importance coverage {q.importance_coverage:.2f} "
-            f"is below --min-coverage {min_coverage:.2f}"
-        )
-        lines.append(f'    <failure type="low-coverage" message={quoteattr(message)}/>')
+    for kind, message in failures:
+        lines.append(f"    <failure type={quoteattr(kind)} message={quoteattr(message)}/>")
     lines += [
         f"    <system-out>{report}</system-out>",
         "  </testcase>",

@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- `codetour quality --min-entry-coverage F` and `--min-balance F` gate on the share of detected entry points the tour covers and on the chapter balance, in addition to `--min-coverage`. Every unmet gate is reported and exits 1; the entry gate is skipped for a repository with no detected entry point. `--junit` emits one `failure` per unmet gate and `--summary` reports the extra gates' verdict.
 - `codetour quality --junit <file>` writes a JUnit XML report with one `importance coverage` test case that fails when `--min-coverage` is set and not met, and carries the full metric report as its output, so CI test views show the gate. It is written whether or not the gate fails; an unwritable path exits 2 and exit codes are otherwise unchanged.
 - `codetour quality --summary <file>` appends the quality report as Markdown (a metric table, the `--min-coverage` verdict when a gate is set, and the highest-ranked skipped symbols) to a file such as `$GITHUB_STEP_SUMMARY`. It appends rather than overwrites and is written even when the gate fails; an unwritable file exits 2.
 - `codetour verify --junit <file>` writes a JUnit XML report with one test case per `.tour` file, failed with its stale steps listed, so CI systems that read test results show which tours rotted. Markup is escaped and characters XML cannot carry are dropped; an unwritable path exits 2 and exit codes are otherwise unchanged.

@@ -39,6 +39,7 @@ from codetour.plan import (
     QuestionError,
     Tour,
     format_quality,
+    gate_failures,
     measure_tour,
     quality_junit,
     quality_markdown,
@@ -430,6 +431,18 @@ def quality(
             min=0, max=1, help="Exit 1 when the importance coverage is below this (0 to 1)."
         ),
     ] = None,
+    min_entry_coverage: Annotated[
+        float | None,
+        typer.Option(
+            min=0,
+            max=1,
+            help="Exit 1 when the share of toured entry points is below this (0 to 1).",
+        ),
+    ] = None,
+    min_balance: Annotated[
+        float | None,
+        typer.Option(min=0, max=1, help="Exit 1 when the chapter balance is below this (0 to 1)."),
+    ] = None,
     narrate: Annotated[
         bool,
         typer.Option(
@@ -493,7 +506,16 @@ def quality(
         try:
             summary.parent.mkdir(parents=True, exist_ok=True)
             with summary.open("a", encoding="utf-8") as handle:
-                handle.write(quality_markdown(tour.repo, depth.value, result, min_coverage))
+                handle.write(
+                    quality_markdown(
+                        tour.repo,
+                        depth.value,
+                        result,
+                        min_coverage,
+                        min_entry_coverage,
+                        min_balance,
+                    )
+                )
         except OSError as error:
             typer.echo(f"error: cannot write {summary}: {error.strerror or error}", err=True)
             raise typer.Exit(2) from error
@@ -501,17 +523,18 @@ def quality(
         try:
             junit.parent.mkdir(parents=True, exist_ok=True)
             junit.write_text(
-                quality_junit(tour.repo, depth.value, result, min_coverage), encoding="utf-8"
+                quality_junit(
+                    tour.repo, depth.value, result, min_coverage, min_entry_coverage, min_balance
+                ),
+                encoding="utf-8",
             )
         except OSError as error:
             typer.echo(f"error: cannot write {junit}: {error.strerror or error}", err=True)
             raise typer.Exit(2) from error
-    if min_coverage is not None and result.importance_coverage < min_coverage:
-        typer.echo(
-            f"error: importance coverage {result.importance_coverage:.2f} "
-            f"is below --min-coverage {min_coverage:.2f}",
-            err=True,
-        )
+    failures = gate_failures(result, min_coverage, min_entry_coverage, min_balance)
+    for _, message in failures:
+        typer.echo(f"error: {message}", err=True)
+    if failures:
         raise typer.Exit(1)
 
 

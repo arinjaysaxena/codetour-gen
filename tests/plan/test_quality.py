@@ -249,3 +249,84 @@ def test_quality_junit_reports_an_unwritable_file(tmp_path: Path) -> None:
     )
     assert result.exit_code == 2
     assert "cannot write" in result.output
+
+
+def _quality(**changes: object) -> TourQuality:
+    base = {
+        "stops": 10,
+        "chapters": 3,
+        "top": 10,
+        "symbols_toured": 8,
+        "symbol_coverage": 0.8,
+        "importance_coverage": 0.9,
+        "files_considered": 5,
+        "files_toured": 4,
+        "file_coverage": 0.8,
+        "entry_points": 4,
+        "entry_points_toured": 1,
+        "entry_coverage": 0.25,
+        "chapter_balance": 0.5,
+        "largest_chapter_share": 0.6,
+        "narrated_by_model": 0.0,
+        "missed": (),
+    }
+    return TourQuality.model_validate({**base, **changes})
+
+
+def test_gate_failures_report_every_unmet_gate() -> None:
+    from codetour.plan import gate_failures
+
+    q = _quality()
+    assert gate_failures(q) == []
+    assert gate_failures(q, 0.9, 0.25, 0.5) == []
+    kinds = [kind for kind, _ in gate_failures(q, 0.95, 0.5, 0.75)]
+    assert kinds == ["low-coverage", "low-entry-coverage", "unbalanced"]
+    messages = [m for _, m in gate_failures(q, None, 0.5, 0.75)]
+    assert messages == [
+        "entry point coverage 0.25 is below --min-entry-coverage 0.50",
+        "chapter balance 0.50 is below --min-balance 0.75",
+    ]
+
+
+def test_entry_gate_does_not_apply_without_entry_points() -> None:
+    from codetour.plan import gate_failures
+
+    q = _quality(entry_points=0, entry_points_toured=0, entry_coverage=None)
+    assert gate_failures(q, None, 1.0, None) == []
+
+
+def test_junit_and_markdown_carry_the_extra_gates() -> None:
+    q = _quality()
+    xml = quality_junit("repo", "standard", q, None, 0.5, 0.75)
+    assert xml.count("<failure ") == 2
+    assert 'failures="1"' in xml
+    assert 'type="low-entry-coverage"' in xml
+    assert 'type="unbalanced"' in xml
+    assert 'failures="0"' in quality_junit("repo", "standard", q, None, 0.1, 0.1)
+    md = quality_markdown("repo", "standard", q, None, 0.5, 0.75)
+    assert "Further gates failed" in md
+    assert "--min-entry-coverage 0.50" in md
+    assert "Further gates passed" in quality_markdown("repo", "standard", q, None, 0.1, 0.1)
+    assert "Further gates" not in quality_markdown("repo", "standard", q)
+
+
+def test_quality_command_gates_on_entry_coverage_and_balance(tmp_path: Path) -> None:
+    runner = CliRunner()
+    repo = str(FIXTURES / "go-cli")
+    ok = runner.invoke(
+        app, ["quality", repo, "--no-cache", "--min-entry-coverage", "0", "--min-balance", "0"]
+    )
+    assert ok.exit_code == 0, ok.output
+    junit = tmp_path / "q.xml"
+    bad = runner.invoke(
+        app, ["quality", repo, "--no-cache", "--min-balance", "1", "--junit", str(junit)]
+    )
+    parsed = TourQuality.model_validate(
+        json.loads(runner.invoke(app, ["quality", repo, "--no-cache", "--json"]).output)
+    )
+    if parsed.chapter_balance < 1:
+        assert bad.exit_code == 1
+        assert "below --min-balance 1.00" in bad.output
+        assert 'type="unbalanced"' in junit.read_text(encoding="utf-8")
+    low = runner.invoke(app, ["quality", repo, "--no-cache", "--min-entry-coverage", "2"])
+    assert low.exit_code != 0  # out of range is a usage error
