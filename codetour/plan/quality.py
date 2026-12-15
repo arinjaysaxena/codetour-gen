@@ -8,7 +8,9 @@ so they are deterministic and need no model.
 from __future__ import annotations
 
 import math
+import re
 from collections.abc import Sequence
+from xml.sax.saxutils import escape, quoteattr
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -18,6 +20,7 @@ from codetour.rank import Ranking
 
 DEFAULT_TOP = 20
 _MISSED_LISTED = 5
+_XML_ILLEGAL = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]")
 
 
 class TourQuality(BaseModel):
@@ -159,6 +162,39 @@ def quality_markdown(
         lines += ["", "Highest ranked, skipped:", ""]
         lines += [f"- `{cell(item)}`" for item in q.missed]
     return "\n".join(lines) + "\n"
+
+
+def quality_junit(
+    repo: str, depth: str, quality: TourQuality, min_coverage: float | None = None
+) -> str:
+    """The quality result as JUnit XML for CI test views.
+
+    One test case, ``importance coverage``, fails when ``min_coverage`` is set and the tour is
+    below it; the full report is attached as its output so the metrics show in the test view.
+    """
+    q = quality
+    name = quoteattr(_XML_ILLEGAL.sub("", f"{repo} importance coverage ({depth})"))
+    failed = min_coverage is not None and q.importance_coverage < min_coverage
+    report = escape(_XML_ILLEGAL.sub("", "\n".join(format_quality(repo, depth, q))))
+    lines = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        f'<testsuite name="codetour quality" tests="1" failures="{int(failed)}"'
+        ' errors="0" skipped="0">',
+        f'  <testcase classname="codetour.quality" name={name}>',
+    ]
+    if failed:
+        message = (
+            f"importance coverage {q.importance_coverage:.2f} "
+            f"is below --min-coverage {min_coverage:.2f}"
+        )
+        lines.append(f'    <failure type="low-coverage" message={quoteattr(message)}/>')
+    lines += [
+        f"    <system-out>{report}</system-out>",
+        "  </testcase>",
+        "</testsuite>",
+        "",
+    ]
+    return "\n".join(lines)
 
 
 def format_quality(repo: str, depth: str, quality: TourQuality) -> list[str]:

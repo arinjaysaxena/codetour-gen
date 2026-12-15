@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- `codetour quality --junit <file>` writes a JUnit XML report with one `importance coverage` test case that fails when `--min-coverage` is set and not met, and carries the full metric report as its output, so CI test views show the gate. It is written whether or not the gate fails; an unwritable path exits 2 and exit codes are otherwise unchanged.
 - `codetour quality --summary <file>` appends the quality report as Markdown (a metric table, the `--min-coverage` verdict when a gate is set, and the highest-ranked skipped symbols) to a file such as `$GITHUB_STEP_SUMMARY`. It appends rather than overwrites and is written even when the gate fails; an unwritable file exits 2.
 - `codetour verify --junit <file>` writes a JUnit XML report with one test case per `.tour` file, failed with its stale steps listed, so CI systems that read test results show which tours rotted. Markup is escaped and characters XML cannot carry are dropped; an unwritable path exits 2 and exit codes are otherwise unchanged.
 - `codetour verify --summary <file>` appends a Markdown report (a table of stale steps by tour file, or a note that all steps are current) to a file, so a workflow can pass `$GITHUB_STEP_SUMMARY` and show the result on the job summary page. The file is appended to, never truncated; an unwritable path exits 2; exit codes are otherwise unchanged.

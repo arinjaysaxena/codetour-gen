@@ -21,6 +21,7 @@ from codetour.plan.quality import (
     TourQuality,
     format_quality,
     measure_tour,
+    quality_junit,
     quality_markdown,
 )
 from codetour.plan.question import QuestionError, plan_question_tour, question_terms
@@ -54,6 +55,7 @@ __all__ = [
     "plan_diff_tour",
     "plan_question_tour",
     "plan_tour",
+    "quality_junit",
     "quality_markdown",
     "question_terms",
     "trim_definition",

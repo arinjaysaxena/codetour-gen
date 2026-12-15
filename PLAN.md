@@ -76,3 +76,4 @@ Rules for v1:
 - [x] Show tour check results on the GitHub job summary page: `codetour verify --summary <file>` appends a Markdown table
 - [x] Show tour check results in CI test views: `codetour verify --junit <file>` writes a JUnit XML report
 - [x] Show tour quality on the GitHub job summary page: `codetour quality --summary <file>` appends a Markdown table
+- [x] Show tour quality in CI test views: `codetour quality --junit <file>` writes a JUnit XML report

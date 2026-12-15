@@ -17,6 +17,7 @@ from codetour.plan import (
     TourQuality,
     format_quality,
     measure_tour,
+    quality_junit,
     quality_markdown,
 )
 
@@ -200,3 +201,51 @@ def test_quality_summary_reports_an_unwritable_file(tmp_path: Path) -> None:
 def test_quality_command_rejects_a_missing_directory(tmp_path: Path) -> None:
     result = CliRunner().invoke(app, ["quality", str(tmp_path / "nope")])
     assert result.exit_code == 2
+
+
+def test_quality_junit_fails_only_below_the_gate(fastapi: Analysis) -> None:
+    from xml.etree import ElementTree
+
+    result = measure_tour(_tour(fastapi), fastapi.ranking, fastapi.entries)
+    passing = ElementTree.fromstring(quality_junit("a<b>&", "standard", result, 0.0))
+    assert passing.get("failures") == "0"
+    assert passing.find("testcase/failure") is None
+    case = passing.find("testcase")
+    assert case is not None
+    assert "a<b>&" in (case.get("name") or "")
+    output = passing.findtext("testcase/system-out") or ""
+    assert "Tour quality for a<b>&" in output
+
+    failing = ElementTree.fromstring(quality_junit("r", "deep", result, 1.01))
+    assert failing.get("failures") == "1"
+    failure = failing.find("testcase/failure")
+    assert failure is not None
+    assert "below --min-coverage 1.01" in (failure.get("message") or "")
+
+    ungated = ElementTree.fromstring(quality_junit("r\x00", "standard", result))
+    assert ungated.get("failures") == "0"
+
+
+def test_quality_junit_option_writes_the_report_even_when_the_gate_fails(tmp_path: Path) -> None:
+    from xml.etree import ElementTree
+
+    out = tmp_path / "nested" / "quality.xml"
+    repo = str(FIXTURES / "go-cli")
+    args = ["quality", repo, "--no-cache", "--top", "200", "--junit", str(out)]
+    ok = CliRunner().invoke(app, args)
+    assert ok.exit_code == 0, ok.output
+    assert ElementTree.parse(out).getroot().get("failures") == "0"
+    failing = CliRunner().invoke(app, [*args, "--min-coverage", "1"])
+    assert failing.exit_code == 1
+    assert ElementTree.parse(out).getroot().get("failures") == "1"
+
+
+def test_quality_junit_reports_an_unwritable_file(tmp_path: Path) -> None:
+    blocked = tmp_path / "file"
+    blocked.write_text("x", encoding="utf-8")
+    result = CliRunner().invoke(
+        app,
+        ["quality", str(FIXTURES / "go-cli"), "--no-cache", "--junit", str(blocked / "q.xml")],
+    )
+    assert result.exit_code == 2
+    assert "cannot write" in result.output

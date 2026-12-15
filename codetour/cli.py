@@ -40,6 +40,7 @@ from codetour.plan import (
     Tour,
     format_quality,
     measure_tour,
+    quality_junit,
     quality_markdown,
 )
 from codetour.scan import ScanLimits, SkipReason, scan_repo
@@ -454,6 +455,12 @@ def quality(
             help="Append a Markdown report to this file (e.g. $GITHUB_STEP_SUMMARY).",
         ),
     ] = None,
+    junit: Annotated[
+        Path | None,
+        typer.Option(
+            "--junit", help="Write a JUnit XML report (a failed case when the gate fails)."
+        ),
+    ] = None,
     json_output: Annotated[
         bool, typer.Option("--json", help="Print machine-readable output.")
     ] = False,
@@ -489,6 +496,15 @@ def quality(
                 handle.write(quality_markdown(tour.repo, depth.value, result, min_coverage))
         except OSError as error:
             typer.echo(f"error: cannot write {summary}: {error.strerror or error}", err=True)
+            raise typer.Exit(2) from error
+    if junit is not None:
+        try:
+            junit.parent.mkdir(parents=True, exist_ok=True)
+            junit.write_text(
+                quality_junit(tour.repo, depth.value, result, min_coverage), encoding="utf-8"
+            )
+        except OSError as error:
+            typer.echo(f"error: cannot write {junit}: {error.strerror or error}", err=True)
             raise typer.Exit(2) from error
     if min_coverage is not None and result.importance_coverage < min_coverage:
         typer.echo(
