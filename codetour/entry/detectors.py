@@ -502,6 +502,159 @@ def scalatra_routes(view: FileView) -> Iterator[EntryPoint]:
         )
 
 
+_EX_USE = re.compile(r"^[ \t]*use\s+(?P<module>[\w.]+)", re.MULTILINE)
+_EX_MODULE = re.compile(r"^[ \t]*defmodule\s+(?P<name>[\w.]+)", re.MULTILINE)
+_EX_ROUTE = re.compile(
+    r"""^[ \t]*(?P<verb>get|post|put|patch|delete|head|options)\s+\(?\s*"(?P<path>[^"]*)\"""",
+    re.MULTILINE,
+)
+_EX_LIVE = re.compile(r"""^[ \t]*live\s+\(?\s*"(?P<path>[^"]*)\"""", re.MULTILINE)
+_EX_RESOURCES = re.compile(
+    r"""^[ \t]*resources\s+\(?\s*"(?P<path>[^"]*)"(?P<opts>[^\n]*)""", re.MULTILINE
+)
+_EX_SCOPE = re.compile(r"""^[ \t]*scope\s+\(?\s*"(?P<path>[^"]*)\"""")
+_EX_RESOURCE_ACTIONS: tuple[tuple[str, tuple[str, ...], str], ...] = (
+    ("index", ("GET",), ""),
+    ("new", ("GET",), "/new"),
+    ("create", ("POST",), ""),
+    ("show", ("GET",), "/:id"),
+    ("edit", ("GET",), "/:id/edit"),
+    ("update", ("PATCH", "PUT"), "/:id"),
+    ("delete", ("DELETE",), "/:id"),
+)
+_EX_ATOM_LIST = re.compile(r"(only|except):\s*\[([^\]]*)\]")
+
+
+def _ex_module_symbol(view: FileView, function: str) -> Symbol | None:
+    for sym in view.parse.symbols:
+        if (
+            sym.name == function
+            and sym.kind is SymbolKind.METHOD
+            and sym.parent
+            and "." not in sym.parent
+        ):
+            return sym
+    return None
+
+
+def _ex_module_name(view: FileView, last_segment: str | None) -> str:
+    """The full name of the module a symbol's parent refers to (``Shop.Application``)."""
+    for m in _EX_MODULE.finditer(view.text):
+        if m["name"].rsplit(".", 1)[-1] == last_segment:
+            return m["name"]
+    return last_segment or ""
+
+
+def elixir_main(view: FileView) -> Iterator[EntryPoint]:
+    """``use Application`` with ``start/2``, ``use Mix.Task`` with ``run/1``, and ``main/1``."""
+    if view.parse.language is not Language.ELIXIR:
+        return
+    uses = {m["module"] for m in _EX_USE.finditer(view.text)}
+    if "Application" in uses and (start := _ex_module_symbol(view, "start")) is not None:
+        yield _entry(
+            view,
+            "elixir_main",
+            EntryKind.PROGRAM,
+            "elixir",
+            start.start_line,
+            f"application {_ex_module_name(view, start.parent)}",
+            start.qualified_name,
+        )
+    if "Mix.Task" in uses and (run := _ex_module_symbol(view, "run")) is not None:
+        module = _EX_MODULE.search(view.text)
+        task = module["name"].removeprefix("Mix.Tasks.") if module else str(run.parent)
+        parts = [re.sub(r"(?<!^)(?=[A-Z])", "_", p).lower() for p in task.split(".")]
+        yield _entry(
+            view,
+            "elixir_main",
+            EntryKind.CLI,
+            "mix",
+            run.start_line,
+            f"mix {'.'.join(parts)}",
+            run.qualified_name,
+        )
+    elif (main := _ex_module_symbol(view, "main")) is not None and view.path.endswith(".ex"):
+        yield _entry(
+            view,
+            "elixir_main",
+            EntryKind.PROGRAM,
+            "elixir",
+            main.start_line,
+            f"{_ex_module_name(view, main.parent)}.main",
+            main.qualified_name,
+        )
+
+
+def _ex_scoped_routes(view: FileView) -> Iterator[tuple[int, str, str]]:
+    """Route lines as ``(line, verb, path)`` with the enclosing ``scope`` prefixes applied.
+
+    Blocks are tracked by counting ``do`` openers against ``end`` lines; only ``scope`` blocks
+    contribute a path prefix.
+    """
+    stack: list[str] = []
+    for number, text in enumerate(view.text.splitlines(), start=1):
+        stripped = text.split("#", 1)[0].rstrip()
+        if re.search(r"\bdo$", stripped):
+            scope = _EX_SCOPE.match(stripped)
+            stack.append(scope["path"] if scope else "")
+        elif re.fullmatch(r"\s*end\b.*", stripped) and stack:
+            stack.pop()
+            continue
+        prefix = "/".join(p.strip("/") for p in stack if p)
+        if (m := _EX_ROUTE.match(stripped)) is not None:
+            yield number, m["verb"].upper(), _join(prefix, m["path"])
+        elif (m := _EX_LIVE.match(stripped)) is not None:
+            yield number, "GET", _join(prefix, m["path"])
+        elif (m := _EX_RESOURCES.match(stripped)) is not None:
+            only = _ex_atom_set(m["opts"], "only")
+            except_ = _ex_atom_set(m["opts"], "except")
+            for action, verbs, suffix in _EX_RESOURCE_ACTIONS:
+                if (only is not None and action not in only) or (
+                    except_ is not None and action in except_
+                ):
+                    continue
+                for verb in verbs:
+                    yield number, verb, _join(prefix, m["path"]) + suffix
+
+
+def _ex_atom_set(opts: str, key: str) -> set[str] | None:
+    for m in _EX_ATOM_LIST.finditer(opts):
+        if m.group(1) == key:
+            return set(re.findall(r":(\w+)", m.group(2)))
+    return None
+
+
+def phoenix_routes(view: FileView) -> Iterator[EntryPoint]:
+    """Phoenix router DSL: ``get``/``post``, ``live`` and ``resources`` inside ``scope`` blocks."""
+    if view.parse.language is not Language.ELIXIR:
+        return
+    if not re.search(r"^[ \t]*use\s+(?:[\w.]*Web,\s*:router|Phoenix\.Router)\b", view.text, re.M):
+        return
+    for line, verb, path in _ex_scoped_routes(view):
+        yield _entry(view, "phoenix", EntryKind.HTTP, "phoenix", line, f"{verb} {path}")
+
+
+_PLUG_ROUTE = re.compile(
+    r"""^[ \t]*(?P<verb>get|post|put|patch|delete)\s+\(?\s*"(?P<path>[^"]*)"\)?\s+do\b""",
+    re.MULTILINE,
+)
+
+
+def plug_routes(view: FileView) -> Iterator[EntryPoint]:
+    """``Plug.Router`` blocks: ``get "/orders/:id" do ... end``."""
+    if view.parse.language is not Language.ELIXIR or "use Plug.Router" not in view.text:
+        return
+    for m, line in view.finditer(_PLUG_ROUTE):
+        yield _entry(
+            view,
+            "plug",
+            EntryKind.HTTP,
+            "plug",
+            line,
+            f"{m['verb'].upper()} {_join('', m['path'])}",
+        )
+
+
 def csharp_main(view: FileView) -> Iterator[EntryPoint]:
     if view.parse.language is not Language.CSHARP:
         return
@@ -980,6 +1133,9 @@ DETECTORS: tuple[Detector, ...] = (
     Detector("scala_main", scala_main),
     Detector("http4s", http4s_routes),
     Detector("scalatra", scalatra_routes),
+    Detector("elixir_main", elixir_main),
+    Detector("phoenix", phoenix_routes),
+    Detector("plug", plug_routes),
     Detector("csharp_main", csharp_main),
     Detector("aspnet", aspnet_controllers),
     Detector("aspnet_minimal", aspnet_minimal),

@@ -84,3 +84,8 @@ def cpp() -> Parse:
 @pytest.fixture
 def scala() -> Parse:
     return lambda src: parse_source(dedent(src).encode(), Language.SCALA)
+
+
+@pytest.fixture
+def elixir() -> Parse:
+    return lambda src: parse_source(dedent(src).encode(), Language.ELIXIR)

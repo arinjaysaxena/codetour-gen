@@ -1,0 +1,7 @@
+defmodule ShopWeb.CustomerController do
+  use ShopWeb, :controller
+
+  def index(conn, _params), do: json(conn, [])
+
+  def show(conn, %{"id" => id}), do: json(conn, %{id: id})
+end

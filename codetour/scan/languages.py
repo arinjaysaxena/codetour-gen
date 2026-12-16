@@ -20,6 +20,7 @@ class Language(StrEnum):
     SWIFT = "swift"
     CPP = "cpp"
     SCALA = "scala"
+    ELIXIR = "elixir"
 
 
 _EXTENSIONS: dict[str, Language] = {
@@ -42,6 +43,8 @@ _EXTENSIONS: dict[str, Language] = {
     ".rb": Language.RUBY,
     ".swift": Language.SWIFT,
     ".scala": Language.SCALA,
+    ".ex": Language.ELIXIR,
+    ".exs": Language.ELIXIR,
     # C and C++ share one grammar: tree-sitter-cpp parses C, and ``.h`` cannot tell them apart.
     ".c": Language.CPP,
     ".h": Language.CPP,

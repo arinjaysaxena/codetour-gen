@@ -8,6 +8,13 @@ describe('languageFor', () => {
     expect(languageFor('Makefile')).toBeUndefined();
     expect(languageFor('notes.txt')).toBeUndefined();
   });
+
+  it('highlights Elixir sources and scripts', async () => {
+    expect(languageFor('lib/shop/orders.ex')).toBe('ex');
+    expect(languageFor('test/orders_test.exs')).toBe('ex');
+    const lines = await highlightLines('defmodule A do\nend\n', 'a.ex', 'light');
+    expect(lines[0]?.html).toContain('style="color:');
+  });
 });
 
 describe('highlightLines', () => {

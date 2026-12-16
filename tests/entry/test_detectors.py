@@ -322,6 +322,75 @@ class TestDotnet:
         assert detect({"Program.cs": source}) == []
 
 
+class TestElixir:
+    def test_application_mix_task_and_main(self) -> None:
+        out = detect(
+            {
+                "lib/app.ex": (
+                    "defmodule Shop.Application do\n  use Application\n"
+                    "  def start(_t, _a), do: :ok\nend\n"
+                ),
+                "lib/mix/tasks/shop.report.ex": (
+                    "defmodule Mix.Tasks.Shop.Report do\n  use Mix.Task\n"
+                    "  def run(_args), do: :ok\nend\n"
+                ),
+                "lib/cli.ex": "defmodule Shop.CLI do\n  def main(args), do: args\nend\n",
+                "lib/plain.ex": "defmodule Shop.Plain do\n  def start(a), do: a\nend\n",
+            }
+        )
+        assert summary(out) == [
+            ("program", "elixir", "application Shop.Application"),
+            ("program", "elixir", "Shop.CLI.main"),
+            ("cli", "mix", "mix shop.report"),
+        ]
+
+    def test_phoenix_routes_use_scope_prefixes_and_resources(self) -> None:
+        router = (
+            "defmodule ShopWeb.Router do\n"
+            "  use ShopWeb, :router\n"
+            "  pipeline :api do\n"
+            '    plug :accepts, ["json"]\n'
+            "  end\n"
+            '  get "/health", HealthController, :show\n'
+            '  scope "/api", ShopWeb do\n'
+            '    post "/orders", OrderController, :create\n'
+            '    scope "/v2" do\n'
+            '      get "/orders/:id", OrderController, :show\n'
+            "    end\n"
+            '    resources "/items", ItemController, only: [:index, :update]\n'
+            '    live "/dashboard", DashboardLive\n'
+            "  end\n"
+            '  delete "/after", AfterController, :delete\n'
+            "end\n"
+        )
+        found = detect({"lib/shop_web/router.ex": router})
+        assert summary(found) == [
+            ("http", "phoenix", "GET /health"),
+            ("http", "phoenix", "POST /api/orders"),
+            ("http", "phoenix", "GET /api/v2/orders/:id"),
+            ("http", "phoenix", "GET /api/items"),
+            ("http", "phoenix", "PATCH /api/items/:id"),
+            ("http", "phoenix", "PUT /api/items/:id"),
+            ("http", "phoenix", "GET /api/dashboard"),
+            ("http", "phoenix", "DELETE /after"),
+        ]
+
+    def test_routes_need_the_router_macro(self) -> None:
+        text = 'defmodule A do\n  get "/x", C, :a\nend\n'
+        assert detect({"lib/a.ex": text}) == []
+
+    def test_plug_router_blocks(self) -> None:
+        text = (
+            "defmodule Shop.Api do\n  use Plug.Router\n  plug :match\n"
+            '  get "/orders/:id" do\n    send_resp(conn, 200, "ok")\n  end\n'
+            '  post "/orders" do\n    send_resp(conn, 201, "ok")\n  end\nend\n'
+        )
+        assert summary(detect({"lib/api.ex": text})) == [
+            ("http", "plug", "GET /orders/:id"),
+            ("http", "plug", "POST /orders"),
+        ]
+
+
 class TestScala:
     def test_main_shapes(self) -> None:
         out = detect(

@@ -69,6 +69,10 @@ def grammar_pointer(language: Language, *, tsx: bool = False) -> object:
         import tree_sitter_scala
 
         return tree_sitter_scala.language()
+    if language is Language.ELIXIR:
+        import tree_sitter_elixir
+
+        return tree_sitter_elixir.language()
     if language is Language.RUBY:
         import tree_sitter_ruby
 
@@ -377,6 +381,94 @@ def _scala_import_module(node: Node) -> str:
     return ".".join(parts if selectors else parts[:-1])
 
 
+# --- Elixir ---------------------------------------------------------------------------------
+
+_EX_DEFINERS = frozenset(
+    {
+        "def",
+        "defp",
+        "defmacro",
+        "defmacrop",
+        "defguard",
+        "defguardp",
+        "defdelegate",
+        "defn",
+        "defnp",
+    }
+)
+_EX_PRIVATE = frozenset({"defp", "defmacrop", "defguardp", "defnp"})
+
+
+def _ex_keyword(node: Node) -> str:
+    """The macro a ``call`` node invokes (``def``, ``defmodule``, ...); empty for anything else."""
+    target = node.child_by_field_name("target")
+    return _text(target) if target is not None and target.type == "identifier" else ""
+
+
+def _ex_exported(node: Node, _name: str) -> bool:
+    return _ex_keyword(node) not in _EX_PRIVATE
+
+
+def _ex_text(node: Node) -> str:
+    """Modules are named by their last segment: ``Shop.Orders`` is ``Orders``.
+
+    ``defimpl Printable, for: Order`` is a class of its own, ``Printable.Order``, so that its
+    functions do not collide with the protocol's declarations.
+    """
+    text = _text(node)
+    if node.type != "alias":
+        return text
+    last = text.rsplit(".", 1)[-1]
+    call = node.parent.parent if node.parent is not None else None
+    if call is not None and call.type == "call" and _ex_keyword(call) == "defimpl":
+        for pair in _ex_descendants(call, "pair"):
+            key, value = pair.child_by_field_name("key"), pair.child_by_field_name("value")
+            if key is not None and value is not None and _text(key).strip() == "for:":
+                return f"{last}.{_text(value).rsplit('.', 1)[-1]}"
+        return f"{last}.Any"
+    return last
+
+
+def _ex_descendants(node: Node, kind: str) -> list[Node]:
+    out: list[Node] = []
+    for child in node.children:
+        if child.type == kind:
+            out.append(child)
+        elif child.type in ("arguments", "keywords"):
+            out.extend(_ex_descendants(child, kind))
+    return out
+
+
+def _ex_module_text(node: Node) -> str:
+    """The module path an ``alias``/``import``/``use`` brings in.
+
+    ``alias Shop.Orders`` gives ``Shop`` (the last segment is the name), while the left side of
+    ``alias Shop.{Orders, Items}`` is already the whole prefix.
+    """
+    text = _text(node)
+    parent = node.parent
+    if parent is not None and parent.type == "dot":
+        return text
+    return text.rpartition(".")[0]
+
+
+def _ex_skip_reference(node: Node) -> bool:
+    """A call that is the header of a ``def`` (``def create(attrs) when is_map(attrs)``)."""
+    if node.type != "call":
+        return False
+    ancestor = node.parent
+    while ancestor is not None:  # ``@spec create(map) :: Order.t()`` and other attributes
+        if ancestor.type == "unary_operator" and _text(ancestor).startswith("@"):
+            return True
+        ancestor = ancestor.parent
+    parent = node.parent
+    if parent is not None and parent.type == "binary_operator":  # ``when`` guards
+        parent = parent.parent
+    if parent is None or parent.type != "arguments" or parent.parent is None:
+        return False
+    return _ex_keyword(parent.parent) in _EX_DEFINERS
+
+
 # --- Registry -------------------------------------------------------------------------------
 
 _Exported = Callable[[Node, str], bool]
@@ -388,6 +480,9 @@ def _spec(
     exported: _Exported,
     outer: Callable[[Node], Node],
     module_text: Callable[[Node], str] | None = None,
+    capture_text: Callable[[Node], str] | None = None,
+    skip_reference: Callable[[Node], bool] | None = None,
+    merge_clauses: bool = False,
 ) -> LanguageSpec:
     return LanguageSpec(
         query_file=query,
@@ -395,6 +490,9 @@ def _spec(
         exported=exported,
         outer=outer,
         module_text=module_text,
+        capture_text=capture_text,
+        skip_reference=skip_reference,
+        merge_clauses=merge_clauses,
     )
 
 
@@ -410,6 +508,16 @@ SPECS: dict[Language, LanguageSpec] = {
     Language.SWIFT: _spec("swift.scm", _swift_decorators, _swift_exported, _identity),
     Language.SCALA: _spec(
         "scala.scm", _scala_decorators, _scala_exported, _identity, _scala_import_module
+    ),
+    Language.ELIXIR: _spec(
+        "elixir.scm",
+        _no_decorators,
+        _ex_exported,
+        _identity,
+        _ex_module_text,
+        _ex_text,
+        _ex_skip_reference,
+        merge_clauses=True,
     ),
     Language.CPP: _spec("cpp.scm", _no_decorators, _cpp_exported, _identity),
     Language.PHP: _spec("php.scm", _php_decorators, _php_exported, _identity),

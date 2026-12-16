@@ -432,3 +432,72 @@ def test_scala_wildcard_and_external(make_repo: MakeRepo) -> None:
     assert wildcard.targets == ("src/main/scala/com/shop/util/Strings.scala",)
     assert wildcard.confidence is Confidence.MEDIUM
     assert repo.of(SCALA_ROUTES, "mutable").status is ResolveStatus.EXTERNAL
+
+
+ELIXIR = {
+    "lib/shop_web/controllers/order_controller.ex": (
+        "defmodule ShopWeb.OrderController do\n"
+        "  alias Shop.Orders\n"
+        "  alias Shop.{Orders.Order, HTTPClient, Lines}\n"
+        "  alias Shop.Billing, as: B\n"
+        "  import Ecto.Query\n"
+        "  use ShopWeb, :controller\n"
+        "end\n"
+    ),
+    "lib/shop/orders.ex": "defmodule Shop.Orders do\n  def place(a), do: a\nend\n",
+    "lib/shop/orders/order.ex": "defmodule Shop.Orders.Order do\n  defstruct [:id]\nend\n",
+    "lib/shop/http_client.ex": "defmodule Shop.HTTPClient do\nend\n",
+    # Not at its conventional path: found because exactly one file declares it.
+    "lib/billing_impl.ex": "defmodule Shop.Billing do\nend\n",
+}
+ELIXIR_CONTROLLER = "lib/shop_web/controllers/order_controller.ex"
+
+
+def test_elixir_alias_resolves_to_the_conventional_path(make_repo: MakeRepo) -> None:
+    r = make_repo(ELIXIR).of(ELIXIR_CONTROLLER, "Orders", "Shop")
+    assert r.targets == ("lib/shop/orders.ex",)
+    assert r.symbol == "Orders"
+    assert r.confidence is Confidence.HIGH
+
+
+def test_elixir_multi_alias_binds_every_name(make_repo: MakeRepo) -> None:
+    repo = make_repo(ELIXIR)
+    assert repo.of(ELIXIR_CONTROLLER, "HTTPClient", "Shop").targets == ("lib/shop/http_client.ex",)
+    assert repo.of(ELIXIR_CONTROLLER, "Lines").status is ResolveStatus.EXTERNAL
+    # a nested path inside the braces is skipped rather than resolved to the wrong module
+    assert not [r for r in repo.imports if r.reference.name == "Order"]
+
+
+def test_elixir_module_in_an_unconventional_file_is_found_by_declaration(
+    make_repo: MakeRepo,
+) -> None:
+    r = make_repo(ELIXIR).of(ELIXIR_CONTROLLER, "Billing")
+    assert r.targets == ("lib/billing_impl.ex",)
+    assert r.confidence is Confidence.MEDIUM
+
+
+def test_elixir_dependencies_are_external(make_repo: MakeRepo) -> None:
+    repo = make_repo(ELIXIR)
+    assert repo.of(ELIXIR_CONTROLLER, "Query").status is ResolveStatus.EXTERNAL
+    assert repo.of(ELIXIR_CONTROLLER, "ShopWeb").status is ResolveStatus.EXTERNAL
+
+
+def test_elixir_umbrella_apps_prefer_the_closest_module(make_repo: MakeRepo) -> None:
+    repo = make_repo(
+        {
+            "apps/web/lib/web/page.ex": "defmodule Web.Page do\n  alias Web.Layout\nend\n",
+            "apps/web/lib/web/layout.ex": "defmodule Web.Layout do\nend\n",
+            "apps/docs/lib/web/layout.ex": "defmodule Web.Layout do\nend\n",
+        }
+    )
+    r = repo.of("apps/web/lib/web/page.ex", "Layout")
+    assert r.targets == ("apps/web/lib/web/layout.ex",)
+    assert r.confidence is Confidence.MEDIUM
+
+
+def test_elixir_module_paths_are_snake_cased() -> None:
+    from codetour.graph._elixir import module_path, snake_case
+
+    assert snake_case("HTTPClient") == "http_client"
+    assert snake_case("OrderController") == "order_controller"
+    assert module_path("ShopWeb.OrderController") == "shop_web/order_controller.ex"

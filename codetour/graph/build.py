@@ -35,7 +35,7 @@ CLASS_LIKE = frozenset(
         SymbolKind.TYPE_ALIAS,
     }
 )
-_IMPLICIT_SELF = frozenset({Language.SWIFT, Language.CPP, Language.SCALA})
+_IMPLICIT_SELF = frozenset({Language.SWIFT, Language.CPP, Language.SCALA, Language.ELIXIR})
 SELF_NAMES = frozenset({"self", "this", "cls", "super"})
 _SEGMENT = re.compile(r"::|\.")
 _MAX_MRO = 8
@@ -292,8 +292,8 @@ class _Resolver:
     def implicit_self(self, path: str, ref: Reference) -> Target | None:
         """A bare call inside a type that names one of its (or its bases') members.
 
-        Swift, C++ and Scala let ``self``/``this`` be omitted, so ``validate(order)`` in a method is
-        ``self.validate``.
+        Swift, C++, Scala and Elixir (a module's own functions) let ``self``/``this`` be omitted,
+        so ``validate(order)`` in a method is ``self.validate``.
         """
         owner = self.owner_class(path, self.enclosing_symbol(path, ref))
         if owner is None:

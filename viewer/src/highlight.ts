@@ -16,11 +16,13 @@ const LANGUAGES: Record<string, { id: string; load: () => Promise<unknown> }> = 
   rb: { id: 'ruby', load: () => import('shiki/langs/ruby.mjs') },
   swift: { id: 'swift', load: () => import('shiki/langs/swift.mjs') },
   scala: { id: 'scala', load: () => import('shiki/langs/scala.mjs') },
+  ex: { id: 'elixir', load: () => import('shiki/langs/elixir.mjs') },
   c: { id: 'c', load: () => import('shiki/langs/c.mjs') },
   cpp: { id: 'cpp', load: () => import('shiki/langs/cpp.mjs') },
   json: { id: 'json', load: () => import('shiki/langs/json.mjs') },
 };
 const ALIASES: Record<string, string> = { mjs: 'js', cjs: 'js', mts: 'ts', cts: 'ts', pyi: 'py',
+  exs: 'ex',
   h: 'c',
   cc: 'cpp',
   cxx: 'cpp',

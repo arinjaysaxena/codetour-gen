@@ -78,6 +78,13 @@ EXPECTED: dict[str, list[tuple[str, str, str, str]]] = {
         ("http", "http4s", "src/main/scala/com/example/shop/Routes.scala", "POST /orders"),
         ("http", "http4s", "src/main/scala/com/example/shop/Routes.scala", "GET /orders/{id}"),
     ],
+    "phoenix-app": [
+        ("program", "elixir", "lib/shop/application.ex", "application Shop.Application"),
+        ("http", "phoenix", "lib/shop_web/router.ex", "POST /api/orders"),
+        ("http", "phoenix", "lib/shop_web/router.ex", "GET /api/orders/:id"),
+        ("http", "phoenix", "lib/shop_web/router.ex", "GET /api/customers"),
+        ("http", "phoenix", "lib/shop_web/router.ex", "GET /api/customers/:id"),
+    ],
     "rust-axum": [
         ("program", "rust", "src/main.rs", "fn main"),
         ("http", "axum", "src/routes.rs", "POST /orders"),

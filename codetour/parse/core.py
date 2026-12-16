@@ -58,10 +58,20 @@ class LanguageSpec:
     """The node whose byte range delimits the symbol for containment (e.g. including decorators)."""
     module_text: Callable[[Node], str] | None = None
     """Rebuild the module path from a ``@module`` node when it is not one contiguous name."""
+    capture_text: Callable[[Node], str] | None = None
+    """Spell a ``@name`` or ``@receiver`` node when its source text is not the name to use."""
+    skip_reference: Callable[[Node], bool] | None = None
+    """True for a reference match that is really part of a definition's header."""
+    merge_clauses: bool = False
+    """Fold definitions with one qualified name (function clauses) into the first one."""
 
 
 def _text(node: Node) -> str:
     return (node.text or b"").decode("utf-8", errors="replace")
+
+
+def _spelled(node: Node, spec: LanguageSpec) -> str:
+    return spec.capture_text(node) if spec.capture_text is not None else _text(node)
 
 
 def _collapse(text: str, limit: int = _MAX_SIGNATURE) -> str:
@@ -144,6 +154,8 @@ def parse_source(
         for capture_name, nodes in captures.items():
             category, _, kind_name = capture_name.partition(".")
             if category == "reference" and kind_name:
+                if spec.skip_reference is not None and nodes and spec.skip_reference(nodes[0]):
+                    break
                 ref_matches.append(captures)
                 ref_kinds.append(RefKind(kind_name))
                 break
@@ -152,7 +164,7 @@ def parse_source(
                 if not name_nodes or not nodes:
                     break
                 node = nodes[0]
-                name = _text(name_nodes[0])
+                name = _spelled(name_nodes[0], spec)
                 key = (node.start_byte, node.end_byte, name)
                 if key in seen_defs:
                     break
@@ -164,7 +176,7 @@ def parse_source(
                         outer=spec.outer(node),
                         name=name,
                         kind=SymbolKind(kind_name) if category == "definition" else None,
-                        receiver=_text(receiver[0]) if receiver else None,
+                        receiver=_spelled(receiver[0], spec) if receiver else None,
                     )
                 )
                 break
@@ -207,6 +219,7 @@ def _assemble_symbols(
     symbols: list[Symbol] = []
     owners: list[tuple[int, int, str]] = []
 
+    by_qualified: dict[str, int] = {}  # clause folding: qualified name -> index in ``symbols``
     for raw in raws:
         while stack and not _contains(stack[-1][0].outer, raw.outer):
             stack.pop()
@@ -228,6 +241,13 @@ def _assemble_symbols(
         if kind is SymbolKind.FUNCTION and (raw.receiver or parent_kind in _CONTAINER_KINDS):
             kind = SymbolKind.METHOD
         node = raw.node
+        if spec.merge_clauses and kind in (SymbolKind.FUNCTION, SymbolKind.METHOD):
+            first = by_qualified.get(qualified)
+            if first is not None:  # another clause of a function already seen
+                symbols[first] = symbols[first].model_copy(update={"end_line": _last_line(node)})
+                owners.append((raw.outer.start_byte, raw.outer.end_byte, qualified))
+                continue
+            by_qualified[qualified] = len(symbols)
         symbols.append(
             Symbol(
                 name=raw.name,
@@ -268,9 +288,11 @@ def _build_reference(
     module = _first(captures, "module")
     module_nodes = captures.get("module")
     if module_nodes and spec.module_text is not None:
-        module = spec.module_text(module_nodes[0])
+        module = spec.module_text(module_nodes[0]) or None
     alias = _first(captures, "alias")
     name = _first(captures, "name")
+    if name is not None and spec.capture_text is not None:
+        name = spec.capture_text(captures["name"][0])
     if "wildcard" in captures:
         name = "*"
     elif _first(captures, "default") is not None:
@@ -285,6 +307,8 @@ def _build_reference(
     anchor_nodes = captures.get("name") or captures.get("module") or captures.get("namespace")
     anchor = anchor_nodes[0] if anchor_nodes else next(iter(captures.values()))[0]
     receiver = _first(captures, "receiver")
+    if receiver is not None and spec.capture_text is not None:
+        receiver = spec.capture_text(captures["receiver"][0])
     return Reference(
         kind=kind,
         name=name,

@@ -80,3 +80,4 @@ Rules for v1:
 - [x] Gate the other tour quality metrics: `codetour quality --min-entry-coverage` and `--min-balance`
 - [x] More languages: C and C++ (one grammar; `#include` resolution, Crow and cpp-httplib routes)
 - [x] Scala support: parsing, package import resolution, `App`/`IOApp`/`main`, http4s and Scalatra entry points, fixture tour
+- [x] Elixir support: parsing, module-path import resolution, `use Application`/`Mix.Task`, Phoenix and Plug routes, fixture tour

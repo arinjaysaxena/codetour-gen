@@ -1,0 +1,355 @@
+{
+  "schema_version": 1,
+  "repo": "phoenix-app",
+  "depth": "standard",
+  "stats": {
+    "files": 9,
+    "symbols": 26,
+    "entry_points": 5,
+    "stops": 9
+  },
+  "chapters": [
+    {
+      "kind": "entry",
+      "title": "Entry: where execution starts",
+      "summary": {
+        "summary": "2 places where execution or requests enter: `Application.start` and `Router`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 1,
+          "symbol_id": "lib/shop/application.ex::Application.start",
+          "name": "Application.start",
+          "kind": "method",
+          "path": "lib/shop/application.ex",
+          "start_line": 9,
+          "end_line": 12,
+          "shown": [
+            {
+              "start": 9,
+              "end": 12
+            }
+          ],
+          "signature": "def start(_type, _args) do",
+          "role": "program entry · application Shop.Application",
+          "entry": {
+            "kind": "program",
+            "framework": "elixir",
+            "label": "application Shop.Application"
+          },
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.0978,
+          "narration": {
+            "summary": "Execution starts in `Application.start` (application Shop.Application). It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 2,
+          "symbol_id": "lib/shop_web/router.ex::Router",
+          "name": "Router",
+          "kind": "class",
+          "path": "lib/shop_web/router.ex",
+          "start_line": 1,
+          "end_line": 15,
+          "shown": [
+            {
+              "start": 1,
+              "end": 15
+            }
+          ],
+          "signature": "defmodule ShopWeb.Router do",
+          "role": "http entry · POST /api/orders",
+          "entry": {
+            "kind": "http",
+            "framework": "phoenix",
+            "label": "POST /api/orders"
+          },
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.0978,
+          "narration": {
+            "summary": "`Router` handles `POST /api/orders` (phoenix). It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    },
+    {
+      "kind": "domain",
+      "title": "Core domain: the model and its rules",
+      "summary": {
+        "summary": "The highest-ranked models and services that the flow touches or leans on: `Order`, `Orders`, `CustomerController`, `OrderController` and `MixProject`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 3,
+          "symbol_id": "lib/shop/orders/order.ex::Order",
+          "name": "Order",
+          "kind": "class",
+          "path": "lib/shop/orders/order.ex",
+          "start_line": 1,
+          "end_line": 12,
+          "shown": [
+            {
+              "start": 1,
+              "end": 12
+            }
+          ],
+          "signature": "defmodule Shop.Orders.Order do",
+          "role": "core domain · rank 1",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [
+            {
+              "id": "lib/shop/store/memory.ex::Memory.insert",
+              "name": "Memory.insert",
+              "path": "lib/shop/store/memory.ex",
+              "line": 15,
+              "signature": "def insert(%Order{} = order) do"
+            },
+            {
+              "id": "lib/shop/orders.ex::Orders.build",
+              "name": "Orders.build",
+              "path": "lib/shop/orders.ex",
+              "line": 22,
+              "signature": "defp build(%{\"customer\" => customer} = attrs) do"
+            },
+            {
+              "id": "lib/shop/orders.ex::Orders.validate",
+              "name": "Orders.validate",
+              "path": "lib/shop/orders.ex",
+              "line": 28,
+              "signature": "defp validate(%Order{items: []}), do: {:error, \"an order needs at least one item\"}"
+            }
+          ],
+          "callees": [],
+          "n_callers": 3,
+          "n_callees": 0,
+          "score": 0.65,
+          "narration": {
+            "summary": "`Order` is one of the most central classs here, defined in `lib/shop/orders/order.ex`. It is used from 3 places: `Memory.insert`, `Orders.build` and `Orders.validate`. It does not depend on other code in this repository.",
+            "watch_out": [
+              "It is used from 3 places, so changing it ripples outwards."
+            ],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 4,
+          "symbol_id": "lib/shop/orders.ex::Orders",
+          "name": "Orders",
+          "kind": "class",
+          "path": "lib/shop/orders.ex",
+          "start_line": 1,
+          "end_line": 33,
+          "shown": [
+            {
+              "start": 1,
+              "end": 1
+            }
+          ],
+          "signature": "defmodule Shop.Orders do",
+          "role": "core domain · rank 2",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.1644,
+          "narration": {
+            "summary": "`Orders` is one of the most central classs here, defined in `lib/shop/orders.ex`. Nothing else in the repository uses it directly. It does not depend on other code in this repository.",
+            "watch_out": [
+              "Only the key 1 of its 33 lines are shown."
+            ],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 5,
+          "symbol_id": "lib/shop_web/controllers/customer_controller.ex::CustomerController",
+          "name": "CustomerController",
+          "kind": "class",
+          "path": "lib/shop_web/controllers/customer_controller.ex",
+          "start_line": 1,
+          "end_line": 7,
+          "shown": [
+            {
+              "start": 1,
+              "end": 7
+            }
+          ],
+          "signature": "defmodule ShopWeb.CustomerController do",
+          "role": "core domain · rank 3",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.0978,
+          "narration": {
+            "summary": "`CustomerController` is one of the most central classs here, defined in `lib/shop_web/controllers/customer_controller.ex`. Nothing else in the repository uses it directly. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 6,
+          "symbol_id": "lib/shop_web/controllers/order_controller.ex::OrderController",
+          "name": "OrderController",
+          "kind": "class",
+          "path": "lib/shop_web/controllers/order_controller.ex",
+          "start_line": 1,
+          "end_line": 19,
+          "shown": [
+            {
+              "start": 1,
+              "end": 19
+            }
+          ],
+          "signature": "defmodule ShopWeb.OrderController do",
+          "role": "core domain · rank 4",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.0978,
+          "narration": {
+            "summary": "`OrderController` is one of the most central classs here, defined in `lib/shop_web/controllers/order_controller.ex`. Nothing else in the repository uses it directly. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 7,
+          "symbol_id": "mix.exs::MixProject",
+          "name": "MixProject",
+          "kind": "class",
+          "path": "mix.exs",
+          "start_line": 1,
+          "end_line": 15,
+          "shown": [
+            {
+              "start": 1,
+              "end": 15
+            }
+          ],
+          "signature": "defmodule Shop.MixProject do",
+          "role": "core domain · rank 5",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.0978,
+          "narration": {
+            "summary": "`MixProject` is one of the most central classs here, defined in `mix.exs`. Nothing else in the repository uses it directly. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    },
+    {
+      "kind": "infrastructure",
+      "title": "Infrastructure: storage, clients and configuration",
+      "summary": {
+        "summary": "The persistence, clients and configuration the code above relies on: `Memory` and `Store`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 8,
+          "symbol_id": "lib/shop/store/memory.ex::Memory",
+          "name": "Memory",
+          "kind": "class",
+          "path": "lib/shop/store/memory.ex",
+          "start_line": 1,
+          "end_line": 33,
+          "shown": [
+            {
+              "start": 1,
+              "end": 1
+            }
+          ],
+          "signature": "defmodule Shop.Store.Memory do",
+          "role": "infrastructure · rank 1",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.2311,
+          "narration": {
+            "summary": "`Memory` is plumbing the rest of the code relies on: a class in `lib/shop/store/memory.ex`. Nothing else in the repository uses it directly. It does not depend on other code in this repository.",
+            "watch_out": [
+              "Only the key 1 of its 33 lines are shown."
+            ],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 9,
+          "symbol_id": "lib/shop/store.ex::Store",
+          "name": "Store",
+          "kind": "class",
+          "path": "lib/shop/store.ex",
+          "start_line": 1,
+          "end_line": 8,
+          "shown": [
+            {
+              "start": 1,
+              "end": 8
+            }
+          ],
+          "signature": "defmodule Shop.Store do",
+          "role": "infrastructure · rank 2",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.0978,
+          "narration": {
+            "summary": "`Store` is plumbing the rest of the code relies on: a class in `lib/shop/store.ex`. Nothing else in the repository uses it directly. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    }
+  ]
+}
