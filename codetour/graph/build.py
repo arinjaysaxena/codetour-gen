@@ -35,6 +35,7 @@ CLASS_LIKE = frozenset(
         SymbolKind.TYPE_ALIAS,
     }
 )
+_IMPLICIT_SELF = frozenset({Language.SWIFT, Language.CPP, Language.SCALA})
 SELF_NAMES = frozenset({"self", "this", "cls", "super"})
 _SEGMENT = re.compile(r"::|\.")
 _MAX_MRO = 8
@@ -291,7 +292,7 @@ class _Resolver:
     def implicit_self(self, path: str, ref: Reference) -> Target | None:
         """A bare call inside a type that names one of its (or its bases') members.
 
-        Swift and C++ let ``self``/``this`` be omitted, so ``validate(order)`` in a method is
+        Swift, C++ and Scala let ``self``/``this`` be omitted, so ``validate(order)`` in a method is
         ``self.validate``.
         """
         owner = self.owner_class(path, self.enclosing_symbol(path, ref))
@@ -487,7 +488,7 @@ def build_graph(
                 continue
             if ref.receiver is None:
                 target, reason = None, None
-                if parse.language in (Language.SWIFT, Language.CPP) and ref.kind is RefKind.CALL:
+                if ref.kind is RefKind.CALL and parse.language in _IMPLICIT_SELF:
                     target = resolver.implicit_self(parse.path, ref)
                 if target is None:
                     target, reason = resolver.plain_name(parse.path, ref, class_only=False)

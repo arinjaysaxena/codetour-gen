@@ -56,6 +56,8 @@ class LanguageSpec:
     exported: Callable[[Node, str], bool]
     outer: Callable[[Node], Node]
     """The node whose byte range delimits the symbol for containment (e.g. including decorators)."""
+    module_text: Callable[[Node], str] | None = None
+    """Rebuild the module path from a ``@module`` node when it is not one contiguous name."""
 
 
 def _text(node: Node) -> str:
@@ -168,7 +170,7 @@ def parse_source(
                 break
 
     symbols, owners = _assemble_symbols(raws, data, spec)
-    references = _assemble_references(ref_matches, ref_kinds, owners)
+    references = _assemble_references(ref_matches, ref_kinds, owners, spec)
     return FileParse(
         path=path,
         language=language,
@@ -177,6 +179,12 @@ def parse_source(
         references=tuple(references),
         has_syntax_errors=tree.root_node.has_error,
     )
+
+
+def _last_line(node: Node) -> int:
+    """1-based last line of a node; an indentation-based body ends at column 0 of the next line."""
+    row, column = node.end_point
+    return row if column == 0 and row > node.start_point.row else row + 1
 
 
 def _contains(outer: Node, inner: Node) -> bool:
@@ -226,7 +234,7 @@ def _assemble_symbols(
                 qualified_name=qualified,
                 kind=kind,
                 start_line=node.start_point.row + 1,
-                end_line=node.end_point.row + 1,
+                end_line=_last_line(node),
                 signature=_signature(node, source),
                 exported=spec.exported(node, raw.name),
                 parent=parent_q,
@@ -255,8 +263,12 @@ def _build_reference(
     kind: RefKind,
     captures: dict[str, list[Node]],
     owners: list[tuple[int, int, str]],
+    spec: LanguageSpec,
 ) -> Reference | None:
     module = _first(captures, "module")
+    module_nodes = captures.get("module")
+    if module_nodes and spec.module_text is not None:
+        module = spec.module_text(module_nodes[0])
     alias = _first(captures, "alias")
     name = _first(captures, "name")
     if "wildcard" in captures:
@@ -288,11 +300,12 @@ def _assemble_references(
     matches: list[dict[str, list[Node]]],
     kinds: list[RefKind],
     owners: list[tuple[int, int, str]],
+    spec: LanguageSpec,
 ) -> list[Reference]:
     out: list[Reference] = []
     seen: set[Reference] = set()
     for captures, kind in zip(matches, kinds, strict=True):
-        ref = _build_reference(kind, captures, owners)
+        ref = _build_reference(kind, captures, owners, spec)
         if ref is not None and ref not in seen:
             seen.add(ref)
             out.append(ref)

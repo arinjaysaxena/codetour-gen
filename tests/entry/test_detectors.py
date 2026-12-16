@@ -322,6 +322,51 @@ class TestDotnet:
         assert detect({"Program.cs": source}) == []
 
 
+class TestScala:
+    def test_main_shapes(self) -> None:
+        out = detect(
+            {
+                "A.scala": "object A extends App {\n  println(1)\n}\n",
+                "B.scala": "object B {\n  def main(args: Array[String]): Unit = ()\n}\n",
+                "C.scala": "@main def run(): Unit = ()\n",
+                "D.scala": "object D extends IOApp.Simple {\n  def run = IO.unit\n}\n",
+                "E.scala": "class E extends App\n",
+                "F.scala": "object F {\n  def main(n: Int): Unit = ()\n}\n",
+            }
+        )
+        assert summary(out) == [
+            ("program", "scala", "object A"),
+            ("program", "scala", "def main"),
+            ("program", "scala", "@main"),
+            ("program", "scala", "object D"),
+        ]
+
+    def test_http4s_routes_need_the_import(self) -> None:
+        source = (
+            "val r = HttpRoutes.of[IO] {\n"
+            '  case GET -> Root / "orders" / LongVar(id) => Ok()\n'
+            '  case req @ POST -> Root / "orders" / "bulk" => Ok()\n'
+            '  case GET -> Root / "users" / name if name.nonEmpty => Ok()\n'
+            "}\n"
+        )
+        found = detect({"R.scala": "import org.http4s.HttpRoutes\n" + source})
+        assert summary(found) == [
+            ("http", "http4s", "GET /orders/{id}"),
+            ("http", "http4s", "POST /orders/bulk"),
+            ("http", "http4s", "GET /users/{name}"),
+        ]
+        assert detect({"R.scala": source}) == []
+
+    def test_scalatra_routes_need_the_import(self) -> None:
+        source = 'class S extends ScalatraServlet {\n  get("/orders/:id") {\n    1\n  }\n  post("/orders") {\n    2\n  }\n}\n'
+        found = detect({"S.scala": "import org.scalatra._\n" + source})
+        assert summary(found) == [
+            ("http", "scalatra", "GET /orders/:id"),
+            ("http", "scalatra", "POST /orders"),
+        ]
+        assert detect({"S.scala": source}) == []
+
+
 class TestKotlin:
     def test_top_level_main(self) -> None:
         out = detect(

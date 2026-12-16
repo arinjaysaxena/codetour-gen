@@ -65,6 +65,10 @@ def grammar_pointer(language: Language, *, tsx: bool = False) -> object:
         import tree_sitter_cpp
 
         return tree_sitter_cpp.language()
+    if language is Language.SCALA:
+        import tree_sitter_scala
+
+        return tree_sitter_scala.language()
     if language is Language.RUBY:
         import tree_sitter_ruby
 
@@ -346,6 +350,33 @@ def _cpp_exported(node: Node, _name: str) -> bool:
     )
 
 
+# --- Scala ----------------------------------------------------------------------------------
+
+
+def _scala_decorators(node: Node) -> tuple[str, ...]:
+    return tuple(
+        _squash(_text(c)).removeprefix("@") for c in node.children if c.type == "annotation"
+    )
+
+
+def _scala_exported(node: Node, _name: str) -> bool:
+    """Scala is public by default; ``private`` and ``protected`` (qualified or not) hide it."""
+    modifiers = next((c for c in node.children if c.type == "modifiers"), None)
+    if modifiers is None:
+        return True
+    return not any(
+        c.type == "access_modifier" and _text(c).startswith(("private", "protected"))
+        for c in modifiers.children
+    )
+
+
+def _scala_import_module(node: Node) -> str:
+    """The package path of an import: ``a.b`` for ``a.b.C``, ``a.b.{C, D}`` and ``a.b._``."""
+    parts = [_text(c) for c in node.children if c.type == "identifier"]
+    selectors = any(c.type in ("namespace_selectors", "namespace_wildcard") for c in node.children)
+    return ".".join(parts if selectors else parts[:-1])
+
+
 # --- Registry -------------------------------------------------------------------------------
 
 _Exported = Callable[[Node, str], bool]
@@ -356,12 +387,14 @@ def _spec(
     decorators: Callable[[Node], tuple[str, ...]],
     exported: _Exported,
     outer: Callable[[Node], Node],
+    module_text: Callable[[Node], str] | None = None,
 ) -> LanguageSpec:
     return LanguageSpec(
         query_file=query,
         decorators=decorators,
         exported=exported,
         outer=outer,
+        module_text=module_text,
     )
 
 
@@ -375,6 +408,9 @@ SPECS: dict[Language, LanguageSpec] = {
     Language.KOTLIN: _spec("kotlin.scm", _kt_decorators, _kt_exported, _identity),
     Language.RUBY: _spec("ruby.scm", _no_decorators, _ruby_exported, _identity),
     Language.SWIFT: _spec("swift.scm", _swift_decorators, _swift_exported, _identity),
+    Language.SCALA: _spec(
+        "scala.scm", _scala_decorators, _scala_exported, _identity, _scala_import_module
+    ),
     Language.CPP: _spec("cpp.scm", _no_decorators, _cpp_exported, _identity),
     Language.PHP: _spec("php.scm", _php_decorators, _php_exported, _identity),
     Language.CSHARP: _spec("csharp.scm", _cs_decorators, _cs_exported, _identity),

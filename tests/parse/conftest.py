@@ -79,3 +79,8 @@ def swift() -> Parse:
 @pytest.fixture
 def cpp() -> Parse:
     return lambda src: parse_source(dedent(src).encode(), Language.CPP)
+
+
+@pytest.fixture
+def scala() -> Parse:
+    return lambda src: parse_source(dedent(src).encode(), Language.SCALA)

@@ -384,3 +384,51 @@ def test_cpp_system_headers_are_external_and_missing_relative_ones_unresolved(
     assert repo.of(CPP_MAIN, "*", "<vector>").status is ResolveStatus.EXTERNAL
     assert repo.of(CPP_MAIN, "*", "<stdio.h>").status is ResolveStatus.EXTERNAL
     assert repo.of(CPP_MAIN, "*", "../missing.h").status is ResolveStatus.UNRESOLVED
+
+
+SCALA = {
+    "src/main/scala/com/shop/web/Routes.scala": (
+        "package com.shop.web\n"
+        "import com.shop.service.OrderService\n"
+        "import com.shop.service.{Orders => Os, Missing}\n"
+        "import com.shop.service.Orders.Line\n"
+        "import com.shop.util._\n"
+        "import scala.collection.mutable\n"
+        "class Routes\n"
+    ),
+    # The file name does not match the class: Scala allows that.
+    "src/main/scala/com/shop/service/Services.scala": (
+        "package com.shop.service\nclass OrderService\nobject Orders {\n  class Line\n}\n"
+    ),
+    "src/main/scala/com/shop/util/Strings.scala": "package com.shop.util\nobject Strings\n",
+}
+SCALA_ROUTES = "src/main/scala/com/shop/web/Routes.scala"
+SCALA_SERVICES = "src/main/scala/com/shop/service/Services.scala"
+
+
+def test_scala_import_finds_the_declaring_file_in_the_package(make_repo: MakeRepo) -> None:
+    repo = make_repo(SCALA)
+    r = repo.of(SCALA_ROUTES, "OrderService")
+    assert r.targets == (SCALA_SERVICES,)
+    assert r.symbol == "OrderService"
+    assert r.confidence is Confidence.HIGH
+
+
+def test_scala_selector_imports_bind_each_name(make_repo: MakeRepo) -> None:
+    repo = make_repo(SCALA)
+    assert repo.of(SCALA_ROUTES, "Orders").symbol == "Orders"
+    assert repo.of(SCALA_ROUTES, "Missing").status is ResolveStatus.EXTERNAL
+
+
+def test_scala_member_of_an_object_binds_the_member(make_repo: MakeRepo) -> None:
+    r = make_repo(SCALA).of(SCALA_ROUTES, "Line")
+    assert r.targets == (SCALA_SERVICES,)
+    assert r.symbol == "Orders.Line"
+
+
+def test_scala_wildcard_and_external(make_repo: MakeRepo) -> None:
+    repo = make_repo(SCALA)
+    wildcard = repo.of(SCALA_ROUTES, "*", "com.shop.util")
+    assert wildcard.targets == ("src/main/scala/com/shop/util/Strings.scala",)
+    assert wildcard.confidence is Confidence.MEDIUM
+    assert repo.of(SCALA_ROUTES, "mutable").status is ResolveStatus.EXTERNAL

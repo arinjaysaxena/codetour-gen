@@ -414,6 +414,94 @@ def ktor_routes(view: FileView) -> Iterator[EntryPoint]:
         )
 
 
+def scala_main(view: FileView) -> Iterator[EntryPoint]:
+    """``object X extends App``, ``def main(args: Array[String])`` in an object, ``@main def``."""
+    if view.parse.language is not Language.SCALA:
+        return
+    for sym in view.parse.symbols:
+        if sym.kind is SymbolKind.CLASS and re.search(
+            r"\bextends\s+(?:App|IOApp(?:\.Simple)?|ZIOAppDefault)\b", sym.signature
+        ):
+            if sym.signature.startswith("object "):
+                yield _entry(
+                    view,
+                    "scala_main",
+                    EntryKind.PROGRAM,
+                    "scala",
+                    sym.start_line,
+                    f"object {sym.name}",
+                    sym.qualified_name,
+                )
+        elif "main" in sym.decorators or (
+            sym.name == "main"
+            and sym.kind is SymbolKind.METHOD
+            and re.search(r"\(\s*\w+\s*:\s*Array\[String\]", sym.signature)
+        ):
+            yield _entry(
+                view,
+                "scala_main",
+                EntryKind.PROGRAM,
+                "scala",
+                sym.start_line,
+                "@main" if "main" in sym.decorators else "def main",
+                sym.qualified_name,
+            )
+
+
+_HTTP4S_ROUTE = re.compile(
+    r"""\bcase\s+(?:\w+\s*@\s*)?(?P<verb>GET|POST|PUT|DELETE|PATCH)\s*->\s*Root(?P<path>[^=\n]*?)(?:\s+if\b[^=\n]*)?=>"""
+)
+_SCALATRA_ROUTE = re.compile(
+    r"""^\s*(?P<verb>get|post|put|delete|patch)\s*\(\s*"(?P<path>[^"]*)"\s*\)""", re.MULTILINE
+)
+
+
+def _http4s_path(raw: str) -> str:
+    """``/ "orders" / LongVar(id)`` becomes ``/orders/{id}``; ``/ id`` is a bare variable."""
+    parts: list[str] = []
+    for segment in raw.split("/")[1:]:
+        segment = segment.strip()
+        literal = re.fullmatch(r'"([^"]*)"', segment)
+        extractor = re.fullmatch(r"\w+\((\w+)\)", segment)
+        if literal:
+            parts.append(literal.group(1))
+        elif extractor:
+            parts.append("{" + extractor.group(1) + "}")
+        elif re.fullmatch(r"\w+", segment):
+            parts.append("{" + segment + "}")
+    return "/" + "/".join(parts)
+
+
+def http4s_routes(view: FileView) -> Iterator[EntryPoint]:
+    """http4s ``case GET -> Root / "orders" / LongVar(id) =>`` route patterns."""
+    if view.parse.language is not Language.SCALA or not view.imports("org.http4s"):
+        return
+    for m, line in view.finditer(_HTTP4S_ROUTE):
+        yield _entry(
+            view,
+            "http4s",
+            EntryKind.HTTP,
+            "http4s",
+            line,
+            f"{m['verb']} {_http4s_path(m['path'])}",
+        )
+
+
+def scalatra_routes(view: FileView) -> Iterator[EntryPoint]:
+    """Scalatra ``get("/orders/:id") { ... }`` route blocks."""
+    if view.parse.language is not Language.SCALA or not view.imports("org.scalatra"):
+        return
+    for m, line in view.finditer(_SCALATRA_ROUTE):
+        yield _entry(
+            view,
+            "scalatra",
+            EntryKind.HTTP,
+            "scalatra",
+            line,
+            f"{m['verb'].upper()} {_join('', m['path'])}",
+        )
+
+
 def csharp_main(view: FileView) -> Iterator[EntryPoint]:
     if view.parse.language is not Language.CSHARP:
         return
@@ -889,6 +977,9 @@ DETECTORS: tuple[Detector, ...] = (
     Detector("httplib", httplib_routes),
     Detector("swift_main", swift_main),
     Detector("vapor", vapor_routes),
+    Detector("scala_main", scala_main),
+    Detector("http4s", http4s_routes),
+    Detector("scalatra", scalatra_routes),
     Detector("csharp_main", csharp_main),
     Detector("aspnet", aspnet_controllers),
     Detector("aspnet_minimal", aspnet_minimal),

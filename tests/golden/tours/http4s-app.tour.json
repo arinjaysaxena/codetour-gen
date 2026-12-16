@@ -1,0 +1,439 @@
+{
+  "schema_version": 1,
+  "repo": "http4s-app",
+  "depth": "standard",
+  "stats": {
+    "files": 6,
+    "symbols": 21,
+    "entry_points": 3,
+    "stops": 9
+  },
+  "chapters": [
+    {
+      "kind": "entry",
+      "title": "Entry: where execution starts",
+      "summary": {
+        "summary": "2 places where execution or requests enter: `Main` and `Routes.orders`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 1,
+          "symbol_id": "src/main/scala/com/example/shop/Main.scala::Main",
+          "name": "Main",
+          "kind": "class",
+          "path": "src/main/scala/com/example/shop/Main.scala",
+          "start_line": 9,
+          "end_line": 18,
+          "shown": [
+            {
+              "start": 9,
+              "end": 18
+            }
+          ],
+          "signature": "object Main extends IOApp",
+          "role": "program entry · object Main",
+          "entry": {
+            "kind": "program",
+            "framework": "scala",
+            "label": "object Main"
+          },
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.1945,
+          "narration": {
+            "summary": "Execution starts in `Main` (object Main). It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 2,
+          "symbol_id": "src/main/scala/com/example/shop/Routes.scala::Routes.orders",
+          "name": "Routes.orders",
+          "kind": "method",
+          "path": "src/main/scala/com/example/shop/Routes.scala",
+          "start_line": 13,
+          "end_line": 21,
+          "shown": [
+            {
+              "start": 13,
+              "end": 21
+            }
+          ],
+          "signature": "def orders(service: OrderService): HttpRoutes[IO] =",
+          "role": "http entry · POST /orders",
+          "entry": {
+            "kind": "http",
+            "framework": "http4s",
+            "label": "POST /orders"
+          },
+          "link_from_previous": null,
+          "callers": [
+            {
+              "id": "src/main/scala/com/example/shop/Main.scala::Main.run",
+              "name": "Main.run",
+              "path": "src/main/scala/com/example/shop/Main.scala",
+              "line": 11,
+              "signature": "def run(args: List[String]): IO[ExitCode] ="
+            }
+          ],
+          "callees": [
+            {
+              "id": "src/main/scala/com/example/shop/service/OrderService.scala::OrderService.lookup",
+              "name": "OrderService.lookup",
+              "path": "src/main/scala/com/example/shop/service/OrderService.scala",
+              "line": 14,
+              "signature": "def lookup(id: Long): Option[Order] ="
+            },
+            {
+              "id": "src/main/scala/com/example/shop/service/OrderService.scala::OrderService.place",
+              "name": "OrderService.place",
+              "path": "src/main/scala/com/example/shop/service/OrderService.scala",
+              "line": 8,
+              "signature": "def place(customer: String, lines: List[Line]): Either[String, Order] ="
+            }
+          ],
+          "n_callers": 1,
+          "n_callees": 2,
+          "score": 0.3163,
+          "narration": {
+            "summary": "`Routes.orders` handles `POST /orders` (http4s). It is used from 1 place: `Main.run`. It relies on `OrderService.lookup` and `OrderService.place`.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    },
+    {
+      "kind": "flow",
+      "title": "Flow: what happens next",
+      "summary": {
+        "summary": "The heaviest call path from the entry points towards the domain: `OrderService.place` → `OrderService.validate`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 3,
+          "symbol_id": "src/main/scala/com/example/shop/service/OrderService.scala::OrderService.place",
+          "name": "OrderService.place",
+          "kind": "method",
+          "path": "src/main/scala/com/example/shop/service/OrderService.scala",
+          "start_line": 8,
+          "end_line": 14,
+          "shown": [
+            {
+              "start": 8,
+              "end": 14
+            }
+          ],
+          "signature": "def place(customer: String, lines: List[Line]): Either[String, Order] =",
+          "role": "flow step 1 of 2",
+          "entry": null,
+          "link_from_previous": {
+            "kind": "call",
+            "confidence": "medium"
+          },
+          "callers": [
+            {
+              "id": "src/main/scala/com/example/shop/Routes.scala::Routes.orders",
+              "name": "Routes.orders",
+              "path": "src/main/scala/com/example/shop/Routes.scala",
+              "line": 13,
+              "signature": "def orders(service: OrderService): HttpRoutes[IO] ="
+            }
+          ],
+          "callees": [
+            {
+              "id": "src/main/scala/com/example/shop/model/Order.scala::Order",
+              "name": "Order",
+              "path": "src/main/scala/com/example/shop/model/Order.scala",
+              "line": 6,
+              "signature": "final case class Order(id: Long, customer: String, lines: List[Line])"
+            },
+            {
+              "id": "src/main/scala/com/example/shop/store/OrderStore.scala::OrderStore.save",
+              "name": "OrderStore.save",
+              "path": "src/main/scala/com/example/shop/store/OrderStore.scala",
+              "line": 6,
+              "signature": "def save(order: Order): Order"
+            },
+            {
+              "id": "src/main/scala/com/example/shop/service/OrderService.scala::OrderService.nextId",
+              "name": "OrderService.nextId",
+              "path": "src/main/scala/com/example/shop/service/OrderService.scala",
+              "line": 21,
+              "signature": "private def nextId(): Long ="
+            },
+            {
+              "id": "src/main/scala/com/example/shop/service/OrderService.scala::OrderService.validate",
+              "name": "OrderService.validate",
+              "path": "src/main/scala/com/example/shop/service/OrderService.scala",
+              "line": 16,
+              "signature": "private def validate(lines: List[Line]): Either[String, List[Line]] ="
+            }
+          ],
+          "n_callers": 1,
+          "n_callees": 4,
+          "score": 0.3673,
+          "narration": {
+            "summary": "`OrderService.place` is step 1 of 2 on the main path, reached from `Routes.orders`. It is used from 1 place: `Routes.orders`. It relies on `Order`, `OrderStore.save`, `OrderService.nextId` and `OrderService.validate`.",
+            "watch_out": [
+              "The link from the previous stop was matched by name, so check it in the code."
+            ],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 4,
+          "symbol_id": "src/main/scala/com/example/shop/service/OrderService.scala::OrderService.validate",
+          "name": "OrderService.validate",
+          "kind": "method",
+          "path": "src/main/scala/com/example/shop/service/OrderService.scala",
+          "start_line": 16,
+          "end_line": 21,
+          "shown": [
+            {
+              "start": 16,
+              "end": 21
+            }
+          ],
+          "signature": "private def validate(lines: List[Line]): Either[String, List[Line]] =",
+          "role": "flow step 2 of 2",
+          "entry": null,
+          "link_from_previous": {
+            "kind": "call",
+            "confidence": "high"
+          },
+          "callers": [
+            {
+              "id": "src/main/scala/com/example/shop/service/OrderService.scala::OrderService.place",
+              "name": "OrderService.place",
+              "path": "src/main/scala/com/example/shop/service/OrderService.scala",
+              "line": 8,
+              "signature": "def place(customer: String, lines: List[Line]): Either[String, Order] ="
+            }
+          ],
+          "callees": [],
+          "n_callers": 1,
+          "n_callees": 0,
+          "score": 0.1945,
+          "narration": {
+            "summary": "`OrderService.validate` is step 2 of 2 on the main path, reached from `OrderService.place`. It is used from 1 place: `OrderService.place`. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    },
+    {
+      "kind": "domain",
+      "title": "Core domain: the model and its rules",
+      "summary": {
+        "summary": "The highest-ranked models and services that the flow touches or leans on: `Order`, `Line` and `Routes.LongVar`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 5,
+          "symbol_id": "src/main/scala/com/example/shop/model/Order.scala::Order",
+          "name": "Order",
+          "kind": "class",
+          "path": "src/main/scala/com/example/shop/model/Order.scala",
+          "start_line": 6,
+          "end_line": 7,
+          "shown": [
+            {
+              "start": 6,
+              "end": 7
+            }
+          ],
+          "signature": "final case class Order(id: Long, customer: String, lines: List[Line])",
+          "role": "core domain · rank 1",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [
+            {
+              "id": "src/main/scala/com/example/shop/service/OrderService.scala::OrderService.place",
+              "name": "OrderService.place",
+              "path": "src/main/scala/com/example/shop/service/OrderService.scala",
+              "line": 8,
+              "signature": "def place(customer: String, lines: List[Line]): Either[String, Order] ="
+            }
+          ],
+          "callees": [],
+          "n_callers": 1,
+          "n_callees": 0,
+          "score": 0.5223,
+          "narration": {
+            "summary": "`Order` is one of the most central classs here, defined in `src/main/scala/com/example/shop/model/Order.scala`. It is used from 1 place: `OrderService.place`. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 6,
+          "symbol_id": "src/main/scala/com/example/shop/model/Order.scala::Line",
+          "name": "Line",
+          "kind": "class",
+          "path": "src/main/scala/com/example/shop/model/Order.scala",
+          "start_line": 3,
+          "end_line": 5,
+          "shown": [
+            {
+              "start": 3,
+              "end": 5
+            }
+          ],
+          "signature": "final case class Line(sku: String, quantity: Int, unitCents: Long)",
+          "role": "core domain · rank 2",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.2612,
+          "narration": {
+            "summary": "`Line` is one of the most central classs here, defined in `src/main/scala/com/example/shop/model/Order.scala`. Nothing else in the repository uses it directly. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 7,
+          "symbol_id": "src/main/scala/com/example/shop/Routes.scala::Routes.LongVar",
+          "name": "Routes.LongVar",
+          "kind": "class",
+          "path": "src/main/scala/com/example/shop/Routes.scala",
+          "start_line": 10,
+          "end_line": 13,
+          "shown": [
+            {
+              "start": 10,
+              "end": 13
+            }
+          ],
+          "signature": "object LongVar",
+          "role": "core domain · rank 3",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.1945,
+          "narration": {
+            "summary": "`Routes.LongVar` is one of the most central classs here, defined in `src/main/scala/com/example/shop/Routes.scala`. Nothing else in the repository uses it directly. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    },
+    {
+      "kind": "infrastructure",
+      "title": "Infrastructure: storage, clients and configuration",
+      "summary": {
+        "summary": "The persistence, clients and configuration the code above relies on: `OrderStore` and `InMemoryOrderStore`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 8,
+          "symbol_id": "src/main/scala/com/example/shop/store/OrderStore.scala::OrderStore",
+          "name": "OrderStore",
+          "kind": "trait",
+          "path": "src/main/scala/com/example/shop/store/OrderStore.scala",
+          "start_line": 5,
+          "end_line": 7,
+          "shown": [
+            {
+              "start": 5,
+              "end": 7
+            }
+          ],
+          "signature": "trait OrderStore",
+          "role": "infrastructure · rank 1",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [
+            {
+              "id": "src/main/scala/com/example/shop/store/InMemoryOrderStore.scala::InMemoryOrderStore",
+              "name": "InMemoryOrderStore",
+              "path": "src/main/scala/com/example/shop/store/InMemoryOrderStore.scala",
+              "line": 7,
+              "signature": "class InMemoryOrderStore extends OrderStore"
+            }
+          ],
+          "callees": [],
+          "n_callers": 1,
+          "n_callees": 0,
+          "score": 0.54,
+          "narration": {
+            "summary": "`OrderStore` is plumbing the rest of the code relies on: a trait in `src/main/scala/com/example/shop/store/OrderStore.scala`. It is used from 1 place: `InMemoryOrderStore`. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 9,
+          "symbol_id": "src/main/scala/com/example/shop/store/InMemoryOrderStore.scala::InMemoryOrderStore",
+          "name": "InMemoryOrderStore",
+          "kind": "class",
+          "path": "src/main/scala/com/example/shop/store/InMemoryOrderStore.scala",
+          "start_line": 7,
+          "end_line": 14,
+          "shown": [
+            {
+              "start": 7,
+              "end": 14
+            }
+          ],
+          "signature": "class InMemoryOrderStore extends OrderStore",
+          "role": "infrastructure · rank 2",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [
+            {
+              "id": "src/main/scala/com/example/shop/Main.scala::Main.run",
+              "name": "Main.run",
+              "path": "src/main/scala/com/example/shop/Main.scala",
+              "line": 11,
+              "signature": "def run(args: List[String]): IO[ExitCode] ="
+            }
+          ],
+          "callees": [],
+          "n_callers": 1,
+          "n_callees": 0,
+          "score": 0.3163,
+          "narration": {
+            "summary": "`InMemoryOrderStore` is plumbing the rest of the code relies on: a class in `src/main/scala/com/example/shop/store/InMemoryOrderStore.scala`. It is used from 1 place: `Main.run`. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    }
+  ]
+}

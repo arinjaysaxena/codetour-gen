@@ -51,6 +51,12 @@ def resolve_import(
             return resolve_php(importer, ref, index, table)
         case Language.KOTLIN:
             return resolve_kotlin(importer, ref, index, table)
+        case Language.SCALA:
+            # The parser keeps the package path apart from the imported name; the shared
+            # resolver wants the full dotted path of a named import.
+            if ref.name != "*":
+                ref = ref.model_copy(update={"module": f"{ref.module}.{ref.name}"})
+            return resolve_kotlin(importer, ref, index, table, ".scala")
         case Language.CSHARP:
             return resolve_csharp(importer, ref, index, table)
 

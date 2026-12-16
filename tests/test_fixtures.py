@@ -22,6 +22,7 @@ EXPECTED: dict[str, dict[Language, int]] = {
     "rails-app": {Language.RUBY: 8},
     "vapor-app": {Language.SWIFT: 7},
     "crow-app": {Language.CPP: 8},
+    "http4s-app": {Language.SCALA: 6},
 }
 
 MARKERS: dict[str, tuple[str, str]] = {
@@ -34,6 +35,7 @@ MARKERS: dict[str, tuple[str, str]] = {
     "rails-app": ("config/routes.rb", "routes.draw"),
     "vapor-app": ("Sources/App/routes.swift", "app.post("),
     "crow-app": ("src/routes.cpp", "CROW_ROUTE("),
+    "http4s-app": ("src/main/scala/com/example/shop/Routes.scala", "HttpRoutes.of[IO]"),
     "ktor-app": ("src/main/kotlin/com/example/shop/Application.kt", "embeddedServer("),
     "aspnet-app": ("Controllers/OrdersController.cs", "[ApiController]"),
 }

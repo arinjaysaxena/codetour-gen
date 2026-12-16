@@ -73,6 +73,11 @@ EXPECTED: dict[str, list[tuple[str, str, str, str]]] = {
         ("http", "crow", "src/routes.cpp", "POST /orders"),
         ("http", "crow", "src/routes.cpp", "GET /orders/<int>"),
     ],
+    "http4s-app": [
+        ("program", "scala", "src/main/scala/com/example/shop/Main.scala", "object Main"),
+        ("http", "http4s", "src/main/scala/com/example/shop/Routes.scala", "POST /orders"),
+        ("http", "http4s", "src/main/scala/com/example/shop/Routes.scala", "GET /orders/{id}"),
+    ],
     "rust-axum": [
         ("program", "rust", "src/main.rs", "fn main"),
         ("http", "axum", "src/routes.rs", "POST /orders"),
