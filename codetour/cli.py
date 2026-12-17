@@ -33,11 +33,13 @@ from codetour.narrate import ChatClient, NarrationReport, OpenAICompatClient
 from codetour.parse import parse_repo
 from codetour.pipeline import Analysis, analyse, build_tour, tell_tour
 from codetour.plan import (
+    DEFAULT_TOLERANCE,
     DEFAULT_TOP,
     Depth,
     NoChangesError,
     QuestionError,
     Tour,
+    TourQuality,
     format_quality,
     gate_failures,
     measure_tour,
@@ -443,6 +445,16 @@ def quality(
         float | None,
         typer.Option(min=0, max=1, help="Exit 1 when the chapter balance is below this (0 to 1)."),
     ] = None,
+    baseline: Annotated[
+        Path | None,
+        typer.Option(
+            help="Exit 1 when a metric fell against this earlier `quality --json` output.",
+        ),
+    ] = None,
+    tolerance: Annotated[
+        float,
+        typer.Option(min=0, max=1, help="How far a metric may fall below --baseline (0 to 1)."),
+    ] = DEFAULT_TOLERANCE,
     narrate: Annotated[
         bool,
         typer.Option(
@@ -482,6 +494,16 @@ def quality(
     if not path.is_dir():
         typer.echo(f"error: {path} is not a directory", err=True)
         raise typer.Exit(2)
+    previous: TourQuality | None = None
+    if baseline is not None:
+        try:
+            previous = TourQuality.model_validate_json(baseline.read_text(encoding="utf-8"))
+        except OSError as error:
+            typer.echo(f"error: cannot read {baseline}: {error.strerror or error}", err=True)
+            raise typer.Exit(2) from error
+        except ValueError as error:
+            typer.echo(f"error: {baseline} is not a `codetour quality --json` report", err=True)
+            raise typer.Exit(2) from error
     analysis = analyse(
         path,
         max_files=max_files,
@@ -514,6 +536,8 @@ def quality(
                         min_coverage,
                         min_entry_coverage,
                         min_balance,
+                        previous,
+                        tolerance,
                     )
                 )
         except OSError as error:
@@ -524,14 +548,23 @@ def quality(
             junit.parent.mkdir(parents=True, exist_ok=True)
             junit.write_text(
                 quality_junit(
-                    tour.repo, depth.value, result, min_coverage, min_entry_coverage, min_balance
+                    tour.repo,
+                    depth.value,
+                    result,
+                    min_coverage,
+                    min_entry_coverage,
+                    min_balance,
+                    previous,
+                    tolerance,
                 ),
                 encoding="utf-8",
             )
         except OSError as error:
             typer.echo(f"error: cannot write {junit}: {error.strerror or error}", err=True)
             raise typer.Exit(2) from error
-    failures = gate_failures(result, min_coverage, min_entry_coverage, min_balance)
+    failures = gate_failures(
+        result, min_coverage, min_entry_coverage, min_balance, previous, tolerance
+    )
     for _, message in failures:
         typer.echo(f"error: {message}", err=True)
     if failures:

@@ -17,6 +17,7 @@ from codetour.plan.models import (
 )
 from codetour.plan.planner import BUDGETS, Budget, Planner, is_infrastructure, plan_tour
 from codetour.plan.quality import (
+    DEFAULT_TOLERANCE,
     DEFAULT_TOP,
     TourQuality,
     format_quality,
@@ -30,6 +31,7 @@ from codetour.plan.trim import merge_spans, trim_definition
 
 __all__ = [
     "BUDGETS",
+    "DEFAULT_TOLERANCE",
     "DEFAULT_TOP",
     "SCHEMA_VERSION",
     "Budget",

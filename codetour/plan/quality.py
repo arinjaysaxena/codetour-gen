@@ -19,6 +19,7 @@ from codetour.plan.models import Tour
 from codetour.rank import Ranking
 
 DEFAULT_TOP = 20
+DEFAULT_TOLERANCE = 0.02
 _MISSED_LISTED = 5
 _XML_ILLEGAL = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]")
 
@@ -122,11 +123,14 @@ def gate_failures(
     min_coverage: float | None = None,
     min_entry_coverage: float | None = None,
     min_balance: float | None = None,
+    baseline: TourQuality | None = None,
+    tolerance: float = DEFAULT_TOLERANCE,
 ) -> list[tuple[str, str]]:
     """The quality gates that are set and not met, as ``(type, message)`` pairs.
 
     A repository with no detected entry point has nothing to tour, so ``min_entry_coverage``
-    is not applied to it.
+    is not applied to it. With a ``baseline``, every coverage metric that fell by more than
+    ``tolerance`` is one more failure.
     """
     q = quality
     failures: list[tuple[str, str]] = []
@@ -157,6 +161,45 @@ def gate_failures(
                 f"chapter balance {q.chapter_balance:.2f} is below --min-balance {min_balance:.2f}",
             )
         )
+    if baseline is not None:
+        failures.extend(_regressions(q, baseline, tolerance))
+    return failures
+
+
+def _regressions(
+    quality: TourQuality, baseline: TourQuality, tolerance: float
+) -> list[tuple[str, str]]:
+    """The metrics that fell against ``baseline`` by more than ``tolerance``."""
+    metrics: list[tuple[str, str, float | None, float | None]] = [
+        (
+            "importance coverage",
+            "importance-regression",
+            quality.importance_coverage,
+            baseline.importance_coverage,
+        ),
+        ("symbol coverage", "symbol-regression", quality.symbol_coverage, baseline.symbol_coverage),
+        ("file coverage", "file-regression", quality.file_coverage, baseline.file_coverage),
+        (
+            "entry point coverage",
+            "entry-regression",
+            quality.entry_coverage,
+            baseline.entry_coverage,
+        ),
+        (
+            "chapter balance",
+            "balance-regression",
+            quality.chapter_balance,
+            baseline.chapter_balance,
+        ),
+    ]
+    failures: list[tuple[str, str]] = []
+    for label, kind, now, before in metrics:
+        if now is None or before is None:
+            continue  # no entry point on one side: nothing to compare
+        if before - now > tolerance + 1e-9:
+            failures.append(
+                (kind, f"{label} fell from {before:.2f} to {now:.2f} against the baseline")
+            )
     return failures
 
 
@@ -167,6 +210,8 @@ def quality_markdown(
     min_coverage: float | None = None,
     min_entry_coverage: float | None = None,
     min_balance: float | None = None,
+    baseline: TourQuality | None = None,
+    tolerance: float = DEFAULT_TOLERANCE,
 ) -> str:
     """The quality report as Markdown for the GitHub job summary page."""
 
@@ -207,9 +252,12 @@ def quality_markdown(
             f"against a minimum of {pct(min_coverage)}.",
         ]
     extra = [
-        (name, message) for name, message in gate_failures(q, None, min_entry_coverage, min_balance)
+        (name, message)
+        for name, message in gate_failures(
+            q, None, min_entry_coverage, min_balance, baseline, tolerance
+        )
     ]
-    if min_entry_coverage is not None or min_balance is not None:
+    if min_entry_coverage is not None or min_balance is not None or baseline is not None:
         if extra:
             lines += ["", "**Further gates failed:**", ""]
             lines += [f"- {cell(message)}" for _, message in extra]
@@ -228,6 +276,8 @@ def quality_junit(
     min_coverage: float | None = None,
     min_entry_coverage: float | None = None,
     min_balance: float | None = None,
+    baseline: TourQuality | None = None,
+    tolerance: float = DEFAULT_TOLERANCE,
 ) -> str:
     """The quality result as JUnit XML for CI test views.
 
@@ -237,7 +287,7 @@ def quality_junit(
     """
     q = quality
     name = quoteattr(_XML_ILLEGAL.sub("", f"{repo} importance coverage ({depth})"))
-    failures = gate_failures(q, min_coverage, min_entry_coverage, min_balance)
+    failures = gate_failures(q, min_coverage, min_entry_coverage, min_balance, baseline, tolerance)
     failed = bool(failures)
     report = escape(_XML_ILLEGAL.sub("", "\n".join(format_quality(repo, depth, q))))
     lines = [

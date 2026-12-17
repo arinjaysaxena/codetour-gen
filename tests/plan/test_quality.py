@@ -330,3 +330,70 @@ def test_quality_command_gates_on_entry_coverage_and_balance(tmp_path: Path) -> 
         assert 'type="unbalanced"' in junit.read_text(encoding="utf-8")
     low = runner.invoke(app, ["quality", repo, "--no-cache", "--min-entry-coverage", "2"])
     assert low.exit_code != 0  # out of range is a usage error
+
+
+def test_baseline_flags_every_metric_that_fell_beyond_the_tolerance() -> None:
+    from codetour.plan import gate_failures
+
+    before = _quality(importance_coverage=0.9, entry_coverage=0.5, chapter_balance=0.9)
+    assert gate_failures(before, baseline=before) == []
+    improved = _quality(importance_coverage=0.95, entry_coverage=0.75, chapter_balance=0.95)
+    assert gate_failures(improved, baseline=before) == []  # an improvement is never a failure
+    worse = _quality(importance_coverage=0.7, entry_coverage=0.25, chapter_balance=0.9)
+    failures = gate_failures(worse, baseline=before)
+    assert [kind for kind, _ in failures] == [
+        "importance-regression",
+        "entry-regression",
+    ]
+    assert failures[0][1] == "importance coverage fell from 0.90 to 0.70 against the baseline"
+    edge = _quality(importance_coverage=0.88, entry_coverage=0.5, chapter_balance=0.9)
+    assert gate_failures(edge, baseline=before) == []  # exactly the tolerance is allowed
+    assert gate_failures(edge, baseline=before, tolerance=0.0) != []
+
+
+def test_baseline_skips_entry_coverage_when_either_side_has_no_entry_point() -> None:
+    from codetour.plan import gate_failures
+
+    some = _quality(entry_coverage=0.5)
+    none = _quality(entry_coverage=None, entry_points=0, entry_points_toured=0)
+    assert gate_failures(none, baseline=some) == []
+    assert gate_failures(some, baseline=none) == []
+
+
+def test_quality_command_gates_against_a_saved_baseline(tmp_path: Path) -> None:
+    runner = CliRunner()
+    repo = str(FIXTURES / "go-cli")
+    saved = runner.invoke(app, ["quality", repo, "--no-cache", "--json"])
+    baseline = tmp_path / "baseline.json"
+    baseline.write_text(saved.output, encoding="utf-8")
+    same = runner.invoke(app, ["quality", repo, "--no-cache", "--baseline", str(baseline)])
+    assert same.exit_code == 0, same.output
+    # A baseline that was better than anything reachable makes the run fail.
+    data = json.loads(saved.output)
+    assert data["importance_coverage"] < 0.95  # the fixture leaves room to claim a better baseline
+    data.update(importance_coverage=1.0, symbol_coverage=1.0)
+    baseline.write_text(json.dumps(data), encoding="utf-8")
+    junit = tmp_path / "q.xml"
+    worse = runner.invoke(
+        app, ["quality", repo, "--no-cache", "--baseline", str(baseline), "--junit", str(junit)]
+    )
+    assert worse.exit_code == 1
+    assert "against the baseline" in worse.output
+    assert "-regression" in junit.read_text(encoding="utf-8")
+    loose = runner.invoke(
+        app, ["quality", repo, "--no-cache", "--baseline", str(baseline), "--tolerance", "1"]
+    )
+    assert loose.exit_code == 0, loose.output
+
+
+def test_quality_baseline_must_be_a_readable_quality_report(tmp_path: Path) -> None:
+    runner = CliRunner()
+    repo = str(FIXTURES / "go-cli")
+    missing = runner.invoke(app, ["quality", repo, "--baseline", str(tmp_path / "none.json")])
+    assert missing.exit_code == 2
+    assert "cannot read" in missing.output
+    junk = tmp_path / "junk.json"
+    junk.write_text("{}", encoding="utf-8")
+    bad = runner.invoke(app, ["quality", repo, "--baseline", str(junk)])
+    assert bad.exit_code == 2
+    assert "is not a `codetour quality --json` report" in bad.output

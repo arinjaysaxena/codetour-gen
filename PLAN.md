@@ -81,3 +81,4 @@ Rules for v1:
 - [x] More languages: C and C++ (one grammar; `#include` resolution, Crow and cpp-httplib routes)
 - [x] Scala support: parsing, package import resolution, `App`/`IOApp`/`main`, http4s and Scalatra entry points, fixture tour
 - [x] Elixir support: parsing, module-path import resolution, `use Application`/`Mix.Task`, Phoenix and Plug routes, fixture tour
+- [x] Catch tours that got worse: `codetour quality --baseline <file>` fails on a drop in any coverage metric or the balance
