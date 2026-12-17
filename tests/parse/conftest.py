@@ -94,3 +94,8 @@ def elixir() -> Parse:
 @pytest.fixture
 def lua() -> Parse:
     return lambda src: parse_source(dedent(src).encode(), Language.LUA)
+
+
+@pytest.fixture
+def dart() -> Parse:
+    return lambda src: parse_source(dedent(src).encode(), Language.DART)

@@ -64,6 +64,8 @@ class LanguageSpec:
     """True for a reference match that is really part of a definition's header."""
     merge_clauses: bool = False
     """Fold definitions with one qualified name (function clauses) into the first one."""
+    tail: Callable[[Node], Node | None] | None = None
+    """The node that ends a definition whose body is a sibling of its header (Dart methods)."""
 
 
 def _text(node: Node) -> str:
@@ -130,6 +132,9 @@ def content_hash(data: bytes) -> str:
 class _RawSymbol:
     node: Node
     outer: Node
+    end_byte: int
+    end_row: int
+    end_column: int
     name: str
     kind: SymbolKind | None  # None for scopes
     receiver: str | None
@@ -170,10 +175,16 @@ def parse_source(
                     break
                 seen_defs.add(key)
                 receiver = captures.get("receiver")
+                outer = spec.outer(node)
+                tail = spec.tail(node) if spec.tail is not None else None
+                end = tail if tail is not None else node
                 raws.append(
                     _RawSymbol(
                         node=node,
-                        outer=spec.outer(node),
+                        outer=outer,
+                        end_byte=max(outer.end_byte, end.end_byte),
+                        end_row=end.end_point.row,
+                        end_column=end.end_point.column,
                         name=name,
                         kind=SymbolKind(kind_name) if category == "definition" else None,
                         receiver=_spelled(receiver[0], spec) if receiver else None,
@@ -193,17 +204,20 @@ def parse_source(
     )
 
 
-def _last_line(node: Node) -> int:
-    """1-based last line of a node; an indentation-based body ends at column 0 of the next line."""
-    row, column = node.end_point
-    return row if column == 0 and row > node.start_point.row else row + 1
+def _end_line(row: int, column: int, start_row: int) -> int:
+    """1-based last line; an indentation-based body ends at column 0 of the next line."""
+    return row if column == 0 and row > start_row else row + 1
 
 
-def _contains(outer: Node, inner: Node) -> bool:
+def _last_line(raw: _RawSymbol) -> int:
+    return _end_line(raw.end_row, raw.end_column, raw.node.start_point.row)
+
+
+def _contains(outer: _RawSymbol, inner: _RawSymbol) -> bool:
     """True when ``inner`` lies strictly inside ``outer`` (identical spans are siblings)."""
-    if (outer.start_byte, outer.end_byte) == (inner.start_byte, inner.end_byte):
+    if (outer.outer.start_byte, outer.end_byte) == (inner.outer.start_byte, inner.end_byte):
         return False
-    return outer.start_byte <= inner.start_byte and inner.end_byte <= outer.end_byte
+    return outer.outer.start_byte <= inner.outer.start_byte and inner.end_byte <= outer.end_byte
 
 
 def _assemble_symbols(
@@ -214,14 +228,14 @@ def _assemble_symbols(
     Returns the symbols (in source order) plus ``(start, end, qualified_name)`` spans of every
     emitted symbol, used to find the innermost symbol around each reference.
     """
-    raws.sort(key=lambda r: (r.outer.start_byte, -r.outer.end_byte))
+    raws.sort(key=lambda r: (r.outer.start_byte, -r.end_byte))
     stack: list[tuple[_RawSymbol, str, SymbolKind]] = []
     symbols: list[Symbol] = []
     owners: list[tuple[int, int, str]] = []
 
     by_qualified: dict[str, int] = {}  # clause folding: qualified name -> index in ``symbols``
     for raw in raws:
-        while stack and not _contains(stack[-1][0].outer, raw.outer):
+        while stack and not _contains(stack[-1][0], raw):
             stack.pop()
         parent_q = stack[-1][1] if stack else None
         parent_kind = stack[-1][2] if stack else None  # scopes count as classes
@@ -233,7 +247,7 @@ def _assemble_symbols(
             qualified = f"{parent_q}.{raw.name}" if parent_q else raw.name
 
         if raw.kind is None:  # scope: qualifies children only
-            owners.append((raw.outer.start_byte, raw.outer.end_byte, qualified))
+            owners.append((raw.outer.start_byte, raw.end_byte, qualified))
             stack.append((raw, qualified, SymbolKind.CLASS))
             continue
 
@@ -244,8 +258,8 @@ def _assemble_symbols(
         if spec.merge_clauses and kind in (SymbolKind.FUNCTION, SymbolKind.METHOD):
             first = by_qualified.get(qualified)
             if first is not None:  # another clause of a function already seen
-                symbols[first] = symbols[first].model_copy(update={"end_line": _last_line(node)})
-                owners.append((raw.outer.start_byte, raw.outer.end_byte, qualified))
+                symbols[first] = symbols[first].model_copy(update={"end_line": _last_line(raw)})
+                owners.append((raw.outer.start_byte, raw.end_byte, qualified))
                 continue
             by_qualified[qualified] = len(symbols)
         symbols.append(
@@ -254,14 +268,14 @@ def _assemble_symbols(
                 qualified_name=qualified,
                 kind=kind,
                 start_line=node.start_point.row + 1,
-                end_line=_last_line(node),
+                end_line=_last_line(raw),
                 signature=_signature(node, source),
                 exported=spec.exported(node, raw.name),
                 parent=parent_q,
                 decorators=spec.decorators(node),
             )
         )
-        owners.append((raw.outer.start_byte, raw.outer.end_byte, qualified))
+        owners.append((raw.outer.start_byte, raw.end_byte, qualified))
         stack.append((raw, qualified, kind))
     return symbols, owners
 

@@ -77,6 +77,10 @@ def grammar_pointer(language: Language, *, tsx: bool = False) -> object:
         import tree_sitter_lua
 
         return tree_sitter_lua.language()
+    if language is Language.DART:
+        import tree_sitter_dart
+
+        return tree_sitter_dart.language()
     if language is Language.RUBY:
         import tree_sitter_ruby
 
@@ -488,6 +492,44 @@ def _lua_exported(node: Node, _name: str) -> bool:
     return first is None or first.type != "function_definition"
 
 
+# --- Dart -----------------------------------------------------------------------------------
+
+
+def _dart_exported(_node: Node, name: str) -> bool:
+    """Dart privacy is a leading underscore on the name."""
+    return not name.startswith("_")
+
+
+def _dart_decorators(node: Node) -> tuple[str, ...]:
+    """Annotations are siblings that precede the declaration (``@override``, ``@immutable``)."""
+    names: list[str] = []
+    sibling = node.prev_sibling
+    while sibling is not None and sibling.type == "annotation":
+        names.append(_squash(_text(sibling)).removeprefix("@").split("(")[0])
+        sibling = sibling.prev_sibling
+    return tuple(reversed(names))
+
+
+def _dart_tail(node: Node) -> Node | None:
+    """The body that follows a signature; an abstract member has none."""
+    following = node.next_sibling
+    return following if following is not None and following.type == "function_body" else None
+
+
+def _dart_module_text(node: Node) -> str:
+    """``'package:shop/a.dart'`` without the quotes."""
+    return _text(node).strip().strip("\"'")
+
+
+def _dart_skip_reference(node: Node) -> bool:
+    """Only the first call of a chain has a known receiver: ``c`` in ``a.b().c()`` has none."""
+    name = node.prev_sibling
+    if name is None or name.type != "selector":
+        return False
+    before = name.prev_sibling
+    return before is not None and before.type == "selector"
+
+
 # --- Registry -------------------------------------------------------------------------------
 
 _Exported = Callable[[Node, str], bool]
@@ -502,6 +544,7 @@ def _spec(
     capture_text: Callable[[Node], str] | None = None,
     skip_reference: Callable[[Node], bool] | None = None,
     merge_clauses: bool = False,
+    tail: Callable[[Node], Node | None] | None = None,
 ) -> LanguageSpec:
     return LanguageSpec(
         query_file=query,
@@ -512,6 +555,7 @@ def _spec(
         capture_text=capture_text,
         skip_reference=skip_reference,
         merge_clauses=merge_clauses,
+        tail=tail,
     )
 
 
@@ -537,6 +581,15 @@ SPECS: dict[Language, LanguageSpec] = {
         _ex_text,
         _ex_skip_reference,
         merge_clauses=True,
+    ),
+    Language.DART: _spec(
+        "dart.scm",
+        _dart_decorators,
+        _dart_exported,
+        _identity,
+        _dart_module_text,
+        skip_reference=_dart_skip_reference,
+        tail=_dart_tail,
     ),
     Language.LUA: _spec("lua.scm", _no_decorators, _lua_exported, _identity),
     Language.CPP: _spec("cpp.scm", _no_decorators, _cpp_exported, _identity),

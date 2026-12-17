@@ -1,0 +1,311 @@
+{
+  "schema_version": 1,
+  "repo": "shelf-app",
+  "depth": "standard",
+  "stats": {
+    "files": 6,
+    "symbols": 27,
+    "entry_points": 4,
+    "stops": 7
+  },
+  "chapters": [
+    {
+      "kind": "entry",
+      "title": "Entry: where execution starts",
+      "summary": {
+        "summary": "2 places where execution or requests enter: `main` and `OrderApi.handler`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 1,
+          "symbol_id": "bin/server.dart::main",
+          "name": "main",
+          "kind": "function",
+          "path": "bin/server.dart",
+          "start_line": 7,
+          "end_line": 13,
+          "shown": [
+            {
+              "start": 7,
+              "end": 13
+            }
+          ],
+          "signature": "Future<void> main(List<String> args)",
+          "role": "program entry · void main",
+          "entry": {
+            "kind": "program",
+            "framework": "dart",
+            "label": "void main"
+          },
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [
+            {
+              "id": "lib/src/services/store.dart::Store.open",
+              "name": "Store.open",
+              "path": "lib/src/services/store.dart",
+              "line": 10,
+              "signature": "factory Store.open(String path)"
+            }
+          ],
+          "n_callers": 0,
+          "n_callees": 1,
+          "score": 0.1667,
+          "narration": {
+            "summary": "Execution starts in `main` (void main). It relies on `Store.open`.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 2,
+          "symbol_id": "lib/src/routes.dart::OrderApi.handler",
+          "name": "OrderApi.handler",
+          "kind": "method",
+          "path": "lib/src/routes.dart",
+          "start_line": 16,
+          "end_line": 22,
+          "shown": [
+            {
+              "start": 16,
+              "end": 22
+            }
+          ],
+          "signature": "Handler get handler",
+          "role": "http entry · GET /",
+          "entry": {
+            "kind": "http",
+            "framework": "shelf",
+            "label": "GET /"
+          },
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.1667,
+          "narration": {
+            "summary": "`OrderApi.handler` handles `GET /` (shelf). It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    },
+    {
+      "kind": "domain",
+      "title": "Core domain: the model and its rules",
+      "summary": {
+        "summary": "The highest-ranked models and services that the flow touches or leans on: `InvalidOrder`, `Order`, `OrderService` and `formatMoney`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 3,
+          "symbol_id": "lib/src/models/order.dart::InvalidOrder",
+          "name": "InvalidOrder",
+          "kind": "class",
+          "path": "lib/src/models/order.dart",
+          "start_line": 3,
+          "end_line": 7,
+          "shown": [
+            {
+              "start": 3,
+              "end": 7
+            }
+          ],
+          "signature": "class InvalidOrder implements Exception",
+          "role": "core domain · rank 1",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [
+            {
+              "id": "lib/src/models/order.dart::Order.Order",
+              "name": "Order.Order",
+              "path": "lib/src/models/order.dart",
+              "line": 11,
+              "signature": "Order({required this.id, required this.customer, required this.cents})"
+            }
+          ],
+          "callees": [],
+          "n_callers": 1,
+          "n_callees": 0,
+          "score": 0.1667,
+          "narration": {
+            "summary": "`InvalidOrder` is one of the most central classs here, defined in `lib/src/models/order.dart`. It is used from 1 place: `Order.Order`. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 4,
+          "symbol_id": "lib/src/models/order.dart::Order",
+          "name": "Order",
+          "kind": "class",
+          "path": "lib/src/models/order.dart",
+          "start_line": 10,
+          "end_line": 34,
+          "shown": [
+            {
+              "start": 10,
+              "end": 10
+            },
+            {
+              "start": 13,
+              "end": 13
+            },
+            {
+              "start": 18,
+              "end": 18
+            },
+            {
+              "start": 32,
+              "end": 32
+            }
+          ],
+          "signature": "class Order",
+          "role": "core domain · rank 2",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [
+            {
+              "id": "lib/src/models/order.dart::Order.fromJson",
+              "name": "Order.fromJson",
+              "path": "lib/src/models/order.dart",
+              "line": 17,
+              "signature": "factory Order.fromJson(Map<String, dynamic> json)"
+            }
+          ],
+          "callees": [],
+          "n_callers": 1,
+          "n_callees": 0,
+          "score": 0.1667,
+          "narration": {
+            "summary": "`Order` is one of the most central classs here, defined in `lib/src/models/order.dart`. It is used from 1 place: `Order.fromJson`. It does not depend on other code in this repository.",
+            "watch_out": [
+              "Only the key 4 of its 25 lines are shown."
+            ],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 5,
+          "symbol_id": "lib/src/services/order_service.dart::OrderService",
+          "name": "OrderService",
+          "kind": "class",
+          "path": "lib/src/services/order_service.dart",
+          "start_line": 5,
+          "end_line": 22,
+          "shown": [
+            {
+              "start": 5,
+              "end": 22
+            }
+          ],
+          "signature": "class OrderService",
+          "role": "core domain · rank 3",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.1667,
+          "narration": {
+            "summary": "`OrderService` is one of the most central classs here, defined in `lib/src/services/order_service.dart`. Nothing else in the repository uses it directly. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 6,
+          "symbol_id": "lib/src/util/money.dart::formatMoney",
+          "name": "formatMoney",
+          "kind": "function",
+          "path": "lib/src/util/money.dart",
+          "start_line": 1,
+          "end_line": 5,
+          "shown": [
+            {
+              "start": 1,
+              "end": 5
+            }
+          ],
+          "signature": "String formatMoney(int cents)",
+          "role": "core domain · rank 4",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.1667,
+          "narration": {
+            "summary": "`formatMoney` is one of the most central functions here, defined in `lib/src/util/money.dart`. Nothing else in the repository uses it directly. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    },
+    {
+      "kind": "infrastructure",
+      "title": "Infrastructure: storage, clients and configuration",
+      "summary": {
+        "summary": "The persistence, clients and configuration the code above relies on: `Store`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 7,
+          "symbol_id": "lib/src/services/store.dart::Store",
+          "name": "Store",
+          "kind": "class",
+          "path": "lib/src/services/store.dart",
+          "start_line": 7,
+          "end_line": 38,
+          "shown": [
+            {
+              "start": 7,
+              "end": 7
+            },
+            {
+              "start": 20,
+              "end": 20
+            }
+          ],
+          "signature": "class Store",
+          "role": "infrastructure · rank 1",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.1667,
+          "narration": {
+            "summary": "`Store` is plumbing the rest of the code relies on: a class in `lib/src/services/store.dart`. Nothing else in the repository uses it directly. It does not depend on other code in this repository.",
+            "watch_out": [
+              "Only the key 2 of its 32 lines are shown."
+            ],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    }
+  ]
+}

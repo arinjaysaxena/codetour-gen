@@ -376,6 +376,63 @@ class TestLua:
         ]
 
 
+class TestDart:
+    def test_main_of_executables_and_flutter_apps(self) -> None:
+        out = detect(
+            {
+                "bin/server.dart": "void main(List<String> args) {}\n",
+                "lib/main.dart": "import 'package:flutter/material.dart';\nvoid main() { runApp(App()); }\n",
+                "lib/src/util.dart": "void main() {}\n",
+                "tool/gen.dart": "Future<void> main() async {}\n",
+            }
+        )
+        assert sorted((e.path, e.kind.value, e.framework, e.label) for e in out) == [
+            ("bin/server.dart", "program", "dart", "void main"),
+            ("lib/main.dart", "ui", "flutter", "runApp"),
+            ("tool/gen.dart", "program", "dart", "void main"),
+        ]
+
+    def test_shelf_router_routes_need_the_import(self) -> None:
+        source = (
+            "final router = Router();\n"
+            "router.get('/', _index);\n"
+            "router.post('/orders', _create);\n"
+            "router.get('/orders/<id>', _show);\n"
+            "router.all('/<ignored|.*>', _fallback);\n"
+            "cache.get('not a path');\n"
+            "@Route.delete('/orders/<id|[0-9]+>')\n"
+            "Response remove(Request r) => Response.ok('');\n"
+        )
+        assert detect({"lib/api.dart": source}) == []
+        found = detect(
+            {"lib/api.dart": "import 'package:shelf_router/shelf_router.dart';\n" + source}
+        )
+        assert summary(found) == [
+            ("http", "shelf", "GET /"),
+            ("http", "shelf", "POST /orders"),
+            ("http", "shelf", "GET /orders/:id"),
+            ("http", "shelf", "ANY /:ignored"),
+            ("http", "shelf", "DELETE /orders/:id"),
+        ]
+
+    def test_dart_frog_routes_are_files_below_routes(self) -> None:
+        handler = "import 'package:dart_frog/dart_frog.dart';\nResponse onRequest(RequestContext c) => Response();\n"
+        out = detect(
+            {
+                "routes/index.dart": handler,
+                "routes/orders/[id].dart": handler,
+                "routes/orders/index.dart": handler,
+                "routes/helper.dart": "import 'package:dart_frog/dart_frog.dart';\nint x() => 1;\n",
+                "lib/routes/other.dart": handler,
+            }
+        )
+        assert [(e.path, e.label) for e in out] == [
+            ("routes/index.dart", "ANY /"),
+            ("routes/orders/[id].dart", "ANY /orders/:id"),
+            ("routes/orders/index.dart", "ANY /orders"),
+        ]
+
+
 class TestElixir:
     def test_application_mix_task_and_main(self) -> None:
         out = detect(

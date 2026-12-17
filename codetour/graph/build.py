@@ -35,7 +35,9 @@ CLASS_LIKE = frozenset(
         SymbolKind.TYPE_ALIAS,
     }
 )
-_IMPLICIT_SELF = frozenset({Language.SWIFT, Language.CPP, Language.SCALA, Language.ELIXIR})
+_IMPLICIT_SELF = frozenset(
+    {Language.SWIFT, Language.CPP, Language.SCALA, Language.ELIXIR, Language.DART}
+)
 SELF_NAMES = frozenset({"self", "this", "cls", "super"})
 _SEGMENT = re.compile(r"::|\.")
 _MAX_MRO = 8

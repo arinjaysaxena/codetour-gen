@@ -1,0 +1,8 @@
+name: shop
+description: A small order service.
+version: 1.0.0
+environment:
+  sdk: ^3.4.0
+dependencies:
+  shelf: ^1.4.0
+  shelf_router: ^1.1.0

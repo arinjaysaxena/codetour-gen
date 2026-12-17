@@ -564,3 +564,63 @@ def test_lua_rocks_and_the_standard_library_are_external(make_repo: MakeRepo) ->
 def test_lua_a_module_never_resolves_to_itself(make_repo: MakeRepo) -> None:
     repo = make_repo({"init.lua": 'local self = require("init")\n'})
     assert repo.of("init.lua", "init").status is ResolveStatus.EXTERNAL
+
+
+DART = {
+    "bin/server.dart": (
+        "import 'dart:io';\n"
+        "import 'package:shop/src/routes.dart';\n"
+        "import 'package:shop/src/missing.dart';\n"
+        "import 'package:shelf/shelf.dart';\n"
+        "import 'package:shop/src/util.dart' as util;\n"
+        "import '../lib/src/models.dart';\n"
+        "import 'nowhere.dart';\n"
+    ),
+    "lib/src/routes.dart": "class Routes {}\n",
+    "lib/src/util.dart": "String f() => '';\n",
+    "lib/src/models.dart": "class M {}\n",
+    "packages/other/lib/other.dart": "class Other {}\n",
+    "packages/other/bin/run.dart": "import 'package:other/other.dart';\n",
+}
+DART_CONFIGS = {
+    "pubspec.yaml": "name: shop\nversion: 1.0.0\n",
+    "packages/other/pubspec.yaml": 'name: "other"\n',
+}
+
+
+def test_dart_package_uris_resolve_through_the_pubspec_name(make_repo: MakeRepo) -> None:
+    repo = make_repo(DART, DART_CONFIGS)
+    routes = repo.of("bin/server.dart", "package:shop/src/routes.dart")
+    assert routes.targets == ("lib/src/routes.dart",)
+    assert routes.confidence is Confidence.HIGH
+    assert routes.is_module
+    aliased = repo.of("bin/server.dart", "package:shop/src/util.dart")
+    assert aliased.targets == ("lib/src/util.dart",)
+    assert aliased.reference.alias == "util"
+
+
+def test_dart_packages_of_a_monorepo_resolve_to_their_own_lib(make_repo: MakeRepo) -> None:
+    repo = make_repo(DART, DART_CONFIGS)
+    other = repo.of("packages/other/bin/run.dart", "package:other/other.dart")
+    assert other.targets == ("packages/other/lib/other.dart",)
+
+
+def test_dart_relative_uris_resolve_against_the_importing_file(make_repo: MakeRepo) -> None:
+    repo = make_repo(DART, DART_CONFIGS)
+    assert repo.of("bin/server.dart", "../lib/src/models.dart").targets == ("lib/src/models.dart",)
+    missing = repo.of("bin/server.dart", "nowhere.dart")
+    assert missing.status is ResolveStatus.UNRESOLVED
+
+
+def test_dart_sdk_and_dependency_packages_are_external(make_repo: MakeRepo) -> None:
+    repo = make_repo(DART, DART_CONFIGS)
+    assert repo.of("bin/server.dart", "dart:io").status is ResolveStatus.EXTERNAL
+    assert repo.of("bin/server.dart", "package:shelf/shelf.dart").status is ResolveStatus.EXTERNAL
+
+
+def test_dart_package_file_missing_from_an_own_package_is_unresolved(
+    make_repo: MakeRepo,
+) -> None:
+    repo = make_repo(DART, DART_CONFIGS)
+    r = repo.of("bin/server.dart", "package:shop/src/missing.dart")
+    assert r.status is ResolveStatus.UNRESOLVED

@@ -17,6 +17,7 @@ const LANGUAGES: Record<string, { id: string; load: () => Promise<unknown> }> = 
   swift: { id: 'swift', load: () => import('shiki/langs/swift.mjs') },
   scala: { id: 'scala', load: () => import('shiki/langs/scala.mjs') },
   ex: { id: 'elixir', load: () => import('shiki/langs/elixir.mjs') },
+  dart: { id: 'dart', load: () => import('shiki/langs/dart.mjs') },
   lua: { id: 'lua', load: () => import('shiki/langs/lua.mjs') },
   c: { id: 'c', load: () => import('shiki/langs/c.mjs') },
   cpp: { id: 'cpp', load: () => import('shiki/langs/cpp.mjs') },

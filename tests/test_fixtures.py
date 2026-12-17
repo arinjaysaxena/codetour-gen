@@ -25,6 +25,7 @@ EXPECTED: dict[str, dict[Language, int]] = {
     "http4s-app": {Language.SCALA: 6},
     "phoenix-app": {Language.ELIXIR: 9},
     "lapis-app": {Language.LUA: 7},
+    "shelf-app": {Language.DART: 6},
 }
 
 MARKERS: dict[str, tuple[str, str]] = {
@@ -40,6 +41,7 @@ MARKERS: dict[str, tuple[str, str]] = {
     "http4s-app": ("src/main/scala/com/example/shop/Routes.scala", "HttpRoutes.of[IO]"),
     "phoenix-app": ("lib/shop_web/router.ex", "use ShopWeb, :router"),
     "lapis-app": ("app.lua", "lapis.Application()"),
+    "shelf-app": ("lib/src/routes.dart", "Router()"),
     "ktor-app": ("src/main/kotlin/com/example/shop/Application.kt", "embeddedServer("),
     "aspnet-app": ("Controllers/OrdersController.cs", "[ApiController]"),
 }

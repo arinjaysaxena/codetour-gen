@@ -6,6 +6,7 @@ from collections.abc import Sequence
 
 from codetour.graph._cpp import resolve_cpp
 from codetour.graph._csharp import resolve_csharp
+from codetour.graph._dart import resolve_dart
 from codetour.graph._elixir import resolve_elixir
 from codetour.graph._go import resolve_go
 from codetour.graph._java import resolve_java
@@ -63,6 +64,8 @@ def resolve_import(
             return resolve_csharp(importer, ref, index, table)
         case Language.ELIXIR:
             return resolve_elixir(importer, ref, index, table)
+        case Language.DART:
+            return resolve_dart(importer, ref, index)
         case Language.LUA:
             return resolve_lua(importer, ref, index)
 

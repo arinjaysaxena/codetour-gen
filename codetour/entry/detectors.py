@@ -712,6 +712,90 @@ def lapis_routes(view: FileView) -> Iterator[EntryPoint]:
         yield _entry(view, "lapis", EntryKind.HTTP, "lapis", line, f"ANY {_join('', m['path'])}")
 
 
+_FLUTTER_RUN_APP = re.compile(r"\brunApp\s*\(")
+_SHELF_ROUTE = re.compile(
+    r"""\b\w+\s*\.\s*(?P<verb>get|post|put|delete|patch|all)\s*\(\s*(?P<q>['"])(?P<path>/[^'"]*)(?P=q)"""
+)
+_SHELF_ANNOTATION = re.compile(
+    r"""@Route\s*\.\s*(?P<verb>get|post|put|delete|patch|all)\s*\(\s*(?P<q>['"])(?P<path>/[^'"]*)(?P=q)"""
+)
+_DART_FROG_ROUTE = re.compile(r"^routes/(?P<route>.*)\.dart$")
+
+
+def dart_main(view: FileView) -> Iterator[EntryPoint]:
+    """A top-level ``main`` of an executable (``bin/``, ``tool/``) or a Flutter app."""
+    if view.parse.language is not Language.DART:
+        return
+    for sym in _top_level(view, "main"):
+        runs_app = bool(_FLUTTER_RUN_APP.search(view.text))
+        if runs_app:
+            yield _entry(
+                view,
+                "flutter",
+                EntryKind.UI,
+                "flutter",
+                sym.start_line,
+                "runApp",
+                sym.qualified_name,
+            )
+        elif (
+            view.path.startswith(("bin/", "tool/"))
+            or "/bin/" in view.path
+            or view.path == "lib/main.dart"
+        ):
+            yield _entry(
+                view,
+                "dart_main",
+                EntryKind.PROGRAM,
+                "dart",
+                sym.start_line,
+                "void main",
+                sym.qualified_name,
+            )
+
+
+def _shelf_path(path: str) -> str:
+    """``/orders/<id>`` (shelf_router) as ``/orders/:id``."""
+    return _join("", re.sub(r"<(\w+)(?:\|[^>]*)?>", r":\1", path))
+
+
+def shelf_routes(view: FileView) -> Iterator[EntryPoint]:
+    """``shelf_router``: ``router.get(path, handler)`` and ``@Route.get(path)`` handlers."""
+    if view.parse.language is not Language.DART or not view.imports("package:shelf_router"):
+        return
+    for m, line in view.finditer(_SHELF_ROUTE):
+        verb = "ANY" if m["verb"] == "all" else m["verb"].upper()
+        yield _entry(
+            view, "shelf", EntryKind.HTTP, "shelf", line, f"{verb} {_shelf_path(m['path'])}"
+        )
+    for m, line in view.finditer(_SHELF_ANNOTATION):
+        verb = "ANY" if m["verb"] == "all" else m["verb"].upper()
+        yield _entry(
+            view, "shelf", EntryKind.HTTP, "shelf", line, f"{verb} {_shelf_path(m['path'])}"
+        )
+
+
+def dart_frog_routes(view: FileView) -> Iterator[EntryPoint]:
+    """Dart Frog: every file below ``routes/`` with an ``onRequest`` handler is a route."""
+    if view.parse.language is not Language.DART:
+        return
+    match = _DART_FROG_ROUTE.match(view.path)
+    if match is None or not view.imports("package:dart_frog"):
+        return
+    for sym in _top_level(view, "onRequest"):
+        route = re.sub(r"\[(\w+)\]", r":\1", match["route"])
+        route = re.sub(r"(?:^|/)index$", "", route)
+        yield _entry(
+            view,
+            "dart_frog",
+            EntryKind.HTTP,
+            "dart_frog",
+            sym.start_line,
+            f"ANY {_join('', route)}",
+            sym.qualified_name,
+        )
+
+
 def csharp_main(view: FileView) -> Iterator[EntryPoint]:
     if view.parse.language is not Language.CSHARP:
         return
@@ -1196,6 +1280,9 @@ DETECTORS: tuple[Detector, ...] = (
     Detector("lua_main", lua_main),
     Detector("love2d", love2d_main),
     Detector("lapis", lapis_routes),
+    Detector("dart_main", dart_main),
+    Detector("shelf", shelf_routes),
+    Detector("dart_frog", dart_frog_routes),
     Detector("csharp_main", csharp_main),
     Detector("aspnet", aspnet_controllers),
     Detector("aspnet_minimal", aspnet_minimal),

@@ -91,6 +91,12 @@ EXPECTED: dict[str, list[tuple[str, str, str, str]]] = {
         ("http", "lapis", "app.lua", "GET /orders/:id"),
         ("http", "lapis", "app.lua", "ANY /customers/:id"),
     ],
+    "shelf-app": [
+        ("program", "dart", "bin/server.dart", "void main"),
+        ("http", "shelf", "lib/src/routes.dart", "GET /"),
+        ("http", "shelf", "lib/src/routes.dart", "POST /orders"),
+        ("http", "shelf", "lib/src/routes.dart", "GET /orders/:id"),
+    ],
     "rust-axum": [
         ("program", "rust", "src/main.rs", "fn main"),
         ("http", "axum", "src/routes.rs", "POST /orders"),
