@@ -73,6 +73,10 @@ def grammar_pointer(language: Language, *, tsx: bool = False) -> object:
         import tree_sitter_elixir
 
         return tree_sitter_elixir.language()
+    if language is Language.LUA:
+        import tree_sitter_lua
+
+        return tree_sitter_lua.language()
     if language is Language.RUBY:
         import tree_sitter_ruby
 
@@ -469,6 +473,21 @@ def _ex_skip_reference(node: Node) -> bool:
     return _ex_keyword(parent.parent) in _EX_DEFINERS
 
 
+# --- Lua ------------------------------------------------------------------------------------
+
+
+def _lua_exported(node: Node, _name: str) -> bool:
+    """Everything is public except a ``local`` function; local tables are the module itself."""
+    if node.type == "function_declaration":
+        return not _text(node).startswith("local")
+    parent = node.parent
+    if parent is None or parent.type != "variable_declaration":
+        return True
+    values = next((c for c in node.children if c.type == "expression_list"), None)
+    first = values.named_children[0] if values is not None and values.named_children else None
+    return first is None or first.type != "function_definition"
+
+
 # --- Registry -------------------------------------------------------------------------------
 
 _Exported = Callable[[Node, str], bool]
@@ -519,6 +538,7 @@ SPECS: dict[Language, LanguageSpec] = {
         _ex_skip_reference,
         merge_clauses=True,
     ),
+    Language.LUA: _spec("lua.scm", _no_decorators, _lua_exported, _identity),
     Language.CPP: _spec("cpp.scm", _no_decorators, _cpp_exported, _identity),
     Language.PHP: _spec("php.scm", _php_decorators, _php_exported, _identity),
     Language.CSHARP: _spec("csharp.scm", _cs_decorators, _cs_exported, _identity),

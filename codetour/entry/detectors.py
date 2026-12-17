@@ -655,6 +655,63 @@ def plug_routes(view: FileView) -> Iterator[EntryPoint]:
         )
 
 
+_LUA_SHEBANG = re.compile(r"\A#![^\n]*\b(?:lua|luajit|texlua)[\w.]*\b")
+_LUA_MAIN_GUARD = re.compile(
+    r"^if\s+not\s+pcall\(\s*debug\.getlocal\s*,\s*4\s*,\s*1\s*\)", re.MULTILINE
+)
+_LOVE_CALLBACK = re.compile(r"^function\s+love\.(?P<name>load|update|draw)\s*\(", re.MULTILINE)
+
+
+def lua_main(view: FileView) -> Iterator[EntryPoint]:
+    """A script run by the interpreter: a ``lua`` shebang or the "is this the main chunk" guard."""
+    if view.parse.language is not Language.LUA:
+        return
+    if _LUA_SHEBANG.match(view.text):
+        yield _entry(view, "lua_main", EntryKind.PROGRAM, "lua", 1, "lua script")
+        return
+    for _, line in view.finditer(_LUA_MAIN_GUARD):
+        yield _entry(view, "lua_main", EntryKind.PROGRAM, "lua", line, "main chunk guard")
+
+
+def love2d_main(view: FileView) -> Iterator[EntryPoint]:
+    """``main.lua`` of a LOVE game: its ``love.load`` is where the game starts."""
+    if view.parse.language is not Language.LUA or posixpath.basename(view.path) != "main.lua":
+        return
+    callbacks = list(view.finditer(_LOVE_CALLBACK))
+    for match, line in callbacks:
+        if match["name"] == "load":
+            yield _entry(
+                view, "love2d", EntryKind.PROGRAM, "love2d", line, "love.load", "love.load"
+            )
+            return
+    if callbacks:
+        match, line = callbacks[0]
+        label = f"love.{match['name']}"
+        yield _entry(view, "love2d", EntryKind.PROGRAM, "love2d", line, label, label)
+
+
+_LAPIS_ROUTE = re.compile(
+    r"""^[ \t]*\w+\s*:\s*(?P<verb>get|post|put|delete|patch)\s*\(?\s*"""
+    r"""(?:"[^"]*"\s*,\s*)?["'](?P<path>/[^"']*)["']""",
+    re.MULTILINE,
+)
+_LAPIS_MATCH = re.compile(
+    r"""^[ \t]*\w+\s*:\s*match\s*\(?\s*(?:["'][^"']*["']\s*,\s*)?["'](?P<path>/[^"']*)["']""",
+    re.MULTILINE,
+)
+
+
+def lapis_routes(view: FileView) -> Iterator[EntryPoint]:
+    """Lapis: ``app:get("/path", ...)`` and ``app:match("name", "/path", ...)``."""
+    if view.parse.language is not Language.LUA or not view.imports("lapis"):
+        return
+    for m, line in view.finditer(_LAPIS_ROUTE):
+        verb = m["verb"].upper()
+        yield _entry(view, "lapis", EntryKind.HTTP, "lapis", line, f"{verb} {_join('', m['path'])}")
+    for m, line in view.finditer(_LAPIS_MATCH):
+        yield _entry(view, "lapis", EntryKind.HTTP, "lapis", line, f"ANY {_join('', m['path'])}")
+
+
 def csharp_main(view: FileView) -> Iterator[EntryPoint]:
     if view.parse.language is not Language.CSHARP:
         return
@@ -1136,6 +1193,9 @@ DETECTORS: tuple[Detector, ...] = (
     Detector("elixir_main", elixir_main),
     Detector("phoenix", phoenix_routes),
     Detector("plug", plug_routes),
+    Detector("lua_main", lua_main),
+    Detector("love2d", love2d_main),
+    Detector("lapis", lapis_routes),
     Detector("csharp_main", csharp_main),
     Detector("aspnet", aspnet_controllers),
     Detector("aspnet_minimal", aspnet_minimal),

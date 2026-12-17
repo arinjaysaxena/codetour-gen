@@ -501,3 +501,66 @@ def test_elixir_module_paths_are_snake_cased() -> None:
     assert snake_case("HTTPClient") == "http_client"
     assert snake_case("OrderController") == "order_controller"
     assert module_path("ShopWeb.OrderController") == "shop_web/order_controller.ex"
+
+
+LUA = {
+    "app.lua": (
+        'local json = require("lib.json")\n'
+        'local Order = require("models.order")\n'
+        'local util = require("util")\n'
+        'local ok = require "cjson"\n'
+        'require("sub.helper")\n'
+    ),
+    "lib/json.lua": "local M = {}\nreturn M\n",
+    "models/order.lua": "local Order = {}\nreturn Order\n",
+    "util/init.lua": "local M = {}\nreturn M\n",
+    "src/sub/helper.lua": "return {}\n",
+    "vendor/rocks/lib/json.lua": "return {}\n",
+}
+
+
+def test_lua_require_maps_dots_to_directories(make_repo: MakeRepo) -> None:
+    repo = make_repo(LUA)
+    order = repo.of("app.lua", "models.order")
+    assert order.targets == ("models/order.lua",)
+    assert order.confidence is Confidence.HIGH
+    assert order.is_module
+
+
+def test_lua_require_finds_init_files_and_search_roots(make_repo: MakeRepo) -> None:
+    repo = make_repo(LUA)
+    assert repo.of("app.lua", "util").targets == ("util/init.lua",)
+    assert repo.of("app.lua", "sub.helper").targets == ("src/sub/helper.lua",)
+    assert repo.of("app.lua", "lib.json").targets == ("lib/json.lua",)
+
+
+def test_lua_require_is_relative_to_the_requiring_directory(make_repo: MakeRepo) -> None:
+    repo = make_repo(
+        {
+            "scripts/run.lua": 'local h = require("helper")\n',
+            "scripts/helper.lua": "return {}\n",
+        }
+    )
+    assert repo.of("scripts/run.lua", "helper").targets == ("scripts/helper.lua",)
+
+
+def test_lua_vendored_match_by_suffix_is_medium_confidence(make_repo: MakeRepo) -> None:
+    repo = make_repo(
+        {
+            "main.lua": 'local m = require("widgets.panel")\n',
+            "vendor/pkg/lua/widgets/panel.lua": "return {}\n",
+        }
+    )
+    r = repo.of("main.lua", "widgets.panel")
+    assert r.targets == ("vendor/pkg/lua/widgets/panel.lua",)
+    assert r.confidence is Confidence.MEDIUM
+
+
+def test_lua_rocks_and_the_standard_library_are_external(make_repo: MakeRepo) -> None:
+    repo = make_repo(LUA)
+    assert repo.of("app.lua", "cjson").status is ResolveStatus.EXTERNAL
+
+
+def test_lua_a_module_never_resolves_to_itself(make_repo: MakeRepo) -> None:
+    repo = make_repo({"init.lua": 'local self = require("init")\n'})
+    assert repo.of("init.lua", "init").status is ResolveStatus.EXTERNAL

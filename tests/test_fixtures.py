@@ -24,6 +24,7 @@ EXPECTED: dict[str, dict[Language, int]] = {
     "crow-app": {Language.CPP: 8},
     "http4s-app": {Language.SCALA: 6},
     "phoenix-app": {Language.ELIXIR: 9},
+    "lapis-app": {Language.LUA: 7},
 }
 
 MARKERS: dict[str, tuple[str, str]] = {
@@ -38,6 +39,7 @@ MARKERS: dict[str, tuple[str, str]] = {
     "crow-app": ("src/routes.cpp", "CROW_ROUTE("),
     "http4s-app": ("src/main/scala/com/example/shop/Routes.scala", "HttpRoutes.of[IO]"),
     "phoenix-app": ("lib/shop_web/router.ex", "use ShopWeb, :router"),
+    "lapis-app": ("app.lua", "lapis.Application()"),
     "ktor-app": ("src/main/kotlin/com/example/shop/Application.kt", "embeddedServer("),
     "aspnet-app": ("Controllers/OrdersController.cs", "[ApiController]"),
 }

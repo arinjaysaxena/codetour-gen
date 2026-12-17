@@ -85,6 +85,12 @@ EXPECTED: dict[str, list[tuple[str, str, str, str]]] = {
         ("http", "phoenix", "lib/shop_web/router.ex", "GET /api/customers"),
         ("http", "phoenix", "lib/shop_web/router.ex", "GET /api/customers/:id"),
     ],
+    "lapis-app": [
+        ("http", "lapis", "app.lua", "GET /"),
+        ("http", "lapis", "app.lua", "POST /orders"),
+        ("http", "lapis", "app.lua", "GET /orders/:id"),
+        ("http", "lapis", "app.lua", "ANY /customers/:id"),
+    ],
     "rust-axum": [
         ("program", "rust", "src/main.rs", "fn main"),
         ("http", "axum", "src/routes.rs", "POST /orders"),

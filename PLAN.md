@@ -82,3 +82,4 @@ Rules for v1:
 - [x] Scala support: parsing, package import resolution, `App`/`IOApp`/`main`, http4s and Scalatra entry points, fixture tour
 - [x] Elixir support: parsing, module-path import resolution, `use Application`/`Mix.Task`, Phoenix and Plug routes, fixture tour
 - [x] Catch tours that got worse: `codetour quality --baseline <file>` fails on a drop in any coverage metric or the balance
+- [x] Lua support: parsing, `require` resolution through `package.path`, scripts, LOVE and Lapis entry points, fixture tour

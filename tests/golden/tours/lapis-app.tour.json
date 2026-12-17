@@ -1,0 +1,367 @@
+{
+  "schema_version": 1,
+  "repo": "lapis-app",
+  "depth": "standard",
+  "stats": {
+    "files": 7,
+    "symbols": 23,
+    "entry_points": 4,
+    "stops": 9
+  },
+  "chapters": [
+    {
+      "kind": "entry",
+      "title": "Entry: where execution starts",
+      "summary": {
+        "summary": "2 places where execution or requests enter: `app.lua` and `app.lua`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 1,
+          "symbol_id": null,
+          "name": "app.lua",
+          "kind": "file",
+          "path": "app.lua",
+          "start_line": 7,
+          "end_line": 28,
+          "shown": [
+            {
+              "start": 7,
+              "end": 28
+            }
+          ],
+          "signature": "app:get(\"/\", function(self)",
+          "role": "http entry · GET /",
+          "entry": {
+            "kind": "http",
+            "framework": "lapis",
+            "label": "GET /"
+          },
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.1452,
+          "narration": {
+            "summary": "`app.lua` runs code at module level when it is started (GET /). It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 2,
+          "symbol_id": null,
+          "name": "app.lua",
+          "kind": "file",
+          "path": "app.lua",
+          "start_line": 11,
+          "end_line": 32,
+          "shown": [
+            {
+              "start": 11,
+              "end": 32
+            }
+          ],
+          "signature": "app:post(\"/orders\", json_params(function(self)",
+          "role": "http entry · POST /orders",
+          "entry": {
+            "kind": "http",
+            "framework": "lapis",
+            "label": "POST /orders"
+          },
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.1452,
+          "narration": {
+            "summary": "`app.lua` runs code at module level when it is started (POST /orders). It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    },
+    {
+      "kind": "flow",
+      "title": "Flow: what happens next",
+      "summary": {
+        "summary": "The heaviest call path from the entry points towards the domain: `Customer.to_table`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 3,
+          "symbol_id": "models/customer.lua::Customer.to_table",
+          "name": "Customer.to_table",
+          "kind": "method",
+          "path": "models/customer.lua",
+          "start_line": 25,
+          "end_line": 27,
+          "shown": [
+            {
+              "start": 25,
+              "end": 27
+            }
+          ],
+          "signature": "function Customer:to_table()",
+          "role": "flow step 1 of 1",
+          "entry": null,
+          "link_from_previous": {
+            "kind": "call",
+            "confidence": "medium"
+          },
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.4432,
+          "narration": {
+            "summary": "`Customer.to_table` is step 1 of 1 on the main path, reached from `app.lua`. Nothing else in the repository uses it directly. It does not depend on other code in this repository.",
+            "watch_out": [
+              "The link from the previous stop was matched by name, so check it in the code."
+            ],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    },
+    {
+      "kind": "domain",
+      "title": "Core domain: the model and its rules",
+      "summary": {
+        "summary": "The highest-ranked models and services that the flow touches or leans on: `Order`, `OrderService`, `check_customer` and `Money`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 4,
+          "symbol_id": "models/order.lua::Order",
+          "name": "Order",
+          "kind": "class",
+          "path": "models/order.lua",
+          "start_line": 3,
+          "end_line": 3,
+          "shown": [
+            {
+              "start": 3,
+              "end": 3
+            }
+          ],
+          "signature": "Order = {}",
+          "role": "core domain · rank 1",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [
+            {
+              "id": "models/customer.lua::Customer.orders",
+              "name": "Customer.orders",
+              "path": "models/customer.lua",
+              "line": 15,
+              "signature": "function Customer:orders()"
+            },
+            {
+              "id": "models/order.lua::Order.new",
+              "name": "Order.new",
+              "path": "models/order.lua",
+              "line": 6,
+              "signature": "function Order.new(id, customer_id, lines)"
+            }
+          ],
+          "callees": [],
+          "n_callers": 2,
+          "n_callees": 0,
+          "score": 0.65,
+          "narration": {
+            "summary": "`Order` is one of the most central classs here, defined in `models/order.lua`. It is used from 2 places: `Customer.orders` and `Order.new`. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 5,
+          "symbol_id": "services/order_service.lua::OrderService",
+          "name": "OrderService",
+          "kind": "class",
+          "path": "services/order_service.lua",
+          "start_line": 5,
+          "end_line": 5,
+          "shown": [
+            {
+              "start": 5,
+              "end": 5
+            }
+          ],
+          "signature": "OrderService = {}",
+          "role": "core domain · rank 2",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.2432,
+          "narration": {
+            "summary": "`OrderService` is one of the most central classs here, defined in `services/order_service.lua`. Nothing else in the repository uses it directly. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 6,
+          "symbol_id": "services/order_service.lua::check_customer",
+          "name": "check_customer",
+          "kind": "function",
+          "path": "services/order_service.lua",
+          "start_line": 7,
+          "end_line": 12,
+          "shown": [
+            {
+              "start": 7,
+              "end": 12
+            }
+          ],
+          "signature": "local function check_customer(customer_id)",
+          "role": "core domain · rank 3",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [
+            {
+              "id": "services/order_service.lua::OrderService.place",
+              "name": "OrderService.place",
+              "path": "services/order_service.lua",
+              "line": 14,
+              "signature": "function OrderService.place(customer_id, lines)"
+            }
+          ],
+          "callees": [],
+          "n_callers": 1,
+          "n_callees": 0,
+          "score": 0.2432,
+          "narration": {
+            "summary": "`check_customer` is one of the most central functions here, defined in `services/order_service.lua`. It is used from 1 place: `OrderService.place`. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 7,
+          "symbol_id": "util/money.lua::Money",
+          "name": "Money",
+          "kind": "class",
+          "path": "util/money.lua",
+          "start_line": 1,
+          "end_line": 1,
+          "shown": [
+            {
+              "start": 1,
+              "end": 1
+            }
+          ],
+          "signature": "Money = {}",
+          "role": "core domain · rank 4",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.2432,
+          "narration": {
+            "summary": "`Money` is one of the most central classs here, defined in `util/money.lua`. Nothing else in the repository uses it directly. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    },
+    {
+      "kind": "infrastructure",
+      "title": "Infrastructure: storage, clients and configuration",
+      "summary": {
+        "summary": "The persistence, clients and configuration the code above relies on: `M.currency` and `Store`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 8,
+          "symbol_id": "config.lua::M.currency",
+          "name": "M.currency",
+          "kind": "method",
+          "path": "config.lua",
+          "start_line": 6,
+          "end_line": 8,
+          "shown": [
+            {
+              "start": 6,
+              "end": 8
+            }
+          ],
+          "signature": "function M.currency()",
+          "role": "infrastructure · rank 1",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.2432,
+          "narration": {
+            "summary": "`M.currency` is plumbing the rest of the code relies on: a method in `config.lua`. Nothing else in the repository uses it directly. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 9,
+          "symbol_id": "services/store.lua::Store",
+          "name": "Store",
+          "kind": "class",
+          "path": "services/store.lua",
+          "start_line": 1,
+          "end_line": 1,
+          "shown": [
+            {
+              "start": 1,
+              "end": 1
+            }
+          ],
+          "signature": "Store = {}",
+          "role": "infrastructure · rank 2",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.2432,
+          "narration": {
+            "summary": "`Store` is plumbing the rest of the code relies on: a class in `services/store.lua`. Nothing else in the repository uses it directly. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    }
+  ]
+}

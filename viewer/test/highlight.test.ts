@@ -9,6 +9,12 @@ describe('languageFor', () => {
     expect(languageFor('notes.txt')).toBeUndefined();
   });
 
+  it('highlights Lua sources', async () => {
+    expect(languageFor('models/order.lua')).toBe('lua');
+    const lines = await highlightLines('local M = {}\nreturn M\n', 'm.lua', 'dark');
+    expect(lines[0]?.html).toContain('style="color:');
+  });
+
   it('highlights Elixir sources and scripts', async () => {
     expect(languageFor('lib/shop/orders.ex')).toBe('ex');
     expect(languageFor('test/orders_test.exs')).toBe('ex');

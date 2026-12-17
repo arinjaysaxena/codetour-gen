@@ -322,6 +322,60 @@ class TestDotnet:
         assert detect({"Program.cs": source}) == []
 
 
+class TestLua:
+    def test_scripts_and_the_main_chunk_guard(self) -> None:
+        out = detect(
+            {
+                "bin/tool.lua": "#!/usr/bin/env lua\nprint('hi')\n",
+                "cli.lua": (
+                    "local M = {}\nfunction M.run() end\n"
+                    "if not pcall(debug.getlocal, 4, 1) then\n  M.run()\nend\n"
+                ),
+                "lib.lua": "local M = {}\nreturn M\n",
+            }
+        )
+        assert [(e.path, e.line, e.label) for e in out] == [
+            ("bin/tool.lua", 1, "lua script"),
+            ("cli.lua", 3, "main chunk guard"),
+        ]
+
+    def test_love2d_entry_is_love_load_of_the_root_main(self) -> None:
+        out = detect(
+            {
+                "main.lua": "function love.update(dt) end\nfunction love.load() end\n",
+                "lib/main.lua": "function love.load() end\n",
+                "game.lua": "function love.load() end\n",
+            }
+        )
+        assert [(e.path, e.line, e.symbol) for e in out] == [
+            ("lib/main.lua", 1, "love.load"),
+            ("main.lua", 2, "love.load"),
+        ]
+        assert summary(out)[0] == ("program", "love2d", "love.load")
+
+    def test_love2d_without_load_uses_the_first_callback(self) -> None:
+        out = detect({"main.lua": "function love.draw() end\nfunction love.update() end\n"})
+        assert [(e.line, e.label) for e in out] == [(1, "love.draw")]
+
+    def test_lapis_routes_need_the_import(self) -> None:
+        source = (
+            "local app = lapis.Application()\n"
+            'app:get("/", function() end)\n'
+            'app:post("/orders", json_params(function() end))\n'
+            'app:get("orders", "/orders/:id", function() end)\n'
+            'app:match("customers", "/customers/:id", function() end)\n'
+            'app:get("not a path", function() end)\n'
+        )
+        assert detect({"app.lua": source}) == []
+        found = detect({"app.lua": 'local lapis = require("lapis")\n' + source})
+        assert summary(found) == [
+            ("http", "lapis", "GET /"),
+            ("http", "lapis", "POST /orders"),
+            ("http", "lapis", "GET /orders/:id"),
+            ("http", "lapis", "ANY /customers/:id"),
+        ]
+
+
 class TestElixir:
     def test_application_mix_task_and_main(self) -> None:
         out = detect(
