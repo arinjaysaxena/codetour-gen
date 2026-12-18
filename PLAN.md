@@ -85,3 +85,4 @@ Rules for v1:
 - [x] Lua support: parsing, `require` resolution through `package.path`, scripts, LOVE and Lapis entry points, fixture tour
 - [x] Dart support: parsing, `package:` and relative import resolution through `pubspec.yaml`, `main`/Flutter, shelf_router and Dart Frog entry points, fixture tour
 - [x] Zig support: parsing, `@import` file resolution, `main`, http.zig entry points, fixture tour
+- [x] Haskell support: parsing, module-path import resolution, `main`, Scotty entry points, fixture tour

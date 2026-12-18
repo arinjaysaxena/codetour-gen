@@ -85,6 +85,10 @@ def grammar_pointer(language: Language, *, tsx: bool = False) -> object:
         import tree_sitter_zig
 
         return tree_sitter_zig.language()
+    if language is Language.HASKELL:
+        import tree_sitter_haskell
+
+        return tree_sitter_haskell.language()
     if language is Language.RUBY:
         import tree_sitter_ruby
 
@@ -504,6 +508,92 @@ def _zig_exported(node: Node, _name: str) -> bool:
     return any(c.type in ("pub", "export") for c in node.children)
 
 
+# --- Haskell --------------------------------------------------------------------------------
+
+_HS_NAME = re.compile(r"[A-Za-z_][\w']*")
+
+
+def _hs_root(node: Node) -> Node:
+    while node.parent is not None:
+        node = node.parent
+    return node
+
+
+def _hs_exports(root: Node) -> set[str] | None:
+    """Names listed in the module's export list, or None when everything is exported."""
+    for child in root.children:
+        if child.type == "header":
+            exports = child.child_by_field_name("exports")
+            if exports is None:
+                return None
+            return set(_HS_NAME.findall(_text(exports)))
+    return None
+
+
+def _hs_exported(node: Node, name: str) -> bool:
+    """Public when the module has no export list or the list names the symbol (or its class).
+
+    Members of a class or instance follow the class: instance methods are always visible.
+    """
+    ancestor = node.parent
+    owner: str | None = None
+    while ancestor is not None:
+        if ancestor.type == "instance_declarations":
+            return True
+        if ancestor.type == "class_declarations" and ancestor.parent is not None:
+            owner_node = ancestor.parent.child_by_field_name("name")
+            owner = _text(owner_node) if owner_node is not None else None
+            break
+        ancestor = ancestor.parent
+    listed = _hs_exports(_hs_root(node))
+    if listed is None:
+        return True
+    return name in listed or (owner is not None and owner in listed)
+
+
+def _hs_spelled(node: Node) -> str:
+    """The type constructor an instance head names: ``(Maybe a)`` and ``Either e a`` are ``Maybe``
+    and ``Either``; a list is ``List``. A qualifier node includes its trailing dot (``M.``)."""
+    if node.type == "module":
+        return _text(node).rstrip(".")
+    while True:
+        if node.type == "parens":
+            inner = node.child_by_field_name("type") or next(
+                (c for c in node.children if c.is_named), None
+            )
+            if inner is None:
+                break
+            node = inner
+        elif node.type == "apply":
+            head = node.child_by_field_name("constructor")
+            if head is None:
+                break
+            node = head
+        elif node.type == "list":
+            return "List"
+        elif node.type == "tuple":
+            return "Tuple"
+        else:
+            break
+    return _text(node)
+
+
+def _hs_skip_reference(node: Node) -> bool:
+    """A constructor applied inside a pattern destructures a value; it builds nothing."""
+    current = node
+    while current.parent is not None:
+        parent = current.parent
+        if current.type == "patterns":
+            return True
+        for index, child in enumerate(parent.children):
+            if child.id == current.id:
+                if parent.field_name_for_child(index) == "pattern":
+                    return True
+                break
+        current = parent
+    return False
+
+
 # --- Dart -----------------------------------------------------------------------------------
 
 
@@ -602,6 +692,15 @@ SPECS: dict[Language, LanguageSpec] = {
         _dart_module_text,
         skip_reference=_dart_skip_reference,
         tail=_dart_tail,
+    ),
+    Language.HASKELL: _spec(
+        "haskell.scm",
+        _no_decorators,
+        _hs_exported,
+        _identity,
+        capture_text=_hs_spelled,
+        skip_reference=_hs_skip_reference,
+        merge_clauses=True,
     ),
     Language.ZIG: _spec("zig.scm", _no_decorators, _zig_exported, _identity),
     Language.LUA: _spec("lua.scm", _no_decorators, _lua_exported, _identity),

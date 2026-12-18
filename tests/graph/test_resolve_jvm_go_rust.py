@@ -676,3 +676,68 @@ def test_zig_missing_file_is_unresolved_and_missing_member_binds_the_file(
     repo = make_repo(ZIG)
     assert repo.of("src/main.zig", "nowhere.zig").status is ResolveStatus.UNRESOLVED
     assert repo.of("src/main.zig", "Missing").is_module
+
+
+HASKELL = {
+    "app/Main.hs": (
+        "module Main (main) where\n"
+        "import Shop.Routes (runServer)\n"
+        "import qualified Shop.Models.Order as O\n"
+        "import Shop.Models.Order (Order (..), mkOrder, orderId)\n"
+        "import qualified Data.Map as Map\n"
+        "import Shop.Missing\n"
+        "main :: IO ()\n"
+        "main = runServer 3000\n"
+    ),
+    "src/Shop/Routes.hs": "module Shop.Routes where\nrunServer :: Int -> IO ()\nrunServer _ = pure ()\n",
+    "src/Shop/Models/Order.hs": (
+        "module Shop.Models.Order where\n"
+        "data Order = Order { orderId :: Int }\n"
+        "mkOrder :: Int -> Order\n"
+        "mkOrder = Order\n"
+    ),
+    "packages/extra/Vendor/Thing.hs": "module Vendor.Thing where\nthing = 1\n",
+    "src/Other.hs": "module Other where\nimport Vendor.Thing\n",
+}
+
+
+def test_haskell_module_names_are_paths_below_a_source_directory(make_repo: MakeRepo) -> None:
+    repo = make_repo(HASKELL)
+    routes = repo.of("app/Main.hs", "Shop.Routes")
+    assert routes.targets == ("src/Shop/Routes.hs",)
+    assert routes.confidence is Confidence.HIGH
+    assert routes.is_module
+
+
+def test_haskell_import_lists_bind_declarations(make_repo: MakeRepo) -> None:
+    repo = make_repo(HASKELL)
+    order = repo.of("app/Main.hs", "Order")
+    assert (order.targets, order.symbol, order.is_module) == (
+        ("src/Shop/Models/Order.hs",),
+        "Order",
+        False,
+    )
+    assert repo.of("app/Main.hs", "mkOrder").symbol == "mkOrder"
+    # a record field is not a top-level symbol: the module is what is in scope
+    assert repo.of("app/Main.hs", "orderId").is_module
+
+
+def test_haskell_aliases_keep_the_module_name(make_repo: MakeRepo) -> None:
+    repo = make_repo(HASKELL)
+    aliased = [i for i in repo.imports if i.importer == "app/Main.hs" and i.reference.alias == "O"]
+    assert [i.targets for i in aliased] == [("src/Shop/Models/Order.hs",)]
+
+
+def test_haskell_library_modules_are_external(make_repo: MakeRepo) -> None:
+    repo = make_repo(HASKELL)
+    assert repo.of("app/Main.hs", "Data.Map").status is ResolveStatus.EXTERNAL
+    assert repo.of("app/Main.hs", "Shop.Missing").status is ResolveStatus.EXTERNAL
+
+
+def test_haskell_a_path_found_only_by_its_suffix_is_medium_confidence(
+    make_repo: MakeRepo,
+) -> None:
+    repo = make_repo(HASKELL)
+    thing = repo.of("src/Other.hs", "Vendor.Thing")
+    assert thing.targets == ("packages/extra/Vendor/Thing.hs",)
+    assert thing.confidence is Confidence.MEDIUM

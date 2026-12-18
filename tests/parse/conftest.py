@@ -104,3 +104,8 @@ def dart() -> Parse:
 @pytest.fixture
 def zig() -> Parse:
     return lambda src: parse_source(dedent(src).encode(), Language.ZIG)
+
+
+@pytest.fixture
+def haskell() -> Parse:
+    return lambda src: parse_source(dedent(src).encode(), Language.HASKELL)

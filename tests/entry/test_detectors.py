@@ -433,6 +433,37 @@ class TestDart:
         ]
 
 
+class TestHaskell:
+    def test_an_exported_main_is_the_program_entry(self) -> None:
+        out = detect(
+            {
+                "app/Main.hs": "module Main (main) where\nmain :: IO ()\nmain = pure ()\n",
+                "src/Lib.hs": "module Lib (helper) where\nmain = pure ()\nhelper = 1\n",
+            }
+        )
+        assert [(e.path, e.kind.value, e.framework, e.label) for e in out] == [
+            ("app/Main.hs", "program", "haskell", "main")
+        ]
+
+    def test_scotty_routes_need_the_import(self) -> None:
+        source = (
+            "routes = do\n"
+            '  get "/" $ do\n'
+            '    text "hi"\n'
+            '  post "/orders" createOrder\n'
+            '  delete "/orders/:id" $ remove\n'
+            '  get (capture "/x") nope\n'
+            '  put "no slash" nope\n'
+        )
+        assert detect({"src/Routes.hs": source}) == []
+        found = detect({"src/Routes.hs": "import Web.Scotty\n" + source})
+        assert summary(found) == [
+            ("http", "scotty", "GET /"),
+            ("http", "scotty", "POST /orders"),
+            ("http", "scotty", "DELETE /orders/:id"),
+        ]
+
+
 class TestZig:
     def test_a_public_main_is_the_program_entry(self) -> None:
         out = detect(

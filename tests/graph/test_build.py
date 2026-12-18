@@ -267,3 +267,48 @@ def test_swift_bare_calls_resolve_to_members_of_the_enclosing_type(make_repo: Ma
         is Confidence.HIGH
     )
     assert link(g, EdgeKind.CALL, f"{path}::Service.create", f"{path}::free") is Confidence.HIGH
+
+
+HASKELL = {
+    "src/Shop/Store.hs": (
+        "module Shop.Store where\n"
+        "insertOrder :: Int -> Int\n"
+        "insertOrder = id\n"
+        "lookup :: Int -> Int\n"
+        "lookup = id\n"
+    ),
+    "src/Shop/Money.hs": "module Shop.Money where\nformat :: Int -> String\nformat = show\n",
+    "src/Shop/Tax.hs": "module Shop.Tax where\nrate :: Int\nrate = 1\nformat :: Int\nformat = 2\n",
+    "src/Shop/Service.hs": (
+        "module Shop.Service where\n"
+        "import Shop.Store\n"
+        "import qualified Shop.Money as Money\n"
+        "import Shop.Tax (rate)\n"
+        "place x = insertOrder (rate + Money.format x)\n"
+        "again x = lookup x\n"
+        "shown x = format x\n"
+    ),
+}
+
+
+def test_haskell_names_come_from_the_unqualified_import_that_declares_them(
+    make_repo: MakeRepo,
+) -> None:
+    g = graph_of(make_repo, HASKELL)
+    service = "src/Shop/Service.hs::"
+    assert (
+        link(g, EdgeKind.CALL, service + "place", "src/Shop/Store.hs::insertOrder")
+        is Confidence.MEDIUM
+    )
+    # a qualified import is reached through its qualifier
+    assert link(g, EdgeKind.CALL, service + "place", "src/Shop/Money.hs::format") is Confidence.HIGH
+
+
+def test_haskell_import_lists_offer_only_the_names_they_list(make_repo: MakeRepo) -> None:
+    g = graph_of(make_repo, HASKELL)
+    service = "src/Shop/Service.hs::"
+    # ``format`` is declared by two modules and no unqualified import offers either of them
+    assert link(g, EdgeKind.CALL, service + "shown", "src/Shop/Tax.hs::format") is None
+    assert link(g, EdgeKind.CALL, service + "shown", "src/Shop/Money.hs::format") is None
+    # nor does living in the same directory bring a module into scope
+    assert link(g, EdgeKind.CALL, service + "again", "src/Shop/Store.hs::lookup") is not None

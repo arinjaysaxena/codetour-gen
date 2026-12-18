@@ -9,6 +9,7 @@ from codetour.graph._csharp import resolve_csharp
 from codetour.graph._dart import resolve_dart
 from codetour.graph._elixir import resolve_elixir
 from codetour.graph._go import resolve_go
+from codetour.graph._haskell import resolve_haskell
 from codetour.graph._java import resolve_java
 from codetour.graph._js import resolve_js
 from codetour.graph._kotlin import resolve_kotlin
@@ -71,6 +72,8 @@ def resolve_import(
             return resolve_lua(importer, ref, index)
         case Language.ZIG:
             return resolve_zig(importer, ref, index, table)
+        case Language.HASKELL:
+            return resolve_haskell(importer, ref, index, table)
 
 
 def resolve_imports(

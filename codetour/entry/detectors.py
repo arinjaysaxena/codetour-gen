@@ -821,6 +821,33 @@ def httpz_routes(view: FileView) -> Iterator[EntryPoint]:
         yield _entry(view, "httpz", EntryKind.HTTP, "httpz", line, f"{verb} {_join('', m['path'])}")
 
 
+_SCOTTY_ROUTE = re.compile(
+    r"""^[ \t]*(?:\w+\s*<-\s*)?(?P<verb>get|post|put|delete|patch)\s+"(?P<path>/[^"]*)\"""",
+    re.MULTILINE,
+)
+
+
+def haskell_main(view: FileView) -> Iterator[EntryPoint]:
+    """A top-level ``main`` that the module exports is where an executable starts."""
+    if view.parse.language is not Language.HASKELL:
+        return
+    for sym in _top_level(view, "main"):
+        if sym.exported:
+            yield _entry(
+                view, "haskell_main", EntryKind.PROGRAM, "haskell", sym.start_line, "main", "main"
+            )
+
+
+def scotty_routes(view: FileView) -> Iterator[EntryPoint]:
+    """Scotty: ``get "/orders/:id" showOrder`` inside the ``ScottyM`` monad."""
+    if view.parse.language is not Language.HASKELL or not view.imports("Web.Scotty"):
+        return
+    for m, line in view.finditer(_SCOTTY_ROUTE):
+        yield _entry(
+            view, "scotty", EntryKind.HTTP, "scotty", line, f"{m['verb'].upper()} {m['path']}"
+        )
+
+
 def csharp_main(view: FileView) -> Iterator[EntryPoint]:
     if view.parse.language is not Language.CSHARP:
         return
@@ -1310,6 +1337,8 @@ DETECTORS: tuple[Detector, ...] = (
     Detector("dart_frog", dart_frog_routes),
     Detector("zig_main", zig_main),
     Detector("httpz", httpz_routes),
+    Detector("haskell_main", haskell_main),
+    Detector("scotty", scotty_routes),
     Detector("csharp_main", csharp_main),
     Detector("aspnet", aspnet_controllers),
     Detector("aspnet_minimal", aspnet_minimal),

@@ -38,6 +38,7 @@ CLASS_LIKE = frozenset(
 _IMPLICIT_SELF = frozenset(
     {Language.SWIFT, Language.CPP, Language.SCALA, Language.ELIXIR, Language.DART}
 )
+_UNQUALIFIED_IMPORTS = frozenset({Language.HASKELL})
 SELF_NAMES = frozenset({"self", "this", "cls", "super"})
 _SEGMENT = re.compile(r"::|\.")
 _MAX_MRO = 8
@@ -229,6 +230,32 @@ class _Resolver:
         files = {t for imp in self.imports_by_file.get(path, ()) for t in imp.targets}
         return sorted(files - {path})
 
+    def unqualified_import(self, path: str, name: str, *, class_only: bool) -> Target | None:
+        """A name that exactly one unqualified whole-module import brings into scope.
+
+        Haskell imports everything a module exports unless the import is ``qualified``; such an
+        import has no alias, and the name is bound only if one imported module declares it.
+        """
+        files = sorted(
+            {
+                t
+                for imp in self.imports_by_file.get(path, ())
+                if imp.status is ResolveStatus.RESOLVED
+                and imp.reference.alias is None
+                and imp.reference.name == imp.reference.module
+                for t in imp.targets
+                if t != path
+            }
+        )
+        found = [
+            e
+            for e in self._matching(files, name, methods=False)
+            if e.symbol.parent is None and (not class_only or e.symbol.kind in CLASS_LIKE)
+        ]
+        if len(found) != 1:
+            return None
+        return Target(found[0].path, found[0].symbol.qualified_name, Confidence.MEDIUM)
+
     def sibling_files(self, path: str) -> list[str]:
         directory = posixpath.dirname(path)
         return [p for p in self.table.files() if p != path and posixpath.dirname(p) == directory]
@@ -318,10 +345,16 @@ class _Resolver:
                 return None, None
             if binding.kind == "value":
                 return None, f"{name!r} is imported but not defined as a symbol"
-        for sibling in self.sibling_files(path):
-            sym = self.table.top_level(sibling, name)
-            if sym is not None and (not class_only or sym.kind in CLASS_LIKE):
-                return Target(sibling, sym.qualified_name, Confidence.MEDIUM), None
+        if self.by_path[path].language in _UNQUALIFIED_IMPORTS:
+            # modules in one directory do not see each other without an import
+            offered = self.unqualified_import(path, name, class_only=class_only)
+            if offered is not None:
+                return offered, None
+        else:
+            for sibling in self.sibling_files(path):
+                sym = self.table.top_level(sibling, name)
+                if sym is not None and (not class_only or sym.kind in CLASS_LIKE):
+                    return Target(sibling, sym.qualified_name, Confidence.MEDIUM), None
         wanted = [e for e in self.table.named(name) if e.symbol.parent is None]
         if class_only:
             wanted = [e for e in wanted if e.symbol.kind in CLASS_LIKE]
