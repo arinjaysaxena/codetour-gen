@@ -796,6 +796,31 @@ def dart_frog_routes(view: FileView) -> Iterator[EntryPoint]:
         )
 
 
+_HTTPZ_ROUTE = re.compile(
+    r"""\b\w+\s*\.\s*(?P<verb>get|post|put|delete|patch|all)\s*\(\s*"(?P<path>/[^"]*)\""""
+)
+
+
+def zig_main(view: FileView) -> Iterator[EntryPoint]:
+    """A public top-level ``main`` is where an executable starts."""
+    if view.parse.language is not Language.ZIG:
+        return
+    for sym in _top_level(view, "main"):
+        if sym.exported:
+            yield _entry(
+                view, "zig_main", EntryKind.PROGRAM, "zig", sym.start_line, "fn main", "main"
+            )
+
+
+def httpz_routes(view: FileView) -> Iterator[EntryPoint]:
+    """http.zig: ``router.get("/orders/:id", handler, .{})``."""
+    if view.parse.language is not Language.ZIG or not view.imports("httpz"):
+        return
+    for m, line in view.finditer(_HTTPZ_ROUTE):
+        verb = "ANY" if m["verb"] == "all" else m["verb"].upper()
+        yield _entry(view, "httpz", EntryKind.HTTP, "httpz", line, f"{verb} {_join('', m['path'])}")
+
+
 def csharp_main(view: FileView) -> Iterator[EntryPoint]:
     if view.parse.language is not Language.CSHARP:
         return
@@ -1283,6 +1308,8 @@ DETECTORS: tuple[Detector, ...] = (
     Detector("dart_main", dart_main),
     Detector("shelf", shelf_routes),
     Detector("dart_frog", dart_frog_routes),
+    Detector("zig_main", zig_main),
+    Detector("httpz", httpz_routes),
     Detector("csharp_main", csharp_main),
     Detector("aspnet", aspnet_controllers),
     Detector("aspnet_minimal", aspnet_minimal),

@@ -624,3 +624,55 @@ def test_dart_package_file_missing_from_an_own_package_is_unresolved(
     repo = make_repo(DART, DART_CONFIGS)
     r = repo.of("bin/server.dart", "package:shop/src/missing.dart")
     assert r.status is ResolveStatus.UNRESOLVED
+
+
+ZIG = {
+    "src/main.zig": (
+        'const std = @import("std");\n'
+        'const httpz = @import("httpz");\n'
+        'const Order = @import("models/order.zig").Order;\n'
+        'const money = @import("util/money.zig");\n'
+        'const Missing = @import("models/order.zig").Missing;\n'
+        'const gone = @import("nowhere.zig");\n'
+    ),
+    "src/models/order.zig": "pub const Order = struct { id: u64 };\n",
+    "src/util/money.zig": "pub fn format() void {}\n",
+    "src/services/store.zig": (
+        'const Order = @import("../models/order.zig").Order;\n'
+        'const money = @import("../util/money.zig");\n'
+    ),
+}
+
+
+def test_zig_member_imports_bind_the_declaration(make_repo: MakeRepo) -> None:
+    repo = make_repo(ZIG)
+    order = repo.of("src/main.zig", "Order")
+    assert order.targets == ("src/models/order.zig",)
+    assert order.symbol == "Order"
+    assert not order.is_module
+
+
+def test_zig_whole_file_imports_bind_the_module(make_repo: MakeRepo) -> None:
+    repo = make_repo(ZIG)
+    money = repo.of("src/main.zig", "util/money.zig")
+    assert money.targets == ("src/util/money.zig",)
+    assert money.is_module
+
+
+def test_zig_paths_are_relative_to_the_importing_file(make_repo: MakeRepo) -> None:
+    repo = make_repo(ZIG)
+    assert repo.of("src/services/store.zig", "../util/money.zig").targets == ("src/util/money.zig",)
+
+
+def test_zig_std_and_named_modules_are_external(make_repo: MakeRepo) -> None:
+    repo = make_repo(ZIG)
+    assert repo.of("src/main.zig", "std").status is ResolveStatus.EXTERNAL
+    assert repo.of("src/main.zig", "httpz").status is ResolveStatus.EXTERNAL
+
+
+def test_zig_missing_file_is_unresolved_and_missing_member_binds_the_file(
+    make_repo: MakeRepo,
+) -> None:
+    repo = make_repo(ZIG)
+    assert repo.of("src/main.zig", "nowhere.zig").status is ResolveStatus.UNRESOLVED
+    assert repo.of("src/main.zig", "Missing").is_module

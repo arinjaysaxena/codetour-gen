@@ -15,6 +15,12 @@ describe('languageFor', () => {
     expect(lines[0]?.html).toContain('style="color:');
   });
 
+  it('highlights Zig sources', async () => {
+    expect(languageFor('src/routes.zig')).toBe('zig');
+    const lines = await highlightLines('const A = struct {};\npub fn main() void {}\n', 'a.zig', 'dark');
+    expect(lines[0]?.html).toContain('style="color:');
+  });
+
   it('highlights Lua sources', async () => {
     expect(languageFor('models/order.lua')).toBe('lua');
     const lines = await highlightLines('local M = {}\nreturn M\n', 'm.lua', 'dark');

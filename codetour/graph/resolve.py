@@ -18,6 +18,7 @@ from codetour.graph._python import resolve_python
 from codetour.graph._ruby import resolve_ruby
 from codetour.graph._rust import resolve_rust
 from codetour.graph._swift import resolve_swift
+from codetour.graph._zig import resolve_zig
 from codetour.graph.models import ResolvedImport
 from codetour.graph.repo_index import RepoIndex
 from codetour.graph.symbols import SymbolTable
@@ -68,6 +69,8 @@ def resolve_import(
             return resolve_dart(importer, ref, index)
         case Language.LUA:
             return resolve_lua(importer, ref, index)
+        case Language.ZIG:
+            return resolve_zig(importer, ref, index, table)
 
 
 def resolve_imports(

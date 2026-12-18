@@ -81,6 +81,10 @@ def grammar_pointer(language: Language, *, tsx: bool = False) -> object:
         import tree_sitter_dart
 
         return tree_sitter_dart.language()
+    if language is Language.ZIG:
+        import tree_sitter_zig
+
+        return tree_sitter_zig.language()
     if language is Language.RUBY:
         import tree_sitter_ruby
 
@@ -492,6 +496,14 @@ def _lua_exported(node: Node, _name: str) -> bool:
     return first is None or first.type != "function_definition"
 
 
+# --- Zig ------------------------------------------------------------------------------------
+
+
+def _zig_exported(node: Node, _name: str) -> bool:
+    """A declaration is public with ``pub`` (or ``export`` for a function with C linkage)."""
+    return any(c.type in ("pub", "export") for c in node.children)
+
+
 # --- Dart -----------------------------------------------------------------------------------
 
 
@@ -591,6 +603,7 @@ SPECS: dict[Language, LanguageSpec] = {
         skip_reference=_dart_skip_reference,
         tail=_dart_tail,
     ),
+    Language.ZIG: _spec("zig.scm", _no_decorators, _zig_exported, _identity),
     Language.LUA: _spec("lua.scm", _no_decorators, _lua_exported, _identity),
     Language.CPP: _spec("cpp.scm", _no_decorators, _cpp_exported, _identity),
     Language.PHP: _spec("php.scm", _php_decorators, _php_exported, _identity),

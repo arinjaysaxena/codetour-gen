@@ -23,6 +23,7 @@ class Language(StrEnum):
     ELIXIR = "elixir"
     LUA = "lua"
     DART = "dart"
+    ZIG = "zig"
 
 
 _EXTENSIONS: dict[str, Language] = {
@@ -49,6 +50,7 @@ _EXTENSIONS: dict[str, Language] = {
     ".exs": Language.ELIXIR,
     ".lua": Language.LUA,
     ".dart": Language.DART,
+    ".zig": Language.ZIG,
     # C and C++ share one grammar: tree-sitter-cpp parses C, and ``.h`` cannot tell them apart.
     ".c": Language.CPP,
     ".h": Language.CPP,

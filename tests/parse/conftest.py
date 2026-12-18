@@ -99,3 +99,8 @@ def lua() -> Parse:
 @pytest.fixture
 def dart() -> Parse:
     return lambda src: parse_source(dedent(src).encode(), Language.DART)
+
+
+@pytest.fixture
+def zig() -> Parse:
+    return lambda src: parse_source(dedent(src).encode(), Language.ZIG)

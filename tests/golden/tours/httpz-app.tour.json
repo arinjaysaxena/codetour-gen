@@ -1,0 +1,443 @@
+{
+  "schema_version": 1,
+  "repo": "httpz-app",
+  "depth": "standard",
+  "stats": {
+    "files": 6,
+    "symbols": 25,
+    "entry_points": 4,
+    "stops": 9
+  },
+  "chapters": [
+    {
+      "kind": "entry",
+      "title": "Entry: where execution starts",
+      "summary": {
+        "summary": "2 places where execution or requests enter: `main` and `mount`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 1,
+          "symbol_id": "src/main.zig::main",
+          "name": "main",
+          "kind": "function",
+          "path": "src/main.zig",
+          "start_line": 7,
+          "end_line": 21,
+          "shown": [
+            {
+              "start": 7,
+              "end": 21
+            }
+          ],
+          "signature": "pub fn main() !void",
+          "role": "program entry · fn main",
+          "entry": {
+            "kind": "program",
+            "framework": "zig",
+            "label": "fn main"
+          },
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [
+            {
+              "id": "src/routes.zig::Api",
+              "name": "Api",
+              "path": "src/routes.zig",
+              "line": 8,
+              "signature": "pub const Api = struct"
+            },
+            {
+              "id": "src/routes.zig::mount",
+              "name": "mount",
+              "path": "src/routes.zig",
+              "line": 40,
+              "signature": "pub fn mount(server: anytype) !void"
+            },
+            {
+              "id": "src/services/order_service.zig::OrderService.init",
+              "name": "OrderService.init",
+              "path": "src/services/order_service.zig",
+              "line": 9,
+              "signature": "pub fn init(store: *Store) OrderService"
+            },
+            {
+              "id": "src/services/store.zig::Store.deinit",
+              "name": "Store.deinit",
+              "path": "src/services/store.zig",
+              "line": 14,
+              "signature": "pub fn deinit(self: *Store) void"
+            }
+          ],
+          "n_callers": 0,
+          "n_callees": 5,
+          "score": 0.1563,
+          "narration": {
+            "summary": "Execution starts in `main` (fn main). It relies on `Api`, `mount`, `OrderService.init` and `Store.deinit` and 1 more.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 2,
+          "symbol_id": "src/routes.zig::mount",
+          "name": "mount",
+          "kind": "function",
+          "path": "src/routes.zig",
+          "start_line": 40,
+          "end_line": 45,
+          "shown": [
+            {
+              "start": 40,
+              "end": 45
+            }
+          ],
+          "signature": "pub fn mount(server: anytype) !void",
+          "role": "http entry · GET /",
+          "entry": {
+            "kind": "http",
+            "framework": "httpz",
+            "label": "GET /"
+          },
+          "link_from_previous": null,
+          "callers": [
+            {
+              "id": "src/main.zig::main",
+              "name": "main",
+              "path": "src/main.zig",
+              "line": 7,
+              "signature": "pub fn main() !void"
+            }
+          ],
+          "callees": [],
+          "n_callers": 1,
+          "n_callees": 0,
+          "score": 0.2828,
+          "narration": {
+            "summary": "`mount` handles `GET /` (httpz). It is used from 1 place: `main`. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    },
+    {
+      "kind": "flow",
+      "title": "Flow: what happens next",
+      "summary": {
+        "summary": "The heaviest call path from the entry points towards the domain: `OrderService.init`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 3,
+          "symbol_id": "src/services/order_service.zig::OrderService.init",
+          "name": "OrderService.init",
+          "kind": "method",
+          "path": "src/services/order_service.zig",
+          "start_line": 9,
+          "end_line": 11,
+          "shown": [
+            {
+              "start": 9,
+              "end": 11
+            }
+          ],
+          "signature": "pub fn init(store: *Store) OrderService",
+          "role": "flow step 1 of 1",
+          "entry": null,
+          "link_from_previous": {
+            "kind": "call",
+            "confidence": "high"
+          },
+          "callers": [
+            {
+              "id": "src/main.zig::main",
+              "name": "main",
+              "path": "src/main.zig",
+              "line": 7,
+              "signature": "pub fn main() !void"
+            }
+          ],
+          "callees": [],
+          "n_callers": 1,
+          "n_callees": 0,
+          "score": 0.2828,
+          "narration": {
+            "summary": "`OrderService.init` is step 1 of 1 on the main path, reached from `mount`. It is used from 1 place: `main`. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    },
+    {
+      "kind": "domain",
+      "title": "Core domain: the model and its rules",
+      "summary": {
+        "summary": "The highest-ranked models and services that the flow touches or leans on: `Order`, `format`, `Api`, `InvalidOrder` and `Status`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 4,
+          "symbol_id": "src/models/order.zig::Order",
+          "name": "Order",
+          "kind": "struct",
+          "path": "src/models/order.zig",
+          "start_line": 15,
+          "end_line": 29,
+          "shown": [
+            {
+              "start": 15,
+              "end": 29
+            }
+          ],
+          "signature": "pub const Order = struct",
+          "role": "core domain · rank 1",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [
+            {
+              "id": "src/services/store.zig::Store.insert",
+              "name": "Store.insert",
+              "path": "src/services/store.zig",
+              "line": 18,
+              "signature": "pub fn insert(self: *Store, customer: []const u8, cents: i64) !Order"
+            }
+          ],
+          "callees": [],
+          "n_callers": 1,
+          "n_callees": 0,
+          "score": 0.65,
+          "narration": {
+            "summary": "`Order` is one of the most central structs here, defined in `src/models/order.zig`. It is used from 1 place: `Store.insert`. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 5,
+          "symbol_id": "src/util/money.zig::format",
+          "name": "format",
+          "kind": "function",
+          "path": "src/util/money.zig",
+          "start_line": 3,
+          "end_line": 7,
+          "shown": [
+            {
+              "start": 3,
+              "end": 7
+            }
+          ],
+          "signature": "pub fn format(cents: i64) [16]u8",
+          "role": "core domain · rank 2",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [
+            {
+              "id": "src/routes.zig::Api.create",
+              "name": "Api.create",
+              "path": "src/routes.zig",
+              "line": 15,
+              "signature": "pub fn create(self: *Api, req: *httpz.Request, res: *httpz.Response) !void"
+            }
+          ],
+          "callees": [],
+          "n_callers": 1,
+          "n_callees": 0,
+          "score": 0.3227,
+          "narration": {
+            "summary": "`format` is one of the most central functions here, defined in `src/util/money.zig`. It is used from 1 place: `Api.create`. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 6,
+          "symbol_id": "src/routes.zig::Api",
+          "name": "Api",
+          "kind": "struct",
+          "path": "src/routes.zig",
+          "start_line": 8,
+          "end_line": 38,
+          "shown": [
+            {
+              "start": 8,
+              "end": 8
+            },
+            {
+              "start": 18,
+              "end": 18
+            },
+            {
+              "start": 23,
+              "end": 23
+            }
+          ],
+          "signature": "pub const Api = struct",
+          "role": "core domain · rank 3",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [
+            {
+              "id": "src/main.zig::main",
+              "name": "main",
+              "path": "src/main.zig",
+              "line": 7,
+              "signature": "pub fn main() !void"
+            }
+          ],
+          "callees": [],
+          "n_callers": 1,
+          "n_callees": 0,
+          "score": 0.2828,
+          "narration": {
+            "summary": "`Api` is one of the most central structs here, defined in `src/routes.zig`. It is used from 1 place: `main`. It does not depend on other code in this repository.",
+            "watch_out": [
+              "Only the key 3 of its 31 lines are shown."
+            ],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 7,
+          "symbol_id": "src/models/order.zig::InvalidOrder",
+          "name": "InvalidOrder",
+          "kind": "enum",
+          "path": "src/models/order.zig",
+          "start_line": 13,
+          "end_line": 13,
+          "shown": [
+            {
+              "start": 13,
+              "end": 13
+            }
+          ],
+          "signature": "pub const InvalidOrder = error{ EmptyCustomer, NonPositiveTotal };",
+          "role": "core domain · rank 4",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.1563,
+          "narration": {
+            "summary": "`InvalidOrder` is one of the most central enums here, defined in `src/models/order.zig`. Nothing else in the repository uses it directly. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 8,
+          "symbol_id": "src/models/order.zig::Status",
+          "name": "Status",
+          "kind": "enum",
+          "path": "src/models/order.zig",
+          "start_line": 3,
+          "end_line": 11,
+          "shown": [
+            {
+              "start": 3,
+              "end": 11
+            }
+          ],
+          "signature": "pub const Status = enum",
+          "role": "core domain · rank 5",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.1563,
+          "narration": {
+            "summary": "`Status` is one of the most central enums here, defined in `src/models/order.zig`. Nothing else in the repository uses it directly. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    },
+    {
+      "kind": "infrastructure",
+      "title": "Infrastructure: storage, clients and configuration",
+      "summary": {
+        "summary": "The persistence, clients and configuration the code above relies on: `Store`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 9,
+          "symbol_id": "src/services/store.zig::Store",
+          "name": "Store",
+          "kind": "struct",
+          "path": "src/services/store.zig",
+          "start_line": 5,
+          "end_line": 39,
+          "shown": [
+            {
+              "start": 5,
+              "end": 5
+            },
+            {
+              "start": 11,
+              "end": 11
+            },
+            {
+              "start": 21,
+              "end": 21
+            },
+            {
+              "start": 28,
+              "end": 28
+            },
+            {
+              "start": 32,
+              "end": 32
+            },
+            {
+              "start": 37,
+              "end": 37
+            }
+          ],
+          "signature": "pub const Store = struct",
+          "role": "infrastructure · rank 1",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.3563,
+          "narration": {
+            "summary": "`Store` is plumbing the rest of the code relies on: a struct in `src/services/store.zig`. Nothing else in the repository uses it directly. It does not depend on other code in this repository.",
+            "watch_out": [
+              "Only the key 6 of its 35 lines are shown."
+            ],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    }
+  ]
+}

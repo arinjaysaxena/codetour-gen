@@ -433,6 +433,37 @@ class TestDart:
         ]
 
 
+class TestZig:
+    def test_a_public_main_is_the_program_entry(self) -> None:
+        out = detect(
+            {
+                "src/main.zig": "pub fn main() !void {}\n",
+                "src/lib.zig": "fn main() void {}\n",
+                "build.zig": "pub fn build(b: *std.Build) void {}\n",
+            }
+        )
+        assert [(e.path, e.kind.value, e.framework, e.label) for e in out] == [
+            ("src/main.zig", "program", "zig", "fn main")
+        ]
+
+    def test_httpz_routes_need_the_import(self) -> None:
+        source = (
+            'router.get("/", index, .{});\n'
+            'router.post("/orders", create, .{});\n'
+            'router.get("/orders/:id", show, .{});\n'
+            'router.all("/ping", ping, .{});\n'
+            'cache.get("not a path");\n'
+        )
+        assert detect({"src/routes.zig": source}) == []
+        found = detect({"src/routes.zig": 'const httpz = @import("httpz");\n' + source})
+        assert summary(found) == [
+            ("http", "httpz", "GET /"),
+            ("http", "httpz", "POST /orders"),
+            ("http", "httpz", "GET /orders/:id"),
+            ("http", "httpz", "ANY /ping"),
+        ]
+
+
 class TestElixir:
     def test_application_mix_task_and_main(self) -> None:
         out = detect(
