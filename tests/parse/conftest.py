@@ -114,3 +114,8 @@ def haskell() -> Parse:
 @pytest.fixture
 def julia() -> Parse:
     return lambda src: parse_source(dedent(src).encode(), Language.JULIA)
+
+
+@pytest.fixture
+def ocaml() -> Parse:
+    return lambda src: parse_source(dedent(src).encode(), Language.OCAML)

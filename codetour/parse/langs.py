@@ -93,6 +93,10 @@ def grammar_pointer(language: Language, *, tsx: bool = False) -> object:
         import tree_sitter_julia
 
         return tree_sitter_julia.language()
+    if language is Language.OCAML:
+        import tree_sitter_ocaml
+
+        return tree_sitter_ocaml.language_ocaml()
     if language is Language.RUBY:
         import tree_sitter_ruby
 
@@ -659,6 +663,22 @@ def _jl_skip_reference(node: Node) -> bool:
     return parent.type == "assignment" and parent.children[0].id == current.id
 
 
+# --- OCaml ----------------------------------------------------------------------------------
+
+
+def _ml_exported(_node: Node, name: str) -> bool:
+    """Everything in a ``.ml`` file is public (interfaces in ``.mli`` files are not read) except
+    names that start with an underscore."""
+    return not name.startswith("_")
+
+
+def _ml_module(node: Node) -> str:
+    """The module an import or qualified name stands for: the last component of its path, so that
+    ``open Shop.Models`` and ``Shop.Models.total`` both mean ``Models``. A name that is no path
+    (the alias of ``module M = Util``) is kept as it is."""
+    return _text(node).rsplit(".", 1)[-1].strip()
+
+
 # --- Dart -----------------------------------------------------------------------------------
 
 
@@ -775,6 +795,14 @@ SPECS: dict[Language, LanguageSpec] = {
         _jl_module,
         skip_reference=_jl_skip_reference,
         merge_clauses=True,
+    ),
+    Language.OCAML: _spec(
+        "ocaml.scm",
+        _no_decorators,
+        _ml_exported,
+        _identity,
+        _ml_module,
+        capture_text=_ml_module,
     ),
     Language.ZIG: _spec("zig.scm", _no_decorators, _zig_exported, _identity),
     Language.LUA: _spec("lua.scm", _no_decorators, _lua_exported, _identity),

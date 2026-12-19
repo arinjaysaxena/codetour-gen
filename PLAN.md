@@ -87,3 +87,4 @@ Rules for v1:
 - [x] Zig support: parsing, `@import` file resolution, `main`, http.zig entry points, fixture tour
 - [x] Haskell support: parsing, module-path import resolution, `main`, Scotty entry points, fixture tour
 - [x] Julia support: parsing, `include` and module-file import resolution, `PROGRAM_FILE`/`@main`, Oxygen and Genie entry points, fixture tour
+- [x] OCaml support: parsing, module-name file resolution (`open`, qualified paths, `module M = ...`), `let () =`, Dream and Opium entry points, fixture tour

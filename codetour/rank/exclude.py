@@ -9,12 +9,21 @@ _TEST_DIRS = frozenset(
     {"test", "tests", "__tests__", "spec", "specs", "e2e", "testdata", "fixtures"}
 )
 _VENDOR_DIRS = frozenset(
-    {"vendor", "third_party", "third-party", "node_modules", "site-packages", "bower_components"}
+    {
+        "vendor",
+        "third_party",
+        "third-party",
+        "node_modules",
+        "site-packages",
+        "bower_components",
+        "_build",
+        "_opam",
+    }
 )
 _GENERATED_DIRS = frozenset({"generated", "__generated__", "gen", "autogen"})
 
 _TEST_NAME = re.compile(
-    r"""(?:^test_.+\.py$|^.+_test\.(?:py|go|rs|lua|jl)$|^.+_spec\.(?:lua|rb|exs)$|^conftest\.py$
+    r"""(?:^test_.+\.py$|^.+_test\.(?:py|go|rs|lua|jl|ml)$|^test_.+\.ml$|^.+_spec\.(?:lua|rb|exs)$|^conftest\.py$
         |^.+\.(?:test|spec)\.[cm]?[jt]sx?$|^.+(?:Test|Tests|IT)\.(?:java|kt|cs|php)$|^(?:.+(?:Spec|Test|Tests)|Spec)\.hs$|^runtests\.jl$)""",
     re.VERBOSE,
 )

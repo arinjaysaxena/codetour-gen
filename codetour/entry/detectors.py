@@ -904,6 +904,46 @@ def genie_routes(view: FileView) -> Iterator[EntryPoint]:
         )
 
 
+_OCAML_MAIN = re.compile(r"^let\s+(?:\(\)|_)\s*(?::\s*unit\s*)?=", re.MULTILINE)
+_DREAM_ROUTE = re.compile(
+    r"""\bDream\.(?P<verb>get|post|put|delete|patch|head|options)\s+"(?P<path>/[^"]*)\"""",
+)
+_OPIUM_ROUTE = re.compile(
+    r"""\b(?:Opium\.)?App\.(?P<verb>get|post|put|delete|patch|head|options)\s+"(?P<path>/[^"]*)\"""",
+)
+
+
+def ocaml_main(view: FileView) -> Iterator[EntryPoint]:
+    """A toplevel ``let () = ...`` runs when an executable starts; a library has none.
+
+    Only the first one of a file counts (a program file often has a few, one per step)."""
+    if view.parse.language is not Language.OCAML:
+        return
+    for _m, line in view.finditer(_OCAML_MAIN):
+        yield _entry(view, "ocaml_main", EntryKind.PROGRAM, "ocaml", line, "let () =")
+        return
+
+
+def dream_routes(view: FileView) -> Iterator[EntryPoint]:
+    """Dream: ``Dream.get "/orders/:id" show_order`` in a router list."""
+    if view.parse.language is not Language.OCAML:
+        return
+    for m, line in view.finditer(_DREAM_ROUTE):
+        yield _entry(
+            view, "dream", EntryKind.HTTP, "dream", line, f"{m['verb'].upper()} {m['path']}"
+        )
+
+
+def opium_routes(view: FileView) -> Iterator[EntryPoint]:
+    """Opium: ``App.get "/orders/:id" show_order``."""
+    if view.parse.language is not Language.OCAML or "Opium" not in view.text:
+        return
+    for m, line in view.finditer(_OPIUM_ROUTE):
+        yield _entry(
+            view, "opium", EntryKind.HTTP, "opium", line, f"{m['verb'].upper()} {m['path']}"
+        )
+
+
 def csharp_main(view: FileView) -> Iterator[EntryPoint]:
     if view.parse.language is not Language.CSHARP:
         return
@@ -1398,6 +1438,9 @@ DETECTORS: tuple[Detector, ...] = (
     Detector("julia_script", julia_script),
     Detector("oxygen", oxygen_routes),
     Detector("genie", genie_routes),
+    Detector("ocaml_main", ocaml_main),
+    Detector("dream", dream_routes),
+    Detector("opium", opium_routes),
     Detector("csharp_main", csharp_main),
     Detector("aspnet", aspnet_controllers),
     Detector("aspnet_minimal", aspnet_minimal),

@@ -1,0 +1,556 @@
+{
+  "schema_version": 1,
+  "repo": "dream-app",
+  "depth": "standard",
+  "stats": {
+    "files": 8,
+    "symbols": 27,
+    "entry_points": 4,
+    "stops": 12
+  },
+  "chapters": [
+    {
+      "kind": "entry",
+      "title": "Entry: where execution starts",
+      "summary": {
+        "summary": "3 places where execution or requests enter: `main.ml`, `routes.ml` and `routes.ml`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 1,
+          "symbol_id": null,
+          "name": "main.ml",
+          "kind": "file",
+          "path": "bin/main.ml",
+          "start_line": 5,
+          "end_line": 7,
+          "shown": [
+            {
+              "start": 5,
+              "end": 7
+            }
+          ],
+          "signature": "let () = Shop.Server.run ~port:(port ())",
+          "role": "program entry · let () =",
+          "entry": {
+            "kind": "program",
+            "framework": "ocaml",
+            "label": "let () ="
+          },
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.0904,
+          "narration": {
+            "summary": "`main.ml` runs code at module level when it is started (let () =). It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 2,
+          "symbol_id": null,
+          "name": "routes.ml",
+          "kind": "file",
+          "path": "lib/routes.ml",
+          "start_line": 31,
+          "end_line": 35,
+          "shown": [
+            {
+              "start": 31,
+              "end": 35
+            }
+          ],
+          "signature": "[ Dream.get \"/orders/:id\" show_order;",
+          "role": "http entry · GET /orders/:id",
+          "entry": {
+            "kind": "http",
+            "framework": "dream",
+            "label": "GET /orders/:id"
+          },
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.2826,
+          "narration": {
+            "summary": "`routes.ml` runs code at module level when it is started (GET /orders/:id). It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 3,
+          "symbol_id": null,
+          "name": "routes.ml",
+          "kind": "file",
+          "path": "lib/routes.ml",
+          "start_line": 32,
+          "end_line": 35,
+          "shown": [
+            {
+              "start": 32,
+              "end": 35
+            }
+          ],
+          "signature": "Dream.post \"/orders\" create_order;",
+          "role": "http entry · POST /orders",
+          "entry": {
+            "kind": "http",
+            "framework": "dream",
+            "label": "POST /orders"
+          },
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.2826,
+          "narration": {
+            "summary": "`routes.ml` runs code at module level when it is started (POST /orders). It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    },
+    {
+      "kind": "flow",
+      "title": "Flow: what happens next",
+      "summary": {
+        "summary": "The heaviest call path from the entry points towards the domain: `run`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 4,
+          "symbol_id": "lib/server.ml::run",
+          "name": "run",
+          "kind": "function",
+          "path": "lib/server.ml",
+          "start_line": 2,
+          "end_line": 2,
+          "shown": [
+            {
+              "start": 2,
+              "end": 2
+            }
+          ],
+          "signature": "run ~port =",
+          "role": "flow step 1 of 1",
+          "entry": null,
+          "link_from_previous": {
+            "kind": "call",
+            "confidence": "medium"
+          },
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.3749,
+          "narration": {
+            "summary": "`run` is step 1 of 1 on the main path, reached from `routes.ml`. Nothing else in the repository uses it directly. It does not depend on other code in this repository.",
+            "watch_out": [
+              "The link from the previous stop was matched by name, so check it in the code."
+            ],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    },
+    {
+      "kind": "domain",
+      "title": "Core domain: the model and its rules",
+      "summary": {
+        "summary": "The highest-ranked models and services that the flow touches or leans on: `lookup`, `pay`, `place`, `check_order` and `total`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 5,
+          "symbol_id": "lib/orders.ml::lookup",
+          "name": "lookup",
+          "kind": "function",
+          "path": "lib/orders.ml",
+          "start_line": 16,
+          "end_line": 16,
+          "shown": [
+            {
+              "start": 16,
+              "end": 16
+            }
+          ],
+          "signature": "lookup id =",
+          "role": "core domain · rank 1",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [
+            {
+              "id": "lib/routes.ml::show_order",
+              "name": "show_order",
+              "path": "lib/routes.ml",
+              "line": 8,
+              "signature": "show_order request ="
+            }
+          ],
+          "callees": [
+            {
+              "id": "lib/store.ml::find",
+              "name": "find",
+              "path": "lib/store.ml",
+              "line": 14,
+              "signature": "find id ="
+            }
+          ],
+          "n_callers": 1,
+          "n_callees": 1,
+          "score": 0.5236,
+          "narration": {
+            "summary": "`lookup` is one of the most central functions here, defined in `lib/orders.ml`. It is used from 1 place: `show_order`. It relies on `find`.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 6,
+          "symbol_id": "lib/orders.ml::pay",
+          "name": "pay",
+          "kind": "function",
+          "path": "lib/orders.ml",
+          "start_line": 11,
+          "end_line": 14,
+          "shown": [
+            {
+              "start": 11,
+              "end": 14
+            }
+          ],
+          "signature": "pay id =",
+          "role": "core domain · rank 2",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [
+            {
+              "id": "lib/routes.ml::pay_order",
+              "name": "pay_order",
+              "path": "lib/routes.ml",
+              "line": 23,
+              "signature": "pay_order request ="
+            }
+          ],
+          "callees": [
+            {
+              "id": "lib/store.ml::update_status",
+              "name": "update_status",
+              "path": "lib/store.ml",
+              "line": 16,
+              "signature": "update_status id status ="
+            }
+          ],
+          "n_callers": 1,
+          "n_callees": 1,
+          "score": 0.5236,
+          "narration": {
+            "summary": "`pay` is one of the most central functions here, defined in `lib/orders.ml`. It is used from 1 place: `pay_order`. It relies on `update_status`.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 7,
+          "symbol_id": "lib/orders.ml::place",
+          "name": "place",
+          "kind": "function",
+          "path": "lib/orders.ml",
+          "start_line": 4,
+          "end_line": 7,
+          "shown": [
+            {
+              "start": 4,
+              "end": 7
+            }
+          ],
+          "signature": "place items =",
+          "role": "core domain · rank 3",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [
+            {
+              "id": "lib/routes.ml::create_order",
+              "name": "create_order",
+              "path": "lib/routes.ml",
+              "line": 16,
+              "signature": "create_order request ="
+            }
+          ],
+          "callees": [
+            {
+              "id": "lib/store.ml::insert",
+              "name": "insert",
+              "path": "lib/store.ml",
+              "line": 8,
+              "signature": "insert items ="
+            },
+            {
+              "id": "lib/validation.ml::check_order",
+              "name": "check_order",
+              "path": "lib/validation.ml",
+              "line": 10,
+              "signature": "check_order (o : order) ="
+            }
+          ],
+          "n_callers": 1,
+          "n_callees": 2,
+          "score": 0.5236,
+          "narration": {
+            "summary": "`place` is one of the most central functions here, defined in `lib/orders.ml`. It is used from 1 place: `create_order`. It relies on `insert` and `check_order`.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 8,
+          "symbol_id": "lib/validation.ml::check_order",
+          "name": "check_order",
+          "kind": "function",
+          "path": "lib/validation.ml",
+          "start_line": 10,
+          "end_line": 13,
+          "shown": [
+            {
+              "start": 10,
+              "end": 13
+            }
+          ],
+          "signature": "check_order (o : order) =",
+          "role": "core domain · rank 4",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [
+            {
+              "id": "lib/orders.ml::place",
+              "name": "place",
+              "path": "lib/orders.ml",
+              "line": 4,
+              "signature": "place items ="
+            }
+          ],
+          "callees": [],
+          "n_callers": 1,
+          "n_callees": 0,
+          "score": 0.5125,
+          "narration": {
+            "summary": "`check_order` is one of the most central functions here, defined in `lib/validation.ml`. It is used from 1 place: `place`. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 9,
+          "symbol_id": "lib/models.ml::total",
+          "name": "total",
+          "kind": "function",
+          "path": "lib/models.ml",
+          "start_line": 22,
+          "end_line": 22,
+          "shown": [
+            {
+              "start": 22,
+              "end": 22
+            }
+          ],
+          "signature": "total (o : order) : int =",
+          "role": "core domain · rank 5",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [
+            {
+              "id": "lib/orders.ml::total_label",
+              "name": "total_label",
+              "path": "lib/orders.ml",
+              "line": 9,
+              "signature": "total_label o ="
+            }
+          ],
+          "callees": [
+            {
+              "id": "lib/models.ml::order_pricing",
+              "name": "order_pricing",
+              "path": "lib/models.ml",
+              "line": 12,
+              "signature": "order_pricing (o : order) ="
+            }
+          ],
+          "n_callers": 1,
+          "n_callees": 1,
+          "score": 0.4809,
+          "narration": {
+            "summary": "`total` is one of the most central functions here, defined in `lib/models.ml`. It is used from 1 place: `total_label`. It relies on `order_pricing`.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    },
+    {
+      "kind": "infrastructure",
+      "title": "Infrastructure: storage, clients and configuration",
+      "summary": {
+        "summary": "The persistence, clients and configuration the code above relies on: `find`, `update_status` and `insert`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 10,
+          "symbol_id": "lib/store.ml::find",
+          "name": "find",
+          "kind": "function",
+          "path": "lib/store.ml",
+          "start_line": 14,
+          "end_line": 14,
+          "shown": [
+            {
+              "start": 14,
+              "end": 14
+            }
+          ],
+          "signature": "find id =",
+          "role": "infrastructure · rank 1",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [
+            {
+              "id": "lib/store.ml::update_status",
+              "name": "update_status",
+              "path": "lib/store.ml",
+              "line": 16,
+              "signature": "update_status id status ="
+            },
+            {
+              "id": "lib/orders.ml::lookup",
+              "name": "lookup",
+              "path": "lib/orders.ml",
+              "line": 16,
+              "signature": "lookup id ="
+            }
+          ],
+          "callees": [],
+          "n_callers": 2,
+          "n_callees": 0,
+          "score": 0.65,
+          "narration": {
+            "summary": "`find` is plumbing the rest of the code relies on: a function in `lib/store.ml`. It is used from 2 places: `update_status` and `lookup`. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 11,
+          "symbol_id": "lib/store.ml::update_status",
+          "name": "update_status",
+          "kind": "function",
+          "path": "lib/store.ml",
+          "start_line": 16,
+          "end_line": 22,
+          "shown": [
+            {
+              "start": 16,
+              "end": 22
+            }
+          ],
+          "signature": "update_status id status =",
+          "role": "infrastructure · rank 2",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [
+            {
+              "id": "lib/orders.ml::pay",
+              "name": "pay",
+              "path": "lib/orders.ml",
+              "line": 11,
+              "signature": "pay id ="
+            }
+          ],
+          "callees": [
+            {
+              "id": "lib/store.ml::find",
+              "name": "find",
+              "path": "lib/store.ml",
+              "line": 14,
+              "signature": "find id ="
+            }
+          ],
+          "n_callers": 1,
+          "n_callees": 1,
+          "score": 0.65,
+          "narration": {
+            "summary": "`update_status` is plumbing the rest of the code relies on: a function in `lib/store.ml`. It is used from 1 place: `pay`. It relies on `find`.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 12,
+          "symbol_id": "lib/store.ml::insert",
+          "name": "insert",
+          "kind": "function",
+          "path": "lib/store.ml",
+          "start_line": 8,
+          "end_line": 12,
+          "shown": [
+            {
+              "start": 8,
+              "end": 12
+            }
+          ],
+          "signature": "insert items =",
+          "role": "infrastructure · rank 3",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [
+            {
+              "id": "lib/orders.ml::place",
+              "name": "place",
+              "path": "lib/orders.ml",
+              "line": 4,
+              "signature": "place items ="
+            }
+          ],
+          "callees": [],
+          "n_callers": 1,
+          "n_callees": 0,
+          "score": 0.5125,
+          "narration": {
+            "summary": "`insert` is plumbing the rest of the code relies on: a function in `lib/store.ml`. It is used from 1 place: `place`. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    }
+  ]
+}

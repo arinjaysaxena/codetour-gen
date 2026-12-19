@@ -33,6 +33,12 @@ describe('languageFor', () => {
     expect(lines[0]?.html).toContain('style="color:');
   });
 
+  it('highlights OCaml sources', async () => {
+    expect(languageFor('lib/models.ml')).toBe('ml');
+    const lines = await highlightLines('let f x = x\ntype t = A | B\n', 'a.ml', 'dark');
+    expect(lines[0]?.html).toContain('style="color:');
+  });
+
   it('highlights Lua sources', async () => {
     expect(languageFor('models/order.lua')).toBe('lua');
     const lines = await highlightLines('local M = {}\nreturn M\n', 'm.lua', 'dark');

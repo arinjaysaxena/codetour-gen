@@ -510,6 +510,42 @@ class TestJulia:
         ]
 
 
+class TestOCaml:
+    def test_a_toplevel_unit_binding_is_the_program_entry_once_per_file(self) -> None:
+        out = detect(
+            {
+                "bin/main.ml": 'let port = 8080\nlet () = print_endline "a"\nlet () = print_endline "b"\n',
+                "bin/tool.ml": "let _ : unit =\n  ()\n",
+                "lib/shop.ml": "let run () = ()\nlet nested () =\n  let () = run () in\n  ()\n",
+            }
+        )
+        assert [(e.path, e.kind.value, e.framework, e.label, e.line) for e in out] == [
+            ("bin/main.ml", "program", "ocaml", "let () =", 2),
+            ("bin/tool.ml", "program", "ocaml", "let () =", 1),
+        ]
+
+    def test_dream_routes(self) -> None:
+        source = (
+            "let router =\n"
+            "  Dream.router [\n"
+            '    Dream.get "/orders/:id" show;\n'
+            '    Dream.post "/orders" create;\n'
+            '    Dream.delete "/orders/:id" remove;\n'
+            '    Dream.get "no-slash" nope ]\n'
+        )
+        assert summary(detect({"lib/routes.ml": source})) == [
+            ("http", "dream", "GET /orders/:id"),
+            ("http", "dream", "POST /orders"),
+            ("http", "dream", "DELETE /orders/:id"),
+        ]
+
+    def test_opium_routes_need_the_library(self) -> None:
+        source = 'let app = App.empty |> App.get "/" index |> App.post "/orders" create\n'
+        assert detect({"lib/app.ml": source}) == []
+        found = detect({"lib/app.ml": "open Opium\n" + source})
+        assert summary(found) == [("http", "opium", "GET /"), ("http", "opium", "POST /orders")]
+
+
 class TestZig:
     def test_a_public_main_is_the_program_entry(self) -> None:
         out = detect(

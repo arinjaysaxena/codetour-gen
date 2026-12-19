@@ -807,3 +807,64 @@ def test_julia_module_files_are_found_case_insensitively_and_ambiguity_is_report
     assert (store.targets, store.confidence) == (("src/Store.jl",), Confidence.MEDIUM)
     shared = repo.of("web/app.jl", "Shared")
     assert shared.status is ResolveStatus.UNRESOLVED
+
+
+OCAML = {
+    "lib/shop.ml": (
+        "open Models\n"
+        "open Shop_lib.Store\n"
+        "let x = Missing.f ()\n"
+        "let y = List.map f []\n"
+        "let w = Remote.f ()\n"
+        "let v = Inner.f ()\n"
+    ),
+    "web/app.ml": "let z = Dup.f ()\n",
+    "lib/alias.ml": "module S = Shop_lib.Store\n",
+    "lib/models.ml": "type order = int\n",
+    "lib/Store.ml": "let save o = o\n",
+    "lib/dup.ml": "let f () = 1\n",
+    "other/dup.ml": "let f () = 2\n",
+    "far/remote.ml": "let f () = 3\n",
+    "lib/more.ml": "module Inner = struct let f () = 4 end\n",
+}
+
+
+def test_ocaml_a_module_is_the_file_of_that_name_in_either_case(make_repo: MakeRepo) -> None:
+    repo = make_repo(OCAML)
+    models = repo.of("lib/shop.ml", "Models")
+    assert (models.targets, models.is_module, models.confidence) == (
+        ("lib/models.ml",),
+        True,
+        Confidence.HIGH,
+    )
+    store = repo.of("lib/shop.ml", "Store")  # the last component of Shop_lib.Store
+    assert store.targets == ("lib/Store.ml",)
+
+
+def test_ocaml_a_module_alias_binds_the_other_name(make_repo: MakeRepo) -> None:
+    repo = make_repo(OCAML)
+    alias = repo.of("lib/alias.ml", "Store")
+    assert (alias.targets, alias.reference.alias) == (("lib/Store.ml",), "S")
+
+
+def test_ocaml_the_standard_library_and_unknown_modules_are_external(
+    make_repo: MakeRepo,
+) -> None:
+    repo = make_repo(OCAML)
+    assert repo.of("lib/shop.ml", "List").status is ResolveStatus.EXTERNAL
+    assert repo.of("lib/shop.ml", "Missing").status is ResolveStatus.EXTERNAL
+
+
+def test_ocaml_ambiguity_is_reported_and_a_lone_far_file_is_medium(make_repo: MakeRepo) -> None:
+    repo = make_repo(OCAML)
+    assert repo.of("web/app.ml", "Dup").status is ResolveStatus.UNRESOLVED
+    remote = repo.of("lib/shop.ml", "Remote")
+    assert (remote.targets, remote.confidence) == (("far/remote.ml",), Confidence.MEDIUM)
+
+
+def test_ocaml_a_module_declared_inside_another_file_binds_that_symbol(
+    make_repo: MakeRepo,
+) -> None:
+    repo = make_repo(OCAML)
+    inner = repo.of("lib/shop.ml", "Inner")
+    assert (inner.targets, inner.symbol) == (("lib/more.ml",), "Inner")

@@ -366,3 +366,69 @@ def test_julia_imported_types_are_instantiated_and_supertypes_extended(
     assert (
         link(g, EdgeKind.EXTENDS, "src/Items.jl::Gift", "src/Models.jl::Order") is Confidence.HIGH
     )
+
+
+OCAML = {
+    "lib/models.ml": "type order = { id : int }\nlet total (o : order) = o.id\n",
+    "lib/store.ml": "open Models\nlet save o = Hashtbl.replace tbl o.id o\nlet count () = 0\n",
+    "lib/util.ml": "let format x = string_of_int x\nlet count () = 1\n",
+    "lib/orders.ml": (
+        "open Store\n"
+        "open Util\n"
+        "let place o = save (Models.total o)\n"
+        "let shown o = format o\n"
+        "let tally () = count ()\n"
+        "module Local = struct\n  let twice x = x * 2\nend\n"
+        "let doubled x = Local.twice x\n"
+    ),
+}
+
+
+def test_ocaml_qualified_calls_need_no_open_and_open_offers_names(make_repo: MakeRepo) -> None:
+    g = graph_of(make_repo, OCAML)
+    orders = "lib/orders.ml::"
+    assert link(g, EdgeKind.CALL, orders + "place", "lib/models.ml::total") is Confidence.HIGH
+    # ``save`` and ``format`` come from the only ``open``ed module that declares them
+    assert link(g, EdgeKind.CALL, orders + "place", "lib/store.ml::save") is Confidence.MEDIUM
+    assert link(g, EdgeKind.CALL, orders + "shown", "lib/util.ml::format") is Confidence.MEDIUM
+
+
+def test_ocaml_a_name_two_opened_modules_declare_is_not_guessed(make_repo: MakeRepo) -> None:
+    g = graph_of(make_repo, OCAML)
+    orders = "lib/orders.ml::"
+    assert link(g, EdgeKind.CALL, orders + "tally", "lib/store.ml::count") is None
+    assert link(g, EdgeKind.CALL, orders + "tally", "lib/util.ml::count") is None
+
+
+def test_ocaml_a_module_declared_in_the_same_file_is_qualified_by_its_name(
+    make_repo: MakeRepo,
+) -> None:
+    g = graph_of(make_repo, OCAML)
+    assert (
+        link(g, EdgeKind.CALL, "lib/orders.ml::doubled", "lib/orders.ml::Local.twice")
+        is Confidence.HIGH
+    )
+
+
+def test_ocaml_inherit_and_new_resolve_across_files(make_repo: MakeRepo) -> None:
+    g = graph_of(
+        make_repo,
+        {
+            "lib/shapes.ml": "class virtual shape = object end\n",
+            "lib/round.ml": (
+                "open Shapes\nclass circle = object\n  inherit shape\nend\n"
+                "let make () = new circle\n"
+            ),
+            "lib/square.ml": "class square = object\n  inherit Shapes.shape\nend\n",
+        },
+    )
+    assert (
+        link(g, EdgeKind.EXTENDS, "lib/round.ml::circle", "lib/shapes.ml::shape")
+        is Confidence.MEDIUM
+    )
+    # a qualified base is found by its name alone, so with less certainty
+    assert link(g, EdgeKind.EXTENDS, "lib/square.ml::square", "lib/shapes.ml::shape") is not None
+    assert (
+        link(g, EdgeKind.INSTANTIATE, "lib/round.ml::make", "lib/round.ml::circle")
+        is Confidence.HIGH
+    )
