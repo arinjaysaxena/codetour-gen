@@ -38,7 +38,7 @@ CLASS_LIKE = frozenset(
 _IMPLICIT_SELF = frozenset(
     {Language.SWIFT, Language.CPP, Language.SCALA, Language.ELIXIR, Language.DART}
 )
-_UNQUALIFIED_IMPORTS = frozenset({Language.HASKELL})
+_UNQUALIFIED_IMPORTS = frozenset({Language.HASKELL, Language.JULIA})
 SELF_NAMES = frozenset({"self", "this", "cls", "super"})
 _SEGMENT = re.compile(r"::|\.")
 _MAX_MRO = 8

@@ -109,6 +109,12 @@ EXPECTED: dict[str, list[tuple[str, str, str, str]]] = {
         ("http", "scotty", "src/Shop/Routes.hs", "POST /orders"),
         ("http", "scotty", "src/Shop/Routes.hs", "GET /orders/:id"),
     ],
+    "oxygen-app": [
+        ("program", "julia", "bin/server.jl", "PROGRAM_FILE guard"),
+        ("http", "oxygen", "src/Routes.jl", "GET /"),
+        ("http", "oxygen", "src/Routes.jl", "POST /orders"),
+        ("http", "oxygen", "src/Routes.jl", "GET /orders/{id}"),
+    ],
     "rust-axum": [
         ("program", "rust", "src/main.rs", "fn main"),
         ("http", "axum", "src/routes.rs", "POST /orders"),

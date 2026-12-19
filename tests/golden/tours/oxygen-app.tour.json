@@ -1,0 +1,643 @@
+{
+  "schema_version": 1,
+  "repo": "oxygen-app",
+  "depth": "standard",
+  "stats": {
+    "files": 7,
+    "symbols": 19,
+    "entry_points": 4,
+    "stops": 13
+  },
+  "chapters": [
+    {
+      "kind": "entry",
+      "title": "Entry: where execution starts",
+      "summary": {
+        "summary": "3 places where execution or requests enter: `server.jl`, `mount.index` and `mount.create`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 1,
+          "symbol_id": null,
+          "name": "server.jl",
+          "kind": "file",
+          "path": "bin/server.jl",
+          "start_line": 1,
+          "end_line": 6,
+          "shown": [
+            {
+              "start": 1,
+              "end": 6
+            }
+          ],
+          "signature": "if abspath(PROGRAM_FILE) == @__FILE__",
+          "role": "program entry · PROGRAM_FILE guard",
+          "entry": {
+            "kind": "program",
+            "framework": "julia",
+            "label": "PROGRAM_FILE guard"
+          },
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.1109,
+          "narration": {
+            "summary": "`server.jl` runs code at module level when it is started (PROGRAM_FILE guard). It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 2,
+          "symbol_id": "src/Routes.jl::mount.index",
+          "name": "mount.index",
+          "kind": "function",
+          "path": "src/Routes.jl",
+          "start_line": 14,
+          "end_line": 16,
+          "shown": [
+            {
+              "start": 14,
+              "end": 16
+            }
+          ],
+          "signature": "function index(req::HTTP.Request)",
+          "role": "http entry · GET /",
+          "entry": {
+            "kind": "http",
+            "framework": "oxygen",
+            "label": "GET /"
+          },
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [
+            {
+              "id": "src/Orders.jl::tally",
+              "name": "tally",
+              "path": "src/Orders.jl",
+              "line": 29,
+              "signature": "tally(service::OrderService) = count_orders(service.store)"
+            }
+          ],
+          "n_callers": 0,
+          "n_callees": 1,
+          "score": 0.1749,
+          "narration": {
+            "summary": "`mount.index` handles `GET /` (oxygen). It relies on `tally`.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 3,
+          "symbol_id": "src/Routes.jl::mount.create",
+          "name": "mount.create",
+          "kind": "function",
+          "path": "src/Routes.jl",
+          "start_line": 18,
+          "end_line": 22,
+          "shown": [
+            {
+              "start": 18,
+              "end": 22
+            }
+          ],
+          "signature": "function create(req::HTTP.Request)",
+          "role": "http entry · POST /orders",
+          "entry": {
+            "kind": "http",
+            "framework": "oxygen",
+            "label": "POST /orders"
+          },
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [
+            {
+              "id": "src/Orders.jl::place",
+              "name": "place",
+              "path": "src/Orders.jl",
+              "line": 16,
+              "signature": "function place(service::OrderService, customer::AbstractString, cents::Integer)"
+            },
+            {
+              "id": "src/Util.jl::format_money",
+              "name": "format_money",
+              "path": "src/Util.jl",
+              "line": 6,
+              "signature": "function format_money(cents::Integer)"
+            }
+          ],
+          "n_callers": 0,
+          "n_callees": 2,
+          "score": 0.1749,
+          "narration": {
+            "summary": "`mount.create` handles `POST /orders` (oxygen). It relies on `place` and `format_money`.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    },
+    {
+      "kind": "flow",
+      "title": "Flow: what happens next",
+      "summary": {
+        "summary": "The heaviest call path from the entry points towards the domain: `serve` → `start`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 4,
+          "symbol_id": "src/Shop.jl::serve",
+          "name": "serve",
+          "kind": "function",
+          "path": "src/Shop.jl",
+          "start_line": 15,
+          "end_line": 18,
+          "shown": [
+            {
+              "start": 15,
+              "end": 18
+            }
+          ],
+          "signature": "function serve(port::Integer = 8080)",
+          "role": "flow step 1 of 2",
+          "entry": null,
+          "link_from_previous": {
+            "kind": "call",
+            "confidence": "medium"
+          },
+          "callers": [],
+          "callees": [
+            {
+              "id": "src/Routes.jl::mount",
+              "name": "mount",
+              "path": "src/Routes.jl",
+              "line": 13,
+              "signature": "function mount()"
+            },
+            {
+              "id": "src/Routes.jl::start",
+              "name": "start",
+              "path": "src/Routes.jl",
+              "line": 31,
+              "signature": "start(port::Integer) = serve(port = port)"
+            }
+          ],
+          "n_callers": 0,
+          "n_callees": 2,
+          "score": 0.2749,
+          "narration": {
+            "summary": "`serve` is step 1 of 2 on the main path, reached from `mount.create`. Nothing else in the repository uses it directly. It relies on `mount` and `start`.",
+            "watch_out": [
+              "The link from the previous stop was matched by name, so check it in the code."
+            ],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 5,
+          "symbol_id": "src/Routes.jl::start",
+          "name": "start",
+          "kind": "function",
+          "path": "src/Routes.jl",
+          "start_line": 31,
+          "end_line": 31,
+          "shown": [
+            {
+              "start": 31,
+              "end": 31
+            }
+          ],
+          "signature": "start(port::Integer) = serve(port = port)",
+          "role": "flow step 2 of 2",
+          "entry": null,
+          "link_from_previous": {
+            "kind": "call",
+            "confidence": "medium"
+          },
+          "callers": [
+            {
+              "id": "src/Shop.jl::serve",
+              "name": "serve",
+              "path": "src/Shop.jl",
+              "line": 15,
+              "signature": "function serve(port::Integer = 8080)"
+            }
+          ],
+          "callees": [],
+          "n_callers": 1,
+          "n_callees": 0,
+          "score": 0.3493,
+          "narration": {
+            "summary": "`start` is step 2 of 2 on the main path, reached from `serve`. It is used from 1 place: `serve`. It does not depend on other code in this repository.",
+            "watch_out": [
+              "The link from the previous stop was matched by name, so check it in the code."
+            ],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    },
+    {
+      "kind": "domain",
+      "title": "Core domain: the model and its rules",
+      "summary": {
+        "summary": "The highest-ranked models and services that the flow touches or leans on: `Order`, `lookup`, `tally`, `place` and `format_money`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 6,
+          "symbol_id": "src/Models.jl::Order",
+          "name": "Order",
+          "kind": "struct",
+          "path": "src/Models.jl",
+          "start_line": 9,
+          "end_line": 13,
+          "shown": [
+            {
+              "start": 9,
+              "end": 13
+            }
+          ],
+          "signature": "struct Order <: Item",
+          "role": "core domain · rank 1",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [
+            {
+              "id": "src/Orders.jl::place",
+              "name": "place",
+              "path": "src/Orders.jl",
+              "line": 16,
+              "signature": "function place(service::OrderService, customer::AbstractString, cents::Integer)"
+            },
+            {
+              "id": "src/Store.jl::insert!",
+              "name": "insert!",
+              "path": "src/Store.jl",
+              "line": 16,
+              "signature": "function insert!(store::OrderStore, customer::AbstractString, cents::Integer)"
+            }
+          ],
+          "callees": [],
+          "n_callers": 2,
+          "n_callees": 0,
+          "score": 0.6216,
+          "narration": {
+            "summary": "`Order` is one of the most central structs here, defined in `src/Models.jl`. It is used from 2 places: `place` and `insert!`. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 7,
+          "symbol_id": "src/Orders.jl::lookup",
+          "name": "lookup",
+          "kind": "function",
+          "path": "src/Orders.jl",
+          "start_line": 23,
+          "end_line": 27,
+          "shown": [
+            {
+              "start": 23,
+              "end": 27
+            }
+          ],
+          "signature": "function lookup(service::OrderService, raw_id::AbstractString)",
+          "role": "core domain · rank 2",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [
+            {
+              "id": "src/Routes.jl::mount.show",
+              "name": "mount.show",
+              "path": "src/Routes.jl",
+              "line": 24,
+              "signature": "function show(req::HTTP.Request, id::String)"
+            }
+          ],
+          "callees": [
+            {
+              "id": "src/Store.jl::find",
+              "name": "find",
+              "path": "src/Store.jl",
+              "line": 24,
+              "signature": "function find(store::OrderStore, id::Integer)"
+            }
+          ],
+          "n_callers": 1,
+          "n_callees": 1,
+          "score": 0.4236,
+          "narration": {
+            "summary": "`lookup` is one of the most central functions here, defined in `src/Orders.jl`. It is used from 1 place: `mount.show`. It relies on `find`.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 8,
+          "symbol_id": "src/Orders.jl::tally",
+          "name": "tally",
+          "kind": "function",
+          "path": "src/Orders.jl",
+          "start_line": 29,
+          "end_line": 29,
+          "shown": [
+            {
+              "start": 29,
+              "end": 29
+            }
+          ],
+          "signature": "tally(service::OrderService) = count_orders(service.store)",
+          "role": "core domain · rank 3",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [
+            {
+              "id": "src/Routes.jl::mount.index",
+              "name": "mount.index",
+              "path": "src/Routes.jl",
+              "line": 14,
+              "signature": "function index(req::HTTP.Request)"
+            }
+          ],
+          "callees": [
+            {
+              "id": "src/Store.jl::count_orders",
+              "name": "count_orders",
+              "path": "src/Store.jl",
+              "line": 28,
+              "signature": "count_orders(store::OrderStore) = length(store.orders)"
+            }
+          ],
+          "n_callers": 1,
+          "n_callees": 1,
+          "score": 0.4236,
+          "narration": {
+            "summary": "`tally` is one of the most central functions here, defined in `src/Orders.jl`. It is used from 1 place: `mount.index`. It relies on `count_orders`.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 9,
+          "symbol_id": "src/Orders.jl::place",
+          "name": "place",
+          "kind": "function",
+          "path": "src/Orders.jl",
+          "start_line": 16,
+          "end_line": 20,
+          "shown": [
+            {
+              "start": 16,
+              "end": 20
+            }
+          ],
+          "signature": "function place(service::OrderService, customer::AbstractString, cents::Integer)",
+          "role": "core domain · rank 4",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [
+            {
+              "id": "src/Routes.jl::mount.create",
+              "name": "mount.create",
+              "path": "src/Routes.jl",
+              "line": 18,
+              "signature": "function create(req::HTTP.Request)"
+            }
+          ],
+          "callees": [
+            {
+              "id": "src/Models.jl::Order",
+              "name": "Order",
+              "path": "src/Models.jl",
+              "line": 9,
+              "signature": "struct Order <: Item"
+            },
+            {
+              "id": "src/Models.jl::total",
+              "name": "total",
+              "path": "src/Models.jl",
+              "line": 22,
+              "signature": "total(order::Order) = order.total_cents"
+            },
+            {
+              "id": "src/Models.jl::validate",
+              "name": "validate",
+              "path": "src/Models.jl",
+              "line": 16,
+              "signature": "function validate(order::Order)"
+            },
+            {
+              "id": "src/Store.jl::insert!",
+              "name": "insert!",
+              "path": "src/Store.jl",
+              "line": 16,
+              "signature": "function insert!(store::OrderStore, customer::AbstractString, cents::Integer)"
+            }
+          ],
+          "n_callers": 1,
+          "n_callees": 4,
+          "score": 0.3493,
+          "narration": {
+            "summary": "`place` is one of the most central functions here, defined in `src/Orders.jl`. It is used from 1 place: `mount.create`. It relies on `Order`, `total`, `validate` and `insert!`.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 10,
+          "symbol_id": "src/Util.jl::format_money",
+          "name": "format_money",
+          "kind": "function",
+          "path": "src/Util.jl",
+          "start_line": 6,
+          "end_line": 9,
+          "shown": [
+            {
+              "start": 6,
+              "end": 9
+            }
+          ],
+          "signature": "function format_money(cents::Integer)",
+          "role": "core domain · rank 5",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [
+            {
+              "id": "src/Routes.jl::mount.create",
+              "name": "mount.create",
+              "path": "src/Routes.jl",
+              "line": 18,
+              "signature": "function create(req::HTTP.Request)"
+            }
+          ],
+          "callees": [],
+          "n_callers": 1,
+          "n_callees": 0,
+          "score": 0.3493,
+          "narration": {
+            "summary": "`format_money` is one of the most central functions here, defined in `src/Util.jl`. It is used from 1 place: `mount.create`. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    },
+    {
+      "kind": "infrastructure",
+      "title": "Infrastructure: storage, clients and configuration",
+      "summary": {
+        "summary": "The persistence, clients and configuration the code above relies on: `count_orders`, `find` and `insert!`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 11,
+          "symbol_id": "src/Store.jl::count_orders",
+          "name": "count_orders",
+          "kind": "function",
+          "path": "src/Store.jl",
+          "start_line": 28,
+          "end_line": 28,
+          "shown": [
+            {
+              "start": 28,
+              "end": 28
+            }
+          ],
+          "signature": "count_orders(store::OrderStore) = length(store.orders)",
+          "role": "infrastructure · rank 1",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [
+            {
+              "id": "src/Orders.jl::tally",
+              "name": "tally",
+              "path": "src/Orders.jl",
+              "line": 29,
+              "signature": "tally(service::OrderService) = count_orders(service.store)"
+            }
+          ],
+          "callees": [],
+          "n_callers": 1,
+          "n_callees": 0,
+          "score": 0.55,
+          "narration": {
+            "summary": "`count_orders` is plumbing the rest of the code relies on: a function in `src/Store.jl`. It is used from 1 place: `tally`. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 12,
+          "symbol_id": "src/Store.jl::find",
+          "name": "find",
+          "kind": "function",
+          "path": "src/Store.jl",
+          "start_line": 24,
+          "end_line": 26,
+          "shown": [
+            {
+              "start": 24,
+              "end": 26
+            }
+          ],
+          "signature": "function find(store::OrderStore, id::Integer)",
+          "role": "infrastructure · rank 2",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [
+            {
+              "id": "src/Orders.jl::lookup",
+              "name": "lookup",
+              "path": "src/Orders.jl",
+              "line": 23,
+              "signature": "function lookup(service::OrderService, raw_id::AbstractString)"
+            }
+          ],
+          "callees": [],
+          "n_callers": 1,
+          "n_callees": 0,
+          "score": 0.55,
+          "narration": {
+            "summary": "`find` is plumbing the rest of the code relies on: a function in `src/Store.jl`. It is used from 1 place: `lookup`. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 13,
+          "symbol_id": "src/Store.jl::insert!",
+          "name": "insert!",
+          "kind": "function",
+          "path": "src/Store.jl",
+          "start_line": 16,
+          "end_line": 21,
+          "shown": [
+            {
+              "start": 16,
+              "end": 21
+            }
+          ],
+          "signature": "function insert!(store::OrderStore, customer::AbstractString, cents::Integer)",
+          "role": "infrastructure · rank 3",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [
+            {
+              "id": "src/Orders.jl::place",
+              "name": "place",
+              "path": "src/Orders.jl",
+              "line": 16,
+              "signature": "function place(service::OrderService, customer::AbstractString, cents::Integer)"
+            }
+          ],
+          "callees": [
+            {
+              "id": "src/Models.jl::Order",
+              "name": "Order",
+              "path": "src/Models.jl",
+              "line": 9,
+              "signature": "struct Order <: Item"
+            }
+          ],
+          "n_callers": 1,
+          "n_callees": 1,
+          "score": 0.3279,
+          "narration": {
+            "summary": "`insert!` is plumbing the rest of the code relies on: a function in `src/Store.jl`. It is used from 1 place: `place`. It relies on `Order`.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    }
+  ]
+}

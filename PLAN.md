@@ -86,3 +86,4 @@ Rules for v1:
 - [x] Dart support: parsing, `package:` and relative import resolution through `pubspec.yaml`, `main`/Flutter, shelf_router and Dart Frog entry points, fixture tour
 - [x] Zig support: parsing, `@import` file resolution, `main`, http.zig entry points, fixture tour
 - [x] Haskell support: parsing, module-path import resolution, `main`, Scotty entry points, fixture tour
+- [x] Julia support: parsing, `include` and module-file import resolution, `PROGRAM_FILE`/`@main`, Oxygen and Genie entry points, fixture tour

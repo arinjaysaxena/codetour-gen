@@ -741,3 +741,69 @@ def test_haskell_a_path_found_only_by_its_suffix_is_medium_confidence(
     thing = repo.of("src/Other.hs", "Vendor.Thing")
     assert thing.targets == ("packages/extra/Vendor/Thing.hs",)
     assert thing.confidence is Confidence.MEDIUM
+
+
+JULIA = {
+    "src/Shop.jl": (
+        'include("Models.jl")\n'
+        'include("missing.jl")\n'
+        "using .Models\n"
+        "using .Store: insert!, Missing\n"
+        "using ..Models: Order as O\n"
+        "using Oxygen\n"
+        "import JSON3\n"
+    ),
+    "src/Models.jl": "module Models\nstruct Order end\nend\n",
+    "src/Store.jl": "module Store\nfunction insert!(x) end\nend\n",
+    "web/orders.jl": "module Orders\nend\n",
+    "web/app.jl": "using Orders\nusing Shared\nusing Store\n",
+    "lib/Shared.jl": "module Shared\nend\n",
+    "other/Shared.jl": "module Shared\nend\n",
+}
+
+
+def test_julia_include_is_a_file_relative_to_the_includer(make_repo: MakeRepo) -> None:
+    repo = make_repo(JULIA)
+    included = repo.of("src/Shop.jl", "Models.jl")
+    assert included.targets == ("src/Models.jl",)
+    assert included.is_module
+    assert repo.of("src/Shop.jl", "missing.jl").status is ResolveStatus.UNRESOLVED
+
+
+def test_julia_using_binds_the_module_in_the_file_of_that_name(make_repo: MakeRepo) -> None:
+    repo = make_repo(JULIA)
+    models = repo.of("src/Shop.jl", "Models")
+    assert (models.targets, models.is_module) == (("src/Models.jl",), True)
+
+
+def test_julia_selected_names_bind_the_declaration_or_the_module(make_repo: MakeRepo) -> None:
+    repo = make_repo(JULIA)
+    insert = repo.of("src/Shop.jl", "insert!")
+    assert (insert.targets, insert.symbol, insert.is_module) == (
+        ("src/Store.jl",),
+        "insert!",
+        False,
+    )
+    assert repo.of("src/Shop.jl", "Missing").is_module  # not declared: the module is in scope
+    order = repo.of("src/Shop.jl", "Order")
+    assert (order.targets, order.symbol) == (("src/Models.jl",), "Order")
+    assert order.reference.alias == "O"
+
+
+def test_julia_stdlib_and_dependencies_are_external(make_repo: MakeRepo) -> None:
+    repo = make_repo(JULIA)
+    assert repo.of("src/Shop.jl", "Oxygen").status is ResolveStatus.EXTERNAL
+    assert repo.of("src/Shop.jl", "JSON3").status is ResolveStatus.EXTERNAL
+
+
+def test_julia_module_files_are_found_case_insensitively_and_ambiguity_is_reported(
+    make_repo: MakeRepo,
+) -> None:
+    repo = make_repo(JULIA)
+    orders = repo.of("web/app.jl", "Orders")
+    assert (orders.targets, orders.confidence) == (("web/orders.jl",), Confidence.HIGH)
+    # a module defined in another directory is found by its file name, with less certainty
+    store = repo.of("web/app.jl", "Store")
+    assert (store.targets, store.confidence) == (("src/Store.jl",), Confidence.MEDIUM)
+    shared = repo.of("web/app.jl", "Shared")
+    assert shared.status is ResolveStatus.UNRESOLVED

@@ -14,8 +14,8 @@ _VENDOR_DIRS = frozenset(
 _GENERATED_DIRS = frozenset({"generated", "__generated__", "gen", "autogen"})
 
 _TEST_NAME = re.compile(
-    r"""(?:^test_.+\.py$|^.+_test\.(?:py|go|rs|lua)$|^.+_spec\.(?:lua|rb|exs)$|^conftest\.py$
-        |^.+\.(?:test|spec)\.[cm]?[jt]sx?$|^.+(?:Test|Tests|IT)\.(?:java|kt|cs|php)$|^(?:.+(?:Spec|Test|Tests)|Spec)\.hs$)""",
+    r"""(?:^test_.+\.py$|^.+_test\.(?:py|go|rs|lua|jl)$|^.+_spec\.(?:lua|rb|exs)$|^conftest\.py$
+        |^.+\.(?:test|spec)\.[cm]?[jt]sx?$|^.+(?:Test|Tests|IT)\.(?:java|kt|cs|php)$|^(?:.+(?:Spec|Test|Tests)|Spec)\.hs$|^runtests\.jl$)""",
     re.VERBOSE,
 )
 _GENERATED_NAME = re.compile(

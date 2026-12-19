@@ -109,3 +109,8 @@ def zig() -> Parse:
 @pytest.fixture
 def haskell() -> Parse:
     return lambda src: parse_source(dedent(src).encode(), Language.HASKELL)
+
+
+@pytest.fixture
+def julia() -> Parse:
+    return lambda src: parse_source(dedent(src).encode(), Language.JULIA)

@@ -89,6 +89,10 @@ def grammar_pointer(language: Language, *, tsx: bool = False) -> object:
         import tree_sitter_haskell
 
         return tree_sitter_haskell.language()
+    if language is Language.JULIA:
+        import tree_sitter_julia
+
+        return tree_sitter_julia.language()
     if language is Language.RUBY:
         import tree_sitter_ruby
 
@@ -594,6 +598,67 @@ def _hs_skip_reference(node: Node) -> bool:
     return False
 
 
+# --- Julia ----------------------------------------------------------------------------------
+
+_JL_BODIES = frozenset({"source_file", "module_definition"})
+_JL_WRAPPERS = frozenset({"typed_expression", "where_expression"})
+
+
+def _jl_exports(root: Node) -> set[str] | None:
+    """Names of every ``export`` in the file's modules, or None when nothing is exported."""
+    names: set[str] = set()
+    found = False
+    pending = [root]
+    while pending:
+        for child in pending.pop().children:
+            if child.type == "module_definition":
+                pending.append(child)
+            elif child.type == "export_statement":
+                found = True
+                names.update(
+                    _text(c).lstrip("@")
+                    for c in child.children
+                    if c.type in ("identifier", "macro_identifier")
+                )
+    return names if found else None
+
+
+def _jl_exported(node: Node, name: str) -> bool:
+    """Public when listed in an ``export``; without any ``export`` everything but ``_x`` is."""
+    root = node
+    while root.parent is not None:
+        root = root.parent
+    listed = _jl_exports(root)
+    if listed is None:
+        return not name.startswith("_")
+    return name in listed
+
+
+def _jl_module(node: Node) -> str:
+    """The name an import binds: the last component (``Shop.Models`` and ``..Models`` bind
+    ``Models``); an ``include`` path is kept whole."""
+    if node.type in ("content", "string_content"):
+        return _text(node)
+    return _text(node).rsplit(".", 1)[-1].strip()
+
+
+def _jl_skip_reference(node: Node) -> bool:
+    """A call that is really the head of a method definition: ``f(x::T) = ...`` or a signature."""
+    if node.type != "call_expression":
+        return False
+    current = node
+    parent = current.parent
+    while (
+        parent is not None and parent.type in _JL_WRAPPERS and parent.children[0].id == current.id
+    ):
+        current, parent = parent, parent.parent
+    if parent is None:
+        return False
+    if parent.type == "signature":
+        return True
+    return parent.type == "assignment" and parent.children[0].id == current.id
+
+
 # --- Dart -----------------------------------------------------------------------------------
 
 
@@ -700,6 +765,15 @@ SPECS: dict[Language, LanguageSpec] = {
         _identity,
         capture_text=_hs_spelled,
         skip_reference=_hs_skip_reference,
+        merge_clauses=True,
+    ),
+    Language.JULIA: _spec(
+        "julia.scm",
+        _no_decorators,
+        _jl_exported,
+        _identity,
+        _jl_module,
+        skip_reference=_jl_skip_reference,
         merge_clauses=True,
     ),
     Language.ZIG: _spec("zig.scm", _no_decorators, _zig_exported, _identity),

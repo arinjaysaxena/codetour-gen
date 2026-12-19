@@ -848,6 +848,62 @@ def scotty_routes(view: FileView) -> Iterator[EntryPoint]:
         )
 
 
+_JULIA_SCRIPT = re.compile(
+    r"^[ \t]*(?:if\s+(?:abspath\(PROGRAM_FILE\)|PROGRAM_FILE)\s*==\s*@__FILE__\b|\(?@main\b)",
+    re.MULTILINE,
+)
+_OXYGEN_ROUTE = re.compile(
+    r"""^[ \t]*@(?P<verb>get|post|put|delete|patch)\b\s*\(?\s*"(?P<path>/[^"]*)\"""",
+    re.MULTILINE,
+)
+_GENIE_ROUTE = re.compile(
+    r"""\broute\s*\(\s*"(?P<path>/[^"]*)"(?P<rest>[^)\n]*)\)""",
+)
+_GENIE_METHOD = re.compile(r"\bmethod\s*=\s*(?:Genie\.Router\.)?(GET|POST|PUT|DELETE|PATCH)\b")
+
+
+def _julia_uses(view: FileView, package: str) -> bool:
+    return (
+        re.search(rf"^[ \t]*(?:using|import)\s[^\n]*\b{package}\b", view.text, re.MULTILINE)
+        is not None
+    )
+
+
+def julia_script(view: FileView) -> Iterator[EntryPoint]:
+    """A script guarded by ``abspath(PROGRAM_FILE) == @__FILE__``, or a ``@main`` entry function."""
+    if view.parse.language is not Language.JULIA:
+        return
+    for m, line in view.finditer(_JULIA_SCRIPT):
+        label = "@main" if "@main" in m.group(0) else "PROGRAM_FILE guard"
+        yield _entry(view, "julia_script", EntryKind.PROGRAM, "julia", line, label)
+
+
+def oxygen_routes(view: FileView) -> Iterator[EntryPoint]:
+    """Oxygen.jl: ``@get "/orders/{id}" function show(req, id) ... end``."""
+    if view.parse.language is not Language.JULIA or not _julia_uses(view, "Oxygen"):
+        return
+    for m, line in view.finditer(_OXYGEN_ROUTE):
+        yield _entry(
+            view, "oxygen", EntryKind.HTTP, "oxygen", line, f"{m['verb'].upper()} {m['path']}"
+        )
+
+
+def genie_routes(view: FileView) -> Iterator[EntryPoint]:
+    """Genie.jl: ``route("/orders/:id", method = POST) do ... end``; the default method is GET."""
+    if view.parse.language is not Language.JULIA or not _julia_uses(view, "Genie"):
+        return
+    for m, line in view.finditer(_GENIE_ROUTE):
+        verb = _GENIE_METHOD.search(m["rest"])
+        yield _entry(
+            view,
+            "genie",
+            EntryKind.HTTP,
+            "genie",
+            line,
+            f"{verb.group(1) if verb else 'GET'} {m['path']}",
+        )
+
+
 def csharp_main(view: FileView) -> Iterator[EntryPoint]:
     if view.parse.language is not Language.CSHARP:
         return
@@ -1339,6 +1395,9 @@ DETECTORS: tuple[Detector, ...] = (
     Detector("httpz", httpz_routes),
     Detector("haskell_main", haskell_main),
     Detector("scotty", scotty_routes),
+    Detector("julia_script", julia_script),
+    Detector("oxygen", oxygen_routes),
+    Detector("genie", genie_routes),
     Detector("csharp_main", csharp_main),
     Detector("aspnet", aspnet_controllers),
     Detector("aspnet_minimal", aspnet_minimal),

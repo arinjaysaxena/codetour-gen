@@ -27,6 +27,12 @@ describe('languageFor', () => {
     expect(lines[0]?.html).toContain('style="color:');
   });
 
+  it('highlights Julia sources', async () => {
+    expect(languageFor('src/Models.jl')).toBe('jl');
+    const lines = await highlightLines('struct A end\nfunction f(x) end\n', 'a.jl', 'dark');
+    expect(lines[0]?.html).toContain('style="color:');
+  });
+
   it('highlights Lua sources', async () => {
     expect(languageFor('models/order.lua')).toBe('lua');
     const lines = await highlightLines('local M = {}\nreturn M\n', 'm.lua', 'dark');

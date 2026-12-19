@@ -464,6 +464,52 @@ class TestHaskell:
         ]
 
 
+class TestJulia:
+    def test_script_guard_and_main_macro_are_program_entries(self) -> None:
+        out = detect(
+            {
+                "bin/server.jl": "using Shop\nif abspath(PROGRAM_FILE) == @__FILE__\n    Shop.serve()\nend\n",
+                "bin/tool.jl": "using Shop\n@main function main(args)\nend\n",
+                "src/Shop.jl": "module Shop\nserve() = 1\nend\n",
+            }
+        )
+        assert [(e.path, e.kind.value, e.framework, e.label) for e in out] == [
+            ("bin/server.jl", "program", "julia", "PROGRAM_FILE guard"),
+            ("bin/tool.jl", "program", "julia", "@main"),
+        ]
+
+    def test_oxygen_routes_need_the_import(self) -> None:
+        source = (
+            '@get "/" function index(req)\nend\n'
+            '@post("/orders", create)\n'
+            '@delete "/orders/{id}" remove\n'
+            '@get "no slash" nope\n'
+            "x = @get(1)\n"
+        )
+        assert detect({"src/Routes.jl": source}) == []
+        found = detect({"src/Routes.jl": "using Oxygen\n" + source})
+        assert summary(found) == [
+            ("http", "oxygen", "GET /"),
+            ("http", "oxygen", "POST /orders"),
+            ("http", "oxygen", "DELETE /orders/{id}"),
+        ]
+
+    def test_genie_routes_default_to_get(self) -> None:
+        source = (
+            'route("/") do\n  "hi"\nend\n'
+            'route("/orders", method = POST) do\nend\n'
+            'route("/orders/:id", method=Genie.Router.DELETE, named = :gone) do\nend\n'
+            "route(nope)\n"
+        )
+        assert detect({"routes.jl": source}) == []
+        found = detect({"routes.jl": "using Genie, Genie.Router\n" + source})
+        assert summary(found) == [
+            ("http", "genie", "GET /"),
+            ("http", "genie", "POST /orders"),
+            ("http", "genie", "DELETE /orders/:id"),
+        ]
+
+
 class TestZig:
     def test_a_public_main_is_the_program_entry(self) -> None:
         out = detect(

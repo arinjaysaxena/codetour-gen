@@ -312,3 +312,57 @@ def test_haskell_import_lists_offer_only_the_names_they_list(make_repo: MakeRepo
     assert link(g, EdgeKind.CALL, service + "shown", "src/Shop/Money.hs::format") is None
     # nor does living in the same directory bring a module into scope
     assert link(g, EdgeKind.CALL, service + "again", "src/Shop/Store.hs::lookup") is not None
+
+
+JULIA = {
+    "src/Models.jl": "module Models\nstruct Order end\ntotal(o::Order) = 1\nend\n",
+    "src/Store.jl": (
+        "module Store\nusing ..Models: Order\nsave!(o) = Order()\ncount_orders() = 0\nend\n"
+    ),
+    "src/Util.jl": "module Util\nformat(x) = string(x)\ncount_orders() = 1\nend\n",
+    "src/Orders.jl": (
+        "module Orders\n"
+        "using ..Models\n"
+        "using ..Store\n"
+        "using ..Util\n"
+        "place(o) = save!(Models.total(o))\n"
+        "shown(o) = format(o)\n"
+        "tally() = count_orders()\n"
+        "end\n"
+    ),
+}
+
+
+def test_julia_qualified_calls_and_names_offered_by_a_using(make_repo: MakeRepo) -> None:
+    g = graph_of(make_repo, JULIA)
+    orders = "src/Orders.jl::"
+    assert link(g, EdgeKind.CALL, orders + "place", "src/Models.jl::total") is Confidence.HIGH
+    # ``save!`` comes from the only ``using`` module that declares it
+    assert link(g, EdgeKind.CALL, orders + "place", "src/Store.jl::save!") is Confidence.MEDIUM
+    assert link(g, EdgeKind.CALL, orders + "shown", "src/Util.jl::format") is Confidence.MEDIUM
+
+
+def test_julia_a_name_two_used_modules_declare_is_not_guessed(make_repo: MakeRepo) -> None:
+    g = graph_of(make_repo, JULIA)
+    orders = "src/Orders.jl::"
+    assert link(g, EdgeKind.CALL, orders + "tally", "src/Store.jl::count_orders") is None
+    assert link(g, EdgeKind.CALL, orders + "tally", "src/Util.jl::count_orders") is None
+
+
+def test_julia_imported_types_are_instantiated_and_supertypes_extended(
+    make_repo: MakeRepo,
+) -> None:
+    g = graph_of(
+        make_repo,
+        {
+            **JULIA,
+            "src/Items.jl": "module Items\nusing ..Models: Order\nstruct Gift <: Order end\nend\n",
+        },
+    )
+    assert (
+        link(g, EdgeKind.INSTANTIATE, "src/Store.jl::save!", "src/Models.jl::Order")
+        is Confidence.HIGH
+    )
+    assert (
+        link(g, EdgeKind.EXTENDS, "src/Items.jl::Gift", "src/Models.jl::Order") is Confidence.HIGH
+    )
