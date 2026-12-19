@@ -36,9 +36,16 @@ CLASS_LIKE = frozenset(
     }
 )
 _IMPLICIT_SELF = frozenset(
-    {Language.SWIFT, Language.CPP, Language.SCALA, Language.ELIXIR, Language.DART}
+    {
+        Language.SWIFT,
+        Language.CPP,
+        Language.SCALA,
+        Language.ELIXIR,
+        Language.DART,
+        Language.PERL,
+    }
 )
-_UNQUALIFIED_IMPORTS = frozenset({Language.HASKELL, Language.JULIA, Language.OCAML})
+_UNQUALIFIED_IMPORTS = frozenset({Language.HASKELL, Language.JULIA, Language.OCAML, Language.PERL})
 SELF_NAMES = frozenset({"self", "this", "cls", "super"})
 _SEGMENT = re.compile(r"::|\.")
 _MAX_MRO = 8
@@ -247,14 +254,24 @@ class _Resolver:
                 if t != path
             }
         )
+        # A Perl module exports the subs of its package, which are the methods of its class.
+        perl = self.by_path[path].language is Language.PERL
         found = [
             e
-            for e in self._matching(files, name, methods=False)
-            if e.symbol.parent is None and (not class_only or e.symbol.kind in CLASS_LIKE)
+            for e in self._matching(files, name, methods=perl)
+            if (e.symbol.parent is None or (perl and "." not in e.symbol.parent))
+            and (not class_only or e.symbol.kind in CLASS_LIKE)
         ]
         if len(found) != 1:
             return None
         return Target(found[0].path, found[0].symbol.qualified_name, Confidence.MEDIUM)
+
+    def own_package(self, path: str, name: str) -> Symbol | None:
+        """The class of a Perl package this file declares, named in full (``Shop::Order``)."""
+        if "::" not in name or self.by_path[path].language is not Language.PERL:
+            return None
+        found = self.table.top_level(path, name.rsplit("::", 1)[-1])
+        return found if found is not None and found.kind in CLASS_LIKE else None
 
     def sibling_files(self, path: str) -> list[str]:
         directory = posixpath.dirname(path)
@@ -334,7 +351,7 @@ class _Resolver:
     ) -> tuple[Target | None, str | None]:
         """Resolve a bare name: local, imported, same package, then repo-wide unique."""
         name = ref.name.rsplit(".", 1)[-1] if class_only else ref.name
-        local = self.table.top_level(path, name)
+        local = self.table.top_level(path, name) or self.own_package(path, name)
         if local is not None and (not class_only or local.kind in CLASS_LIKE):
             return Target(path, local.qualified_name, Confidence.HIGH), None
         binding = self.bindings.get(path, {}).get(name)
@@ -395,10 +412,14 @@ class _Resolver:
         bindings = self.bindings.get(path, {})
         binding = bindings.get(receiver) or bindings.get(head)
         if binding is not None:
-            return self.through_binding(path, ref, binding, segments, caller)
+            whole = bindings.get(receiver) is binding and len(segments) > 1
+            return self.through_binding(path, ref, binding, segments, caller, whole=whole)
         if "(" in receiver or ")" in receiver:
             return None, "receiver is a call chain"
         local_class = self.table.top_level(path, head)
+        if local_class is None and len(segments) > 1:
+            local_class = self.own_package(path, receiver)
+            segments = segments[-1:]
         if local_class is not None and local_class.kind in CLASS_LIKE and len(segments) == 1:
             found = self.class_members(symbol_id(path, local_class.qualified_name), ref.name)
             if found is not None:
@@ -408,8 +429,16 @@ class _Resolver:
         )
 
     def through_binding(
-        self, path: str, ref: Reference, binding: Binding, segments: list[str], caller: str | None
+        self,
+        path: str,
+        ref: Reference,
+        binding: Binding,
+        segments: list[str],
+        caller: str | None,
+        *,
+        whole: bool = False,
     ) -> tuple[Target | None, str | None]:
+        """``whole``: the receiver is the full name that was imported (``Shop::Order``)."""
         if binding.kind == "external":
             return None, None
         if binding.kind == "module":
@@ -427,7 +456,11 @@ class _Resolver:
                             return member, None
                         return Target(file, cls.qualified_name, Confidence.MEDIUM), None
             return None, f"{ref.name!r} not found in module {segments[0]!r}"
-        if binding.kind == "symbol" and binding.symbol is not None and len(segments) == 1:
+        if (
+            binding.kind == "symbol"
+            and binding.symbol is not None
+            and (len(segments) == 1 or whole)
+        ):
             owner_id = symbol_id(binding.files[0], binding.symbol)
             sym = self.table.lookup(binding.files[0], binding.symbol)
             if sym is not None and sym.kind in CLASS_LIKE:

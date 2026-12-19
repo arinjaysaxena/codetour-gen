@@ -16,6 +16,7 @@ from codetour.graph._julia import resolve_julia
 from codetour.graph._kotlin import resolve_kotlin
 from codetour.graph._lua import resolve_lua
 from codetour.graph._ocaml import resolve_ocaml
+from codetour.graph._perl import resolve_perl
 from codetour.graph._php import resolve_php
 from codetour.graph._python import resolve_python
 from codetour.graph._ruby import resolve_ruby
@@ -80,6 +81,8 @@ def resolve_import(
             return resolve_julia(importer, ref, index, table)
         case Language.OCAML:
             return resolve_ocaml(importer, ref, index, table)
+        case Language.PERL:
+            return resolve_perl(importer, ref, index, table)
 
 
 def resolve_imports(

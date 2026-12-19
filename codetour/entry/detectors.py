@@ -944,6 +944,94 @@ def opium_routes(view: FileView) -> Iterator[EntryPoint]:
         )
 
 
+_PERL_SHEBANG = re.compile(r"\A#![^\n]*\bperl[\d.]*\b")
+_PERL_MAIN_GUARD = re.compile(
+    r"""^[ \t]*(?:(?:__PACKAGE__\s*->\s*\w+|&?main|exit\s+main|exit\s+__PACKAGE__\s*->\s*\w+)"""
+    r"""\s*(?:\([^;\n]*\))?\s*(?:unless\s+caller|if\s+!\s*caller|unless\s+caller\s*\(\s*\))"""
+    r"""|caller\s+or\s+(?:exit\s+)?(?:__PACKAGE__\s*->\s*\w+|&?main)\b)""",
+    re.MULTILINE,
+)
+_PERL_ROUTE = re.compile(
+    r"""^[ \t]*(?P<verb>get|post|put|del|delete|patch|options|any|websocket)\s*\(?\s*"""
+    r"""(?:\[[^\]]*\]\s*=>\s*)?(?P<q>['"])(?P<path>/[^'"]*)(?P=q)""",
+    re.MULTILINE,
+)
+_MOJO_CONTROLLER_ROUTE = re.compile(
+    r"""\b\w+\s*->\s*(?P<verb>get|post|put|delete|patch|options|any|websocket)\s*\(\s*"""
+    r"""(?:\[[^\]]*\]\s*=>\s*)?(?P<q>['"])(?P<path>/[^'"]*)(?P=q)"""
+)
+_PLACKUP_APP = re.compile(
+    r"->\s*to_app\b|^\s*builder\s*\{|^\s*sub\s*\{|^\s*\$app\s*;?\s*$", re.MULTILINE
+)
+
+
+def _perl_verb(verb: str) -> str:
+    return {"del": "DELETE", "any": "ANY"}.get(verb, verb.upper())
+
+
+def _mojo_path(path: str) -> str:
+    """``/orders/<id>`` and ``/files/<*rest>`` (Mojolicious) as ``/orders/:id``."""
+    return _join("", re.sub(r"<[#*]?(\w+)(?::[^>]*)?>", r":\1", path))
+
+
+def perl_main(view: FileView) -> Iterator[EntryPoint]:
+    """A script run by the interpreter: a ``perl`` shebang or the ``unless caller`` guard."""
+    if view.parse.language is not Language.PERL or view.path.endswith(".psgi"):
+        return
+    if _PERL_SHEBANG.match(view.text):
+        yield _entry(view, "perl_main", EntryKind.PROGRAM, "perl", 1, "perl script")
+        return
+    for _, line in view.finditer(_PERL_MAIN_GUARD):
+        yield _entry(view, "perl_main", EntryKind.PROGRAM, "perl", line, "unless caller")
+        return
+
+
+def mojolicious_lite_routes(view: FileView) -> Iterator[EntryPoint]:
+    """Mojolicious::Lite: ``get '/orders/:id' => sub { ... };`` at the top of a script."""
+    if view.parse.language is not Language.PERL or not view.imports("Mojolicious::Lite"):
+        return
+    for m, line in view.finditer(_PERL_ROUTE):
+        label = f"{_perl_verb(m['verb'])} {_mojo_path(m['path'])}"
+        yield _entry(view, "mojolicious_lite", EntryKind.HTTP, "mojolicious", line, label)
+
+
+def mojolicious_routes(view: FileView) -> Iterator[EntryPoint]:
+    """A Mojolicious application: ``$r->get('/orders/:id')->to('orders#show')`` in ``startup``."""
+    if (
+        view.parse.language is not Language.PERL
+        or view.imports("Mojolicious::Lite")
+        or not (
+            view.imports("Mojolicious") or re.search(r"Mojo::Base\s+['\"]Mojolicious", view.text)
+        )
+    ):
+        return
+    for m, line in view.finditer(_MOJO_CONTROLLER_ROUTE):
+        label = f"{_perl_verb(m['verb'])} {_mojo_path(m['path'])}"
+        yield _entry(view, "mojolicious", EntryKind.HTTP, "mojolicious", line, label)
+
+
+def dancer2_routes(view: FileView) -> Iterator[EntryPoint]:
+    """Dancer2 (and Dancer): ``get '/orders/:id' => sub { ... };`` in a package that uses it."""
+    if view.parse.language is not Language.PERL or not view.imports("Dancer2", "Dancer"):
+        return
+    for m, line in view.finditer(_PERL_ROUTE):
+        verb = _perl_verb(m["verb"])
+        yield _entry(
+            view, "dancer2", EntryKind.HTTP, "dancer2", line, f"{verb} {_join('', m['path'])}"
+        )
+
+
+def plack_app(view: FileView) -> Iterator[EntryPoint]:
+    """``app.psgi``: the PSGI application that ``plackup`` serves."""
+    if view.parse.language is not Language.PERL or not view.path.endswith(".psgi"):
+        return
+    found = _PLACKUP_APP.search(view.text)
+    line = view.line_at(found.start()) if found else 1
+    yield _entry(
+        view, "plack", EntryKind.HTTP, "plack", line, f"plackup {posixpath.basename(view.path)}"
+    )
+
+
 def csharp_main(view: FileView) -> Iterator[EntryPoint]:
     if view.parse.language is not Language.CSHARP:
         return
@@ -1441,6 +1529,11 @@ DETECTORS: tuple[Detector, ...] = (
     Detector("ocaml_main", ocaml_main),
     Detector("dream", dream_routes),
     Detector("opium", opium_routes),
+    Detector("perl_main", perl_main),
+    Detector("mojolicious_lite", mojolicious_lite_routes),
+    Detector("mojolicious", mojolicious_routes),
+    Detector("dancer2", dancer2_routes),
+    Detector("plack", plack_app),
     Detector("csharp_main", csharp_main),
     Detector("aspnet", aspnet_controllers),
     Detector("aspnet_minimal", aspnet_minimal),

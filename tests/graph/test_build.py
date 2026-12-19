@@ -432,3 +432,58 @@ def test_ocaml_inherit_and_new_resolve_across_files(make_repo: MakeRepo) -> None
         link(g, EdgeKind.INSTANTIATE, "lib/round.ml::make", "lib/round.ml::circle")
         is Confidence.HIGH
     )
+
+
+PERL = {
+    "lib/Shop/Base.pm": (
+        "package Shop::Base;\nsub new { my ($c, %a) = @_; return bless {%a}, $c }\n"
+        "sub id { return $_[0]{id} }\n1;\n"
+    ),
+    "lib/Shop/Util.pm": "package Shop::Util;\nsub fmt { return $_[0] }\nsub count { 1 }\n1;\n",
+    "lib/Shop/Order.pm": (
+        "package Shop::Order;\n"
+        "use parent 'Shop::Base';\n"
+        "use Shop::Util qw(fmt);\n"
+        "sub label { my $self = shift; return fmt($self->id) }\n"
+        "sub again { my $self = shift; return $self->label . Shop::Util::count() }\n"
+        "sub _build { return Shop::Order->new(id => 1) }\n"
+        "1;\n"
+    ),
+    "bin/run.pl": (
+        "#!/usr/bin/perl\nuse lib 'lib';\nuse Shop::Order;\n"
+        "my $o = Shop::Order->new(id => 2);\nprint $o->label;\nprint $o->nope;\n"
+    ),
+}
+
+
+def test_perl_methods_resolve_through_self_and_inherited_packages(make_repo: MakeRepo) -> None:
+    g = graph_of(make_repo, PERL)
+    order = "lib/Shop/Order.pm::"
+    assert link(g, EdgeKind.EXTENDS, order + "Order", "lib/Shop/Base.pm::Base") is Confidence.HIGH
+    assert link(g, EdgeKind.CALL, order + "Order.again", order + "Order.label") is Confidence.HIGH
+    # inherited: ``id`` is defined by the base package
+    assert link(g, EdgeKind.CALL, order + "Order.label", "lib/Shop/Base.pm::Base.id") is not None
+
+
+def test_perl_function_calls_through_exported_names_and_qualified_names(
+    make_repo: MakeRepo,
+) -> None:
+    g = graph_of(make_repo, PERL)
+    order = "lib/Shop/Order.pm::"
+    # ``fmt`` is brought in by ``use Shop::Util``; ``Shop::Util::count`` names its package
+    assert (
+        link(g, EdgeKind.CALL, order + "Order.label", "lib/Shop/Util.pm::Util.fmt")
+        is Confidence.MEDIUM
+    )
+    assert link(g, EdgeKind.CALL, order + "Order.again", "lib/Shop/Util.pm::Util.count") is not None
+
+
+def test_perl_class_method_new_instantiates_the_package_and_finds_inherited_new(
+    make_repo: MakeRepo,
+) -> None:
+    g = graph_of(make_repo, PERL)
+    order = "lib/Shop/Order.pm::"
+    assert link(g, EdgeKind.INSTANTIATE, order + "Order._build", order + "Order") is Confidence.HIGH
+    # a script that ``use``s a package through ``use lib`` reaches it and its inherited ``new``
+    assert link(g, EdgeKind.IMPORT, "bin/run.pl", "lib/Shop/Order.pm::Order") is Confidence.HIGH
+    assert link(g, EdgeKind.CALL, order + "Order._build", "lib/Shop/Base.pm::Base.new") is not None

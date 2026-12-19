@@ -868,3 +868,77 @@ def test_ocaml_a_module_declared_inside_another_file_binds_that_symbol(
     repo = make_repo(OCAML)
     inner = repo.of("lib/shop.ml", "Inner")
     assert (inner.targets, inner.symbol) == (("lib/more.ml",), "Inner")
+
+
+PERL = {
+    "bin/run.pl": (
+        "use lib 'lib';\n"
+        "use FindBin qw($Bin);\n"
+        "use Shop::Order;\n"
+        "use Shop::Missing;\n"
+        "use POSIX qw(floor);\n"
+        'require "tools/helper.pl";\n'
+        "require Shop::Util;\n"
+    ),
+    "bin/other.pl": 'use FindBin;\nuse lib "$FindBin::Bin/../vendor/lib";\nuse Acme::Widget;\n',
+    "lib/Shop/Order.pm": "package Shop::Order;\nuse parent -norequire, 'Shop::Base';\n1;\n",
+    "lib/Shop/Util.pm": "package Shop::Util;\nsub f { 1 }\n1;\n",
+    "bin/tools/helper.pl": "sub help { 1 }\n",
+    "vendor/lib/Acme/Widget.pm": "package Acme::Widget;\n1;\n",
+    "app/lib/Remote/Thing.pm": "package Remote::Thing;\n1;\n",
+    "bin/far.pl": "use Remote::Thing;\n",
+    "lib/Shop/Plain.pm": "package Shop::Plain;\npackage Shop::Local;\nuse parent -norequire, 'Shop::Plain';\n",
+}
+
+
+def test_perl_a_package_is_the_file_named_after_it_below_lib(make_repo: MakeRepo) -> None:
+    repo = make_repo(PERL)
+    order = repo.of("bin/run.pl", "Shop::Order")
+    assert (order.targets, order.symbol, order.confidence) == (
+        ("lib/Shop/Order.pm",),
+        "Order",
+        Confidence.HIGH,
+    )
+    util = repo.of("bin/run.pl", "Shop::Util")
+    assert util.targets == ("lib/Shop/Util.pm",)
+
+
+def test_perl_use_lib_adds_directories_to_the_search_path(make_repo: MakeRepo) -> None:
+    repo = make_repo(PERL)
+    # a path under $FindBin::Bin counts from the directory of the script
+    widget = repo.of("bin/other.pl", "Acme::Widget")
+    assert (widget.targets, widget.confidence) == (("vendor/lib/Acme/Widget.pm",), Confidence.HIGH)
+    # ``use lib`` itself resolves to nothing
+    assert repo.of("bin/run.pl", "lib").status is ResolveStatus.EXTERNAL
+
+
+def test_perl_require_of_a_file_path_looks_beside_the_script(make_repo: MakeRepo) -> None:
+    repo = make_repo(PERL)
+    helper = repo.of("bin/run.pl", "tools/helper.pl")
+    assert (helper.targets, helper.symbol) == (("bin/tools/helper.pl",), None)
+    assert helper.is_module
+
+
+def test_perl_core_and_cpan_modules_are_external_but_a_missing_project_one_is_not(
+    make_repo: MakeRepo,
+) -> None:
+    repo = make_repo(PERL)
+    assert repo.of("bin/run.pl", "POSIX").status is ResolveStatus.EXTERNAL
+    assert repo.of("bin/run.pl", "FindBin").status is ResolveStatus.EXTERNAL
+    assert repo.of("bin/run.pl", "Shop::Missing").status is ResolveStatus.UNRESOLVED
+
+
+def test_perl_a_file_found_only_by_the_tail_of_its_path_is_medium(make_repo: MakeRepo) -> None:
+    repo = make_repo(PERL)
+    thing = repo.of("bin/far.pl", "Remote::Thing")
+    assert (thing.targets, thing.confidence) == (("app/lib/Remote/Thing.pm",), Confidence.MEDIUM)
+
+
+def test_perl_a_package_declared_in_the_importing_file_is_bound_there(
+    make_repo: MakeRepo,
+) -> None:
+    repo = make_repo(PERL)
+    plain = repo.of("lib/Shop/Plain.pm", "Shop::Plain")
+    assert (plain.targets, plain.symbol) == (("lib/Shop/Plain.pm",), "Plain")
+    # nothing declares ``Shop::Base``, though ``lib/Shop`` is a directory of the project
+    assert repo.of("lib/Shop/Order.pm", "Shop::Base").status is ResolveStatus.UNRESOLVED

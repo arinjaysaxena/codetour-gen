@@ -546,6 +546,92 @@ class TestOCaml:
         assert summary(found) == [("http", "opium", "GET /"), ("http", "opium", "POST /orders")]
 
 
+class TestPerl:
+    def test_a_perl_shebang_makes_a_script(self) -> None:
+        out = detect(
+            {
+                "bin/tool.pl": "#!/usr/bin/env perl\nuse strict;\nprint 1;\n",
+                "bin/shell.pl": "#!/bin/sh\nprint 1;\n",
+                "lib/Shop.pm": "package Shop;\nsub f { 1 }\n1;\n",
+            }
+        )
+        assert [(e.path, e.kind.value, e.framework, e.label, e.line) for e in out] == [
+            ("bin/tool.pl", "program", "perl", "perl script", 1),
+        ]
+
+    def test_unless_caller_guards_a_modulino(self) -> None:
+        guarded = "package Tool;\nsub run { 1 }\n__PACKAGE__->run(@ARGV) unless caller;\n1;\n"
+        main = "sub main { 1 }\nexit main(@ARGV) unless caller;\n"
+        out = detect({"lib/Tool.pm": guarded, "bin/m.pl": main, "lib/Plain.pm": "sub f { 1 }\n"})
+        assert [(e.path, e.label, e.line) for e in out] == [
+            ("bin/m.pl", "unless caller", 2),
+            ("lib/Tool.pm", "unless caller", 3),
+        ]
+
+    def test_mojolicious_lite_routes(self) -> None:
+        source = (
+            "#!/usr/bin/env perl\n"
+            "use Mojolicious::Lite -signatures;\n"
+            "get '/' => sub ($c) { $c->render(text => 'hi') };\n"
+            "post '/orders' => sub ($c) { };\n"
+            "del '/orders/<id>' => sub ($c) { };\n"
+            "any [qw(GET POST)] => '/echo/<#n>' => sub ($c) { };\n"
+            "get 'no-slash' => sub ($c) { };\n"
+            "app->start;\n"
+        )
+        found = [e for e in detect({"app.pl": source}) if e.kind is EntryKind.HTTP]
+        assert summary(found) == [
+            ("http", "mojolicious", "GET /"),
+            ("http", "mojolicious", "POST /orders"),
+            ("http", "mojolicious", "DELETE /orders/:id"),
+            ("http", "mojolicious", "ANY /echo/:n"),
+        ]
+
+    def test_get_is_a_route_only_where_the_framework_is_used(self) -> None:
+        assert detect({"lib/Q.pm": "package Q;\nget '/x' => sub { 1 };\n"}) == []
+
+    def test_mojolicious_application_routes(self) -> None:
+        source = (
+            "package Shop;\nuse Mojo::Base 'Mojolicious', -signatures;\n"
+            "sub startup ($self) {\n"
+            "    my $r = $self->routes;\n"
+            "    $r->get('/orders/<id>')->to('orders#show');\n"
+            "    $r->post('/orders')->to('orders#create');\n"
+            "    $self->helper(get => sub { 1 });\n"
+            "}\n1;\n"
+        )
+        assert summary(detect({"lib/Shop.pm": source})) == [
+            ("http", "mojolicious", "GET /orders/:id"),
+            ("http", "mojolicious", "POST /orders"),
+        ]
+        # not an application: the same calls on something else are no routes
+        other = source.replace("Mojo::Base 'Mojolicious'", "Mojo::Base 'Mojo::EventEmitter'")
+        assert detect({"lib/Other.pm": other}) == []
+
+    def test_dancer2_routes(self) -> None:
+        source = (
+            "package Shop::Routes;\nuse Dancer2;\n"
+            "get '/orders/:id' => sub { };\n"
+            "post '/orders' => sub { };\n"
+            "del '/orders/:id' => sub { };\n"
+            "any ['get', 'post'] => '/ping' => sub { };\n"
+            "1;\n"
+        )
+        assert summary(detect({"lib/Shop/Routes.pm": source})) == [
+            ("http", "dancer2", "GET /orders/:id"),
+            ("http", "dancer2", "POST /orders"),
+            ("http", "dancer2", "DELETE /orders/:id"),
+            ("http", "dancer2", "ANY /ping"),
+        ]
+
+    def test_plackup_app_psgi(self) -> None:
+        source = "use Plack::Builder;\nuse Shop::App;\n\nmy $app = Shop::App->new->to_app;\n"
+        out = detect({"app.psgi": source, "lib/Shop/App.pm": "package Shop::App;\n1;\n"})
+        assert [(e.path, e.kind.value, e.framework, e.label, e.line) for e in out] == [
+            ("app.psgi", "http", "plack", "plackup app.psgi", 4)
+        ]
+
+
 class TestZig:
     def test_a_public_main_is_the_program_entry(self) -> None:
         out = detect(

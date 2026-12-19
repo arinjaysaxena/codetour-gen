@@ -1,0 +1,352 @@
+{
+  "schema_version": 1,
+  "repo": "mojo-app",
+  "depth": "standard",
+  "stats": {
+    "files": 7,
+    "symbols": 23,
+    "entry_points": 4,
+    "stops": 7
+  },
+  "chapters": [
+    {
+      "kind": "entry",
+      "title": "Entry: where execution starts",
+      "summary": {
+        "summary": "2 places where execution or requests enter: `shop.pl` and `Shop.startup`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 1,
+          "symbol_id": null,
+          "name": "shop.pl",
+          "kind": "file",
+          "path": "bin/shop.pl",
+          "start_line": 1,
+          "end_line": 11,
+          "shown": [
+            {
+              "start": 1,
+              "end": 11
+            }
+          ],
+          "signature": "#!/usr/bin/env perl",
+          "role": "program entry · perl script",
+          "entry": {
+            "kind": "program",
+            "framework": "perl",
+            "label": "perl script"
+          },
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.145,
+          "narration": {
+            "summary": "`shop.pl` runs code at module level when it is started (perl script). It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 2,
+          "symbol_id": "lib/Shop.pm::Shop.startup",
+          "name": "Shop.startup",
+          "kind": "method",
+          "path": "lib/Shop.pm",
+          "start_line": 7,
+          "end_line": 14,
+          "shown": [
+            {
+              "start": 7,
+              "end": 14
+            }
+          ],
+          "signature": "sub startup ($self)",
+          "role": "http entry · GET /orders/:id",
+          "entry": {
+            "kind": "http",
+            "framework": "mojolicious",
+            "label": "GET /orders/:id"
+          },
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [
+            {
+              "id": "lib/Shop/Model/Store.pm::Store",
+              "name": "Store",
+              "path": "lib/Shop/Model/Store.pm",
+              "line": 1,
+              "signature": "package Shop::Model::Store;"
+            },
+            {
+              "id": "lib/Shop/Model/Store.pm::Store.new",
+              "name": "Store.new",
+              "path": "lib/Shop/Model/Store.pm",
+              "line": 8,
+              "signature": "sub new"
+            }
+          ],
+          "n_callers": 0,
+          "n_callees": 2,
+          "score": 0.1749,
+          "narration": {
+            "summary": "`Shop.startup` handles `GET /orders/:id` (mojolicious). It relies on `Store` and `Store.new`.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    },
+    {
+      "kind": "domain",
+      "title": "Core domain: the model and its rules",
+      "summary": {
+        "summary": "The highest-ranked models and services that the flow touches or leans on: `Base`, `Order`, `Util` and `Orders`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 3,
+          "symbol_id": "lib/Shop/Model/Base.pm::Base",
+          "name": "Base",
+          "kind": "class",
+          "path": "lib/Shop/Model/Base.pm",
+          "start_line": 1,
+          "end_line": 17,
+          "shown": [
+            {
+              "start": 1,
+              "end": 17
+            }
+          ],
+          "signature": "package Shop::Model::Base;",
+          "role": "core domain · rank 1",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [
+            {
+              "id": "lib/Shop/Model/Order.pm::Order",
+              "name": "Order",
+              "path": "lib/Shop/Model/Order.pm",
+              "line": 1,
+              "signature": "package Shop::Model::Order;"
+            }
+          ],
+          "callees": [],
+          "n_callers": 1,
+          "n_callees": 0,
+          "score": 0.4868,
+          "narration": {
+            "summary": "`Base` is one of the most central classs here, defined in `lib/Shop/Model/Base.pm`. It is used from 1 place: `Order`. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 4,
+          "symbol_id": "lib/Shop/Model/Order.pm::Order",
+          "name": "Order",
+          "kind": "class",
+          "path": "lib/Shop/Model/Order.pm",
+          "start_line": 1,
+          "end_line": 26,
+          "shown": [
+            {
+              "start": 1,
+              "end": 1
+            },
+            {
+              "start": 6,
+              "end": 6
+            },
+            {
+              "start": 16,
+              "end": 16
+            },
+            {
+              "start": 23,
+              "end": 23
+            }
+          ],
+          "signature": "package Shop::Model::Order;",
+          "role": "core domain · rank 2",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [
+            {
+              "id": "lib/Shop/Controller/Orders.pm::Orders.create",
+              "name": "Orders.create",
+              "path": "lib/Shop/Controller/Orders.pm",
+              "line": 14,
+              "signature": "sub create ($self)"
+            }
+          ],
+          "callees": [],
+          "n_callers": 1,
+          "n_callees": 0,
+          "score": 0.4493,
+          "narration": {
+            "summary": "`Order` is one of the most central classs here, defined in `lib/Shop/Model/Order.pm`. It is used from 1 place: `Orders.create`. It does not depend on other code in this repository.",
+            "watch_out": [
+              "Only the key 4 of its 26 lines are shown."
+            ],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 5,
+          "symbol_id": "lib/Shop/Util.pm::Util",
+          "name": "Util",
+          "kind": "class",
+          "path": "lib/Shop/Util.pm",
+          "start_line": 1,
+          "end_line": 20,
+          "shown": [
+            {
+              "start": 1,
+              "end": 20
+            }
+          ],
+          "signature": "package Shop::Util;",
+          "role": "core domain · rank 3",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.3749,
+          "narration": {
+            "summary": "`Util` is one of the most central classs here, defined in `lib/Shop/Util.pm`. Nothing else in the repository uses it directly. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 6,
+          "symbol_id": "lib/Shop/Controller/Orders.pm::Orders",
+          "name": "Orders",
+          "kind": "class",
+          "path": "lib/Shop/Controller/Orders.pm",
+          "start_line": 1,
+          "end_line": 35,
+          "shown": [
+            {
+              "start": 1,
+              "end": 1
+            },
+            {
+              "start": 10,
+              "end": 11
+            },
+            {
+              "start": 17,
+              "end": 17
+            },
+            {
+              "start": 22,
+              "end": 24
+            },
+            {
+              "start": 28,
+              "end": 28
+            }
+          ],
+          "signature": "package Shop::Controller::Orders;",
+          "role": "core domain · rank 4",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.1749,
+          "narration": {
+            "summary": "`Orders` is one of the most central classs here, defined in `lib/Shop/Controller/Orders.pm`. Nothing else in the repository uses it directly. It does not depend on other code in this repository.",
+            "watch_out": [
+              "Only the key 8 of its 35 lines are shown."
+            ],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    },
+    {
+      "kind": "infrastructure",
+      "title": "Infrastructure: storage, clients and configuration",
+      "summary": {
+        "summary": "The persistence, clients and configuration the code above relies on: `Store`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 7,
+          "symbol_id": "lib/Shop/Model/Store.pm::Store",
+          "name": "Store",
+          "kind": "class",
+          "path": "lib/Shop/Model/Store.pm",
+          "start_line": 1,
+          "end_line": 26,
+          "shown": [
+            {
+              "start": 1,
+              "end": 1
+            },
+            {
+              "start": 13,
+              "end": 13
+            },
+            {
+              "start": 18,
+              "end": 18
+            },
+            {
+              "start": 23,
+              "end": 23
+            }
+          ],
+          "signature": "package Shop::Model::Store;",
+          "role": "infrastructure · rank 1",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [
+            {
+              "id": "lib/Shop.pm::Shop.startup",
+              "name": "Shop.startup",
+              "path": "lib/Shop.pm",
+              "line": 7,
+              "signature": "sub startup ($self)"
+            }
+          ],
+          "callees": [],
+          "n_callers": 1,
+          "n_callees": 0,
+          "score": 0.3493,
+          "narration": {
+            "summary": "`Store` is plumbing the rest of the code relies on: a class in `lib/Shop/Model/Store.pm`. It is used from 1 place: `Shop.startup`. It does not depend on other code in this repository.",
+            "watch_out": [
+              "Only the key 4 of its 26 lines are shown."
+            ],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    }
+  ]
+}

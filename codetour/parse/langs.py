@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import ctypes
 import re
 from collections.abc import Callable
 
 from tree_sitter import Node
 
 from codetour.parse.core import LanguageSpec
+from codetour.parse.models import Reference
 from codetour.scan.languages import Language
 
 
@@ -17,6 +19,17 @@ def _text(node: Node) -> str:
 
 def _squash(text: str) -> str:
     return " ".join(text.split())
+
+
+def _as_capsule(pointer: object) -> object:
+    """tree-sitter-perl returns the address of its grammar where the others return a capsule;
+    py-tree-sitter deprecates the address, so wrap it the way the other bindings do."""
+    if not isinstance(pointer, int):
+        return pointer
+    new = ctypes.pythonapi.PyCapsule_New
+    new.restype = ctypes.py_object
+    new.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_void_p]
+    return new(pointer, b"tree_sitter.Language", None)
 
 
 def grammar_pointer(language: Language, *, tsx: bool = False) -> object:
@@ -97,6 +110,10 @@ def grammar_pointer(language: Language, *, tsx: bool = False) -> object:
         import tree_sitter_ocaml
 
         return tree_sitter_ocaml.language_ocaml()
+    if language is Language.PERL:
+        import tree_sitter_perl
+
+        return _as_capsule(tree_sitter_perl.language())
     if language is Language.RUBY:
         import tree_sitter_ruby
 
@@ -679,6 +696,60 @@ def _ml_module(node: Node) -> str:
     return _text(node).rsplit(".", 1)[-1].strip()
 
 
+# --- Perl -----------------------------------------------------------------------------------
+
+
+def _pl_exported(_node: Node, name: str) -> bool:
+    """Perl has no visibility; a leading underscore is the convention for private subs."""
+    return not name.startswith("_")
+
+
+def _pl_spelled(node: Node) -> str:
+    """A package is known by the last component of its name (``Shop::Order`` is ``Order``): the
+    file declares it, and a call or ``use`` names it in full. A called function drops its package
+    and ``&`` sigil."""
+    text = _text(node).strip()
+    if node.type in ("package", "function"):
+        return text.removeprefix("&").rsplit("::", 1)[-1]
+    return text
+
+
+def _pl_receiver(node: Node) -> str:
+    """What a call is made on: the package of ``Shop::Util::fmt(...)``, ``self`` for ``$self``,
+    ``__PACKAGE__`` and ``shift``, ``cls`` for ``$class``, other variables without their sigil."""
+    text = _text(node).strip()
+    if node.type == "function":
+        return text.removeprefix("&").rpartition("::")[0]
+    if text in ("__PACKAGE__", "shift", "$self"):
+        return "self"
+    if text == "$class":
+        return "cls"
+    return text.removeprefix("$").removesuffix("::")
+
+
+def _pl_tail(node: Node) -> Node | None:
+    """``package Shop::Order;`` owns everything up to the next ``package`` statement."""
+    if any(c.type == "block" for c in node.children):
+        return None
+    last: Node | None = None
+    sibling = node.next_named_sibling
+    while sibling is not None and sibling.type not in ("package_statement", "eof_marker"):
+        last = sibling
+        sibling = sibling.next_named_sibling
+    return last
+
+
+def _pl_expand(ref: Reference) -> tuple[Reference, ...]:
+    """``use parent qw(A B)`` and ``@ISA = qw(A B)`` name several packages in one word list."""
+    words = ref.name.split()
+    if ref.name == "lib" or len(words) < 2:
+        return (ref,)
+    return tuple(
+        ref.model_copy(update={"name": w, "module": w if ref.module == ref.name else ref.module})
+        for w in words
+    )
+
+
 # --- Dart -----------------------------------------------------------------------------------
 
 
@@ -732,6 +803,8 @@ def _spec(
     skip_reference: Callable[[Node], bool] | None = None,
     merge_clauses: bool = False,
     tail: Callable[[Node], Node | None] | None = None,
+    receiver_text: Callable[[Node], str] | None = None,
+    expand: Callable[[Reference], tuple[Reference, ...]] | None = None,
 ) -> LanguageSpec:
     return LanguageSpec(
         query_file=query,
@@ -743,6 +816,8 @@ def _spec(
         skip_reference=skip_reference,
         merge_clauses=merge_clauses,
         tail=tail,
+        receiver_text=receiver_text,
+        expand=expand,
     )
 
 
@@ -803,6 +878,16 @@ SPECS: dict[Language, LanguageSpec] = {
         _identity,
         _ml_module,
         capture_text=_ml_module,
+    ),
+    Language.PERL: _spec(
+        "perl.scm",
+        _no_decorators,
+        _pl_exported,
+        _identity,
+        capture_text=_pl_spelled,
+        tail=_pl_tail,
+        receiver_text=_pl_receiver,
+        expand=_pl_expand,
     ),
     Language.ZIG: _spec("zig.scm", _no_decorators, _zig_exported, _identity),
     Language.LUA: _spec("lua.scm", _no_decorators, _lua_exported, _identity),

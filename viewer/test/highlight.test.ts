@@ -39,6 +39,15 @@ describe('languageFor', () => {
     expect(lines[0]?.html).toContain('style="color:');
   });
 
+  it('highlights Perl sources', async () => {
+    expect(languageFor('lib/Shop/Order.pm')).toBe('pl');
+    expect(languageFor('bin/run.pl')).toBe('pl');
+    expect(languageFor('t/orders.t')).toBe('pl');
+    expect(languageFor('app.psgi')).toBe('pl');
+    const lines = await highlightLines('package Shop;\nsub f { my $x = shift; return $x }\n1;\n', 'a.pm', 'dark');
+    expect(lines[0]?.html).toContain('style="color:');
+  });
+
   it('highlights Lua sources', async () => {
     expect(languageFor('models/order.lua')).toBe('lua');
     const lines = await highlightLines('local M = {}\nreturn M\n', 'm.lua', 'dark');

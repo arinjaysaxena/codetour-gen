@@ -66,6 +66,10 @@ class LanguageSpec:
     """Fold definitions with one qualified name (function clauses) into the first one."""
     tail: Callable[[Node], Node | None] | None = None
     """The node that ends a definition whose body is a sibling of its header (Dart methods)."""
+    receiver_text: Callable[[Node], str] | None = None
+    """Spell a reference's ``@receiver`` node; ``capture_text`` is used when this is not set."""
+    expand: Callable[[Reference], tuple[Reference, ...]] | None = None
+    """Split one reference into several (Perl ``use parent qw(A B)`` names two classes)."""
 
 
 def _text(node: Node) -> str:
@@ -321,7 +325,9 @@ def _build_reference(
     anchor_nodes = captures.get("name") or captures.get("module") or captures.get("namespace")
     anchor = anchor_nodes[0] if anchor_nodes else next(iter(captures.values()))[0]
     receiver = _first(captures, "receiver")
-    if receiver is not None and spec.capture_text is not None:
+    if receiver is not None and spec.receiver_text is not None:
+        receiver = spec.receiver_text(captures["receiver"][0])
+    elif receiver is not None and spec.capture_text is not None:
         receiver = spec.capture_text(captures["receiver"][0])
     return Reference(
         kind=kind,
@@ -344,9 +350,12 @@ def _assemble_references(
     seen: set[Reference] = set()
     for captures, kind in zip(matches, kinds, strict=True):
         ref = _build_reference(kind, captures, owners, spec)
-        if ref is not None and ref not in seen:
-            seen.add(ref)
-            out.append(ref)
+        if ref is None:
+            continue
+        for item in spec.expand(ref) if spec.expand is not None else (ref,):
+            if item not in seen:
+                seen.add(item)
+                out.append(item)
     out.sort(key=lambda r: (r.line, r.kind.value, r.name))
     return out
 
