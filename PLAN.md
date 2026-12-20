@@ -90,3 +90,4 @@ Rules for v1:
 - [x] OCaml support: parsing, module-name file resolution (`open`, qualified paths, `module M = ...`), `let () =`, Dream and Opium entry points, fixture tour
 - [x] Perl support: parsing, `use`/`require` resolution through `lib/`, scripts, Mojolicious and Dancer2 entry points, fixture tour
 - [x] Bash support: parsing, `source` and `.` resolution (beside the script, from the repository root, computed paths by their literal tail), shell script entry points, fixture tour
+- [x] F# support: parsing, resolution of `open` and qualified names against the namespaces and modules files declare, `[<EntryPoint>]`, Giraffe, Saturn and Falco entry points, fixture tour

@@ -46,6 +46,13 @@ describe('languageFor', () => {
     expect(lines[1]?.html).toContain('style="color:');
   });
 
+  it('highlights F# sources', async () => {
+    expect(languageFor('src/Order.fs')).toBe('fs');
+    expect(languageFor('scripts/build.fsx')).toBe('fs');
+    const lines = await highlightLines('module Shop.Money\nlet format (x: decimal) = string x\n', 'a.fs', 'dark');
+    expect(lines[1]?.html).toContain('style="color:');
+  });
+
   it('highlights Perl sources', async () => {
     expect(languageFor('lib/Shop/Order.pm')).toBe('pl');
     expect(languageFor('bin/run.pl')).toBe('pl');

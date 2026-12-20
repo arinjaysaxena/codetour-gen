@@ -114,6 +114,10 @@ def grammar_pointer(language: Language, *, tsx: bool = False) -> object:
         import tree_sitter_bash
 
         return tree_sitter_bash.language()
+    if language is Language.FSHARP:
+        import tree_sitter_fsharp
+
+        return tree_sitter_fsharp.language()
     if language is Language.PERL:
         import tree_sitter_perl
 
@@ -784,6 +788,80 @@ def _sh_source_path(node: Node) -> str:
     return "$" + literal if dynamic else literal
 
 
+# --- F# -------------------------------------------------------------------------------------
+
+_FS_PRIVATE = frozenset({"private", "internal"})
+_FS_ATTRIBUTE_HOLDERS = frozenset({"declaration_expression", "type_definition"})
+
+
+def _fs_exported(node: Node, name: str) -> bool:
+    """Public unless the header says ``private`` or ``internal``, or the name starts with ``_``.
+
+    The modifier sits in the definition's header: directly on it, or on the left-hand side of a
+    ``let`` or the name of a type or member.
+    """
+    if name.startswith("_"):
+        return False
+    for child in node.children:
+        if child.type == "access_modifier" and _text(child) in _FS_PRIVATE:
+            return False
+        header = child.type in ("function_declaration_left", "type_name", "property_or_ident")
+        if header and any(
+            c.type == "access_modifier" and _text(c) in _FS_PRIVATE for c in child.children
+        ):
+            return False
+    return True
+
+
+def _fs_decorators(node: Node) -> tuple[str, ...]:
+    """Attributes (``[<EntryPoint>]``) are children of the declaration around the definition."""
+    holder = node.parent
+    if holder is None or holder.type not in _FS_ATTRIBUTE_HOLDERS:
+        return ()
+    names: list[str] = []
+    for group in holder.children:
+        if group.type != "attributes":
+            continue
+        for attribute in group.children:
+            if attribute.type == "attribute":
+                name = _squash(_text(attribute)).split("(")[0].strip()
+                names.append(name.removesuffix("Attribute"))
+    return tuple(names)
+
+
+def _fs_long_name(node: Node) -> str:
+    return "".join(_text(node).split())
+
+
+def _fs_module(node: Node) -> str:
+    """The module path of an ``open``, as written (``Shop.Model``)."""
+    return _fs_long_name(node)
+
+
+def _fs_skip_reference(node: Node) -> bool:
+    """``items[i] <- x`` and ``items[i]`` index a value; only a space makes ``f [i]`` a call."""
+    function = node.children[0] if node.type == "application_expression" and node.children else None
+    after = function.next_sibling if function is not None else None
+    return (
+        function is not None
+        and after is not None
+        and after.type == "list_expression"
+        and after.start_byte == function.end_byte
+    )
+
+
+def _fs_declares(root: Node) -> tuple[str, ...]:
+    """The namespaces and top-level modules a file declares (``namespace Shop``, ``module A.B``)."""
+    names: list[str] = []
+    for child in root.children:
+        if child.type in ("namespace", "named_module"):
+            for part in child.children:
+                if part.type == "long_identifier":
+                    names.append(_fs_long_name(part))
+                    break
+    return tuple(dict.fromkeys(names))
+
+
 # --- Dart -----------------------------------------------------------------------------------
 
 
@@ -839,6 +917,7 @@ def _spec(
     tail: Callable[[Node], Node | None] | None = None,
     receiver_text: Callable[[Node], str] | None = None,
     expand: Callable[[Reference], tuple[Reference, ...]] | None = None,
+    declares: Callable[[Node], tuple[str, ...]] | None = None,
 ) -> LanguageSpec:
     return LanguageSpec(
         query_file=query,
@@ -852,6 +931,7 @@ def _spec(
         tail=tail,
         receiver_text=receiver_text,
         expand=expand,
+        declares=declares,
     )
 
 
@@ -915,6 +995,15 @@ SPECS: dict[Language, LanguageSpec] = {
     ),
     Language.BASH: _spec(
         "bash.scm", _no_decorators, _sh_exported, _identity, module_text=_sh_source_path
+    ),
+    Language.FSHARP: _spec(
+        "fsharp.scm",
+        _fs_decorators,
+        _fs_exported,
+        _identity,
+        module_text=_fs_module,
+        skip_reference=_fs_skip_reference,
+        declares=_fs_declares,
     ),
     Language.PERL: _spec(
         "perl.scm",

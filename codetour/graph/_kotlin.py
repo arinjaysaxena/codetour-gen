@@ -14,7 +14,7 @@ from codetour.graph.symbols import SymbolTable
 from codetour.parse.models import FileParse, Reference
 
 
-def _package_files(index: RepoIndex, package: str, ext: str) -> list[str]:
+def package_files(index: RepoIndex, package: str, ext: str) -> list[str]:
     suffix = package.replace(".", "/")
     return sorted(
         p
@@ -28,7 +28,7 @@ def _declaring(
     index: RepoIndex, table: SymbolTable, package: str, name: str, ext: str
 ) -> tuple[str, str] | None:
     """A file of ``package`` that declares ``name`` at top level, plus the symbol's name."""
-    for path in _package_files(index, package, ext):
+    for path in package_files(index, package, ext):
         sym = table.top_level(path, name)
         if sym is not None:
             return path, sym.qualified_name
@@ -42,7 +42,7 @@ def resolve_kotlin(
     me = importer.path
     module = ref.module or ""
     if ref.name == "*":  # ``import a.b.*`` (a package) or ``import a.b.C.*`` (members of C)
-        files = _package_files(index, module, ext)
+        files = package_files(index, module, ext)
         if files:
             return resolved(
                 me, ref, tuple(files), confidence=Confidence.MEDIUM, note="wildcard import"

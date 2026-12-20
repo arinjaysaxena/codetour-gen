@@ -46,7 +46,14 @@ _IMPLICIT_SELF = frozenset(
     }
 )
 _UNQUALIFIED_IMPORTS = frozenset(
-    {Language.HASKELL, Language.JULIA, Language.OCAML, Language.PERL, Language.BASH}
+    {
+        Language.HASKELL,
+        Language.JULIA,
+        Language.OCAML,
+        Language.PERL,
+        Language.BASH,
+        Language.FSHARP,
+    }
 )
 SELF_NAMES = frozenset({"self", "this", "cls", "super"})
 _SEGMENT = re.compile(r"::|\.")
@@ -276,6 +283,17 @@ class _Resolver:
         return found if found is not None and found.kind in CLASS_LIKE else None
 
     def sibling_files(self, path: str) -> list[str]:
+        """Files whose names are in scope without an import: those of the same directory, or,
+        for F#, those that declare the same namespace (or the one around a ``module A.B``)."""
+        if self.by_path[path].language is Language.FSHARP:
+            spaces = {d.rpartition(".")[0] for d in self.by_path[path].declares}
+            spaces |= set(self.by_path[path].declares)
+            spaces.discard("")
+            return [
+                p
+                for p in self.table.files()
+                if p != path and spaces & set(self.by_path[p].declares)
+            ]
         directory = posixpath.dirname(path)
         return [p for p in self.table.files() if p != path and posixpath.dirname(p) == directory]
 
@@ -364,12 +382,13 @@ class _Resolver:
                 return None, None
             if binding.kind == "value":
                 return None, f"{name!r} is imported but not defined as a symbol"
-        if self.by_path[path].language in _UNQUALIFIED_IMPORTS:
+        language = self.by_path[path].language
+        if language in _UNQUALIFIED_IMPORTS:
             # modules in one directory do not see each other without an import
             offered = self.unqualified_import(path, name, class_only=class_only)
             if offered is not None:
                 return offered, None
-        else:
+        if language is Language.FSHARP or language not in _UNQUALIFIED_IMPORTS:
             for sibling in self.sibling_files(path):
                 sym = self.table.top_level(sibling, name)
                 if sym is not None and (not class_only or sym.kind in CLASS_LIKE):

@@ -129,3 +129,8 @@ def perl() -> Parse:
 @pytest.fixture
 def bash() -> Parse:
     return lambda src: parse_source(dedent(src).encode(), Language.BASH)
+
+
+@pytest.fixture
+def fsharp() -> Parse:
+    return lambda src: parse_source(dedent(src).encode(), Language.FSHARP)

@@ -37,6 +37,7 @@ dependencies = [
   "tree-sitter-ocaml>=0.24",
   "tree-sitter-perl>=2.1.4",
   "tree-sitter-bash>=0.25",
+  "tree-sitter-fsharp>=0.3",
 ]
 
 [project.scripts]

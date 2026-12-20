@@ -996,3 +996,59 @@ class TestShell:
             ("lib/other.sh", "run directly guard", 2),
             ("lib/tool.sh", "run directly guard", 2),
         ]
+
+
+class TestFSharp:
+    def test_the_entry_point_attribute_marks_the_program(self) -> None:
+        source = (
+            "module Shop.Program\n\nlet helper x = x\n\n[<EntryPoint>]\nlet main argv =\n    0\n"
+        )
+        out = detect({"src/Program.fs": source, "src/Lib.fs": "module Lib\nlet main x = x\n"})
+        assert [(e.path, e.kind.value, e.framework, e.label, e.line, e.symbol) for e in out] == [
+            ("src/Program.fs", "program", "fsharp", "[<EntryPoint>]", 6, "main")
+        ]
+
+    def test_giraffe_routes_with_typed_holes(self) -> None:
+        source = (
+            "open Giraffe\n\n"
+            "let webApp =\n"
+            "    choose [\n"
+            '        GET >=> route "/health" >=> text "ok"\n'
+            '        POST >=> route "/orders" >=> create\n'
+            '        GET >=> routef "/orders/%i/lines/%s" show\n'
+            '        DELETE >=> routeCi "orders" >=> remove\n'
+            "    ]\n"
+        )
+        assert summary(detect({"Program.fs": source})) == [
+            ("http", "giraffe", "GET /health"),
+            ("http", "giraffe", "POST /orders"),
+            ("http", "giraffe", "GET /orders/{int}/lines/{string}"),
+            ("http", "giraffe", "DELETE /orders"),
+        ]
+
+    def test_giraffe_routes_need_the_import(self) -> None:
+        source = 'let webApp = GET >=> route "/health" >=> text "ok"\n'
+        assert detect({"Program.fs": source}) == []
+
+    def test_saturn_and_falco_route_lists(self) -> None:
+        saturn = (
+            "open Saturn\n\n"
+            "let api =\n"
+            "    router {\n"
+            '        get "/orders" list\n'
+            '        post "/orders" create\n'
+            '        getf "/orders/%i" show\n'
+            "    }\n"
+        )
+        falco = 'open Falco\n\nlet endpoints = [\n    get "/health" ok\n    delete "/orders/{id}" remove\n]\n'
+        out = detect({"Saturn.fs": saturn, "Falco.fs": falco})
+        assert [(e.framework, e.label) for e in out] == [
+            ("falco", "GET /health"),
+            ("falco", "DELETE /orders/{id}"),
+            ("saturn", "GET /orders"),
+            ("saturn", "POST /orders"),
+            ("saturn", "GET /orders/{int}"),
+        ]
+
+    def test_route_lookalikes_without_the_framework_are_ignored(self) -> None:
+        assert detect({"Other.fs": 'open System\n\nlet x =\n    get "/health" ok\n'}) == []

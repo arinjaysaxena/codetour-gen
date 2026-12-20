@@ -17,6 +17,8 @@ from codetour.scan import Language, detect_language
         ("src/Main.kt", Language.KOTLIN),
         ("src/main/scala/Main.scala", Language.SCALA),
         ("app/Order.php", Language.PHP),
+        ("src/Order.fs", Language.FSHARP),
+        ("scripts/build.fsx", Language.FSHARP),
         ("win\\style\\path.py", Language.PYTHON),
     ],
 )

@@ -1,0 +1,453 @@
+{
+  "schema_version": 1,
+  "repo": "giraffe-app",
+  "depth": "standard",
+  "stats": {
+    "files": 6,
+    "symbols": 26,
+    "entry_points": 4,
+    "stops": 10
+  },
+  "chapters": [
+    {
+      "kind": "entry",
+      "title": "Entry: where execution starts",
+      "summary": {
+        "summary": "2 places where execution or requests enter: `main` and `Program.fs`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 1,
+          "symbol_id": "src/Program.fs::main",
+          "name": "main",
+          "kind": "function",
+          "path": "src/Program.fs",
+          "start_line": 16,
+          "end_line": 22,
+          "shown": [
+            {
+              "start": 16,
+              "end": 22
+            }
+          ],
+          "signature": "let main args =",
+          "role": "program entry · [<EntryPoint>]",
+          "entry": {
+            "kind": "program",
+            "framework": "fsharp",
+            "label": "[<EntryPoint>]"
+          },
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.2432,
+          "narration": {
+            "summary": "Execution starts in `main` ([<EntryPoint>]). It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 2,
+          "symbol_id": null,
+          "name": "Program.fs",
+          "kind": "file",
+          "path": "src/Program.fs",
+          "start_line": 8,
+          "end_line": 22,
+          "shown": [
+            {
+              "start": 8,
+              "end": 22
+            }
+          ],
+          "signature": "[ GET >=> route \"/health\" >=> health",
+          "role": "http entry · GET /health",
+          "entry": {
+            "kind": "http",
+            "framework": "giraffe",
+            "label": "GET /health"
+          },
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.2286,
+          "narration": {
+            "summary": "`Program.fs` runs code at module level when it is started (GET /health). It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    },
+    {
+      "kind": "flow",
+      "title": "Flow: what happens next",
+      "summary": {
+        "summary": "The heaviest call path from the entry points towards the domain: `health`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 3,
+          "symbol_id": "src/Handlers.fs::health",
+          "name": "health",
+          "kind": "function",
+          "path": "src/Handlers.fs",
+          "start_line": 25,
+          "end_line": 25,
+          "shown": [
+            {
+              "start": 25,
+              "end": 25
+            }
+          ],
+          "signature": "let health: HttpHandler =",
+          "role": "flow step 1 of 1",
+          "entry": null,
+          "link_from_previous": {
+            "kind": "call",
+            "confidence": "medium"
+          },
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.4432,
+          "narration": {
+            "summary": "`health` is step 1 of 1 on the main path, reached from `Program.fs`. Nothing else in the repository uses it directly. It does not depend on other code in this repository.",
+            "watch_out": [
+              "The link from the previous stop was matched by name, so check it in the code."
+            ],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    },
+    {
+      "kind": "domain",
+      "title": "Core domain: the model and its rules",
+      "summary": {
+        "summary": "The highest-ranked models and services that the flow touches or leans on: `place`, `orderTotal`, `withVat`, `describe` and `find`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 4,
+          "symbol_id": "src/OrderService.fs::place",
+          "name": "place",
+          "kind": "function",
+          "path": "src/OrderService.fs",
+          "start_line": 17,
+          "end_line": 28,
+          "shown": [
+            {
+              "start": 17,
+              "end": 28
+            }
+          ],
+          "signature": "let place (store: IOrderStore) (customer: string) (lines: Line list) : Result<Order, PlaceError> =",
+          "role": "core domain · rank 1",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [
+            {
+              "id": "src/Handlers.fs::createOrder",
+              "name": "createOrder",
+              "path": "src/Handlers.fs",
+              "line": 10,
+              "signature": "let createOrder: HttpHandler ="
+            }
+          ],
+          "callees": [
+            {
+              "id": "src/OrderService.fs::validate",
+              "name": "validate",
+              "path": "src/OrderService.fs",
+              "line": 11,
+              "signature": "let private validate (customer: string) (lines: Line list) : Result<unit, PlaceError> ="
+            }
+          ],
+          "n_callers": 1,
+          "n_callees": 1,
+          "score": 0.65,
+          "narration": {
+            "summary": "`place` is one of the most central functions here, defined in `src/OrderService.fs`. It is used from 1 place: `createOrder`. It relies on `validate`.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 5,
+          "symbol_id": "src/Money.fs::orderTotal",
+          "name": "orderTotal",
+          "kind": "function",
+          "path": "src/Money.fs",
+          "start_line": 8,
+          "end_line": 8,
+          "shown": [
+            {
+              "start": 8,
+              "end": 8
+            }
+          ],
+          "signature": "let orderTotal (lines: Shop.Line list) : decimal =",
+          "role": "core domain · rank 2",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [
+            {
+              "id": "src/OrderService.fs::describe",
+              "name": "describe",
+              "path": "src/OrderService.fs",
+              "line": 33,
+              "signature": "let describe (order: Order) : string ="
+            }
+          ],
+          "callees": [],
+          "n_callers": 1,
+          "n_callees": 0,
+          "score": 0.5906,
+          "narration": {
+            "summary": "`orderTotal` is one of the most central functions here, defined in `src/Money.fs`. It is used from 1 place: `describe`. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 6,
+          "symbol_id": "src/Money.fs::withVat",
+          "name": "withVat",
+          "kind": "function",
+          "path": "src/Money.fs",
+          "start_line": 12,
+          "end_line": 12,
+          "shown": [
+            {
+              "start": 12,
+              "end": 12
+            }
+          ],
+          "signature": "let withVat (amount: decimal) : decimal =",
+          "role": "core domain · rank 3",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [
+            {
+              "id": "src/OrderService.fs::describe",
+              "name": "describe",
+              "path": "src/OrderService.fs",
+              "line": 33,
+              "signature": "let describe (order: Order) : string ="
+            }
+          ],
+          "callees": [
+            {
+              "id": "src/Money.fs::rounding",
+              "name": "rounding",
+              "path": "src/Money.fs",
+              "line": 10,
+              "signature": "let private rounding (amount: decimal) ="
+            }
+          ],
+          "n_callers": 1,
+          "n_callees": 1,
+          "score": 0.5906,
+          "narration": {
+            "summary": "`withVat` is one of the most central functions here, defined in `src/Money.fs`. It is used from 1 place: `describe`. It relies on `rounding`.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 7,
+          "symbol_id": "src/OrderService.fs::describe",
+          "name": "describe",
+          "kind": "function",
+          "path": "src/OrderService.fs",
+          "start_line": 33,
+          "end_line": 34,
+          "shown": [
+            {
+              "start": 33,
+              "end": 34
+            }
+          ],
+          "signature": "let describe (order: Order) : string =",
+          "role": "core domain · rank 4",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [
+            {
+              "id": "src/Handlers.fs::getOrder",
+              "name": "getOrder",
+              "path": "src/Handlers.fs",
+              "line": 19,
+              "signature": "let getOrder (id: int) : HttpHandler ="
+            }
+          ],
+          "callees": [
+            {
+              "id": "src/Money.fs::orderTotal",
+              "name": "orderTotal",
+              "path": "src/Money.fs",
+              "line": 8,
+              "signature": "let orderTotal (lines: Shop.Line list) : decimal ="
+            },
+            {
+              "id": "src/Money.fs::withVat",
+              "name": "withVat",
+              "path": "src/Money.fs",
+              "line": 12,
+              "signature": "let withVat (amount: decimal) : decimal ="
+            }
+          ],
+          "n_callers": 1,
+          "n_callees": 2,
+          "score": 0.5466,
+          "narration": {
+            "summary": "`describe` is one of the most central functions here, defined in `src/OrderService.fs`. It is used from 1 place: `getOrder`. It relies on `orderTotal` and `withVat`.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 8,
+          "symbol_id": "src/OrderService.fs::find",
+          "name": "find",
+          "kind": "function",
+          "path": "src/OrderService.fs",
+          "start_line": 30,
+          "end_line": 32,
+          "shown": [
+            {
+              "start": 30,
+              "end": 32
+            }
+          ],
+          "signature": "let find (store: IOrderStore) (id: int) : Order option =",
+          "role": "core domain · rank 5",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [
+            {
+              "id": "src/Handlers.fs::getOrder",
+              "name": "getOrder",
+              "path": "src/Handlers.fs",
+              "line": 19,
+              "signature": "let getOrder (id: int) : HttpHandler ="
+            }
+          ],
+          "callees": [],
+          "n_callers": 1,
+          "n_callees": 0,
+          "score": 0.5466,
+          "narration": {
+            "summary": "`find` is one of the most central functions here, defined in `src/OrderService.fs`. It is used from 1 place: `getOrder`. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    },
+    {
+      "kind": "infrastructure",
+      "title": "Infrastructure: storage, clients and configuration",
+      "summary": {
+        "summary": "The persistence, clients and configuration the code above relies on: `MemoryOrderStore` and `IOrderStore`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 9,
+          "symbol_id": "src/OrderStore.fs::MemoryOrderStore",
+          "name": "MemoryOrderStore",
+          "kind": "class",
+          "path": "src/OrderStore.fs",
+          "start_line": 12,
+          "end_line": 25,
+          "shown": [
+            {
+              "start": 12,
+              "end": 25
+            }
+          ],
+          "signature": "MemoryOrderStore() =",
+          "role": "infrastructure · rank 1",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.4432,
+          "narration": {
+            "summary": "`MemoryOrderStore` is plumbing the rest of the code relies on: a class in `src/OrderStore.fs`. Nothing else in the repository uses it directly. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 10,
+          "symbol_id": "src/OrderStore.fs::IOrderStore",
+          "name": "IOrderStore",
+          "kind": "interface",
+          "path": "src/OrderStore.fs",
+          "start_line": 6,
+          "end_line": 11,
+          "shown": [
+            {
+              "start": 6,
+              "end": 11
+            }
+          ],
+          "signature": "IOrderStore =",
+          "role": "infrastructure · rank 2",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [
+            {
+              "id": "src/OrderStore.fs::MemoryOrderStore",
+              "name": "MemoryOrderStore",
+              "path": "src/OrderStore.fs",
+              "line": 12,
+              "signature": "MemoryOrderStore() ="
+            }
+          ],
+          "callees": [],
+          "n_callers": 1,
+          "n_callees": 0,
+          "score": 0.2432,
+          "narration": {
+            "summary": "`IOrderStore` is plumbing the rest of the code relies on: a interface in `src/OrderStore.fs`. It is used from 1 place: `MemoryOrderStore`. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    }
+  ]
+}

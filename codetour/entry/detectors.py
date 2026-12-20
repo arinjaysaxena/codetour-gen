@@ -904,6 +904,75 @@ def genie_routes(view: FileView) -> Iterator[EntryPoint]:
         )
 
 
+_GIRAFFE_ROUTE = re.compile(
+    r"""\b(?P<verb>GET|POST|PUT|DELETE|PATCH)\s*>=>\s*(?P<fn>routef?|routeCi|routex)\s+"(?P<path>[^"]*)\"""",
+)
+_FALCO_ROUTE = re.compile(
+    r"""^[ \t\[;]*(?P<verb>get|post|put|delete|patch)(?P<typed>f?)\s+"(?P<path>[^"]*)"\s+""",
+    re.MULTILINE,
+)
+_FS_FORMATS = {
+    "i": "int",
+    "d": "int64",
+    "u": "uint64",
+    "s": "string",
+    "O": "guid",
+    "b": "bool",
+    "c": "char",
+    "f": "float",
+}
+
+
+def _giraffe_path(path: str) -> str:
+    """``/orders/%i`` is ``/orders/{int}``: ``routef`` format specifiers are typed holes."""
+    return _join("", re.sub(r"%([idusObcf])", lambda m: "{" + _FS_FORMATS[m[1]] + "}", path))
+
+
+def fsharp_main(view: FileView) -> Iterator[EntryPoint]:
+    """The function marked ``[<EntryPoint>]``, the last declaration of a project."""
+    if view.parse.language is not Language.FSHARP:
+        return
+    for sym in view.parse.symbols:
+        if "EntryPoint" in sym.decorators and sym.kind is SymbolKind.FUNCTION:
+            yield _entry(
+                view,
+                "fsharp_main",
+                EntryKind.PROGRAM,
+                "fsharp",
+                sym.start_line,
+                "[<EntryPoint>]",
+                sym.qualified_name,
+            )
+
+
+def giraffe_routes(view: FileView) -> Iterator[EntryPoint]:
+    """Giraffe ``GET >=> route "/orders" >=> handler`` and ``routef "/orders/%i"`` handlers."""
+    if view.parse.language is not Language.FSHARP or not view.imports("Giraffe"):
+        return
+    for m, line in view.finditer(_GIRAFFE_ROUTE):
+        path = _giraffe_path(m["path"]) if m["fn"] == "routef" else _join("", m["path"])
+        yield _entry(view, "giraffe", EntryKind.HTTP, "giraffe", line, f"{m['verb']} {path}")
+
+
+def falco_routes(view: FileView) -> Iterator[EntryPoint]:
+    """Falco and Saturn ``get "/orders" handler`` entries of an endpoint or ``router`` list."""
+    if view.parse.language is not Language.FSHARP:
+        return
+    framework = "saturn" if view.imports("Saturn") else "falco" if view.imports("Falco") else None
+    if framework is None:
+        return
+    for m, line in view.finditer(_FALCO_ROUTE):
+        path = _giraffe_path(m["path"]) if m["typed"] else _join("", m["path"])
+        yield _entry(
+            view,
+            framework,
+            EntryKind.HTTP,
+            framework,
+            line,
+            f"{m['verb'].upper()} {path}",
+        )
+
+
 _OCAML_MAIN = re.compile(r"^let\s+(?:\(\)|_)\s*(?::\s*unit\s*)?=", re.MULTILINE)
 _DREAM_ROUTE = re.compile(
     r"""\bDream\.(?P<verb>get|post|put|delete|patch|head|options)\s+"(?P<path>/[^"]*)\"""",
@@ -1548,6 +1617,9 @@ DETECTORS: tuple[Detector, ...] = (
     Detector("dream", dream_routes),
     Detector("opium", opium_routes),
     Detector("shell_main", shell_main),
+    Detector("fsharp_main", fsharp_main),
+    Detector("giraffe", giraffe_routes),
+    Detector("falco", falco_routes),
     Detector("perl_main", perl_main),
     Detector("mojolicious_lite", mojolicious_lite_routes),
     Detector("mojolicious", mojolicious_routes),

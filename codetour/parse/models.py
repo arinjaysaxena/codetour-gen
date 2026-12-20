@@ -72,4 +72,8 @@ class FileParse(BaseModel):
     content_hash: str
     symbols: tuple[Symbol, ...] = ()
     references: tuple[Reference, ...] = ()
+    declares: tuple[str, ...] = Field(
+        default=(),
+        description="namespaces and modules the file declares as a whole (F#), as written",
+    )
     has_syntax_errors: bool = False

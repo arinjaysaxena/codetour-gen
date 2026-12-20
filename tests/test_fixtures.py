@@ -32,6 +32,7 @@ EXPECTED: dict[str, dict[Language, int]] = {
     "dream-app": {Language.OCAML: 8},
     "mojo-app": {Language.PERL: 7},
     "shell-tool": {Language.BASH: 7},
+    "giraffe-app": {Language.FSHARP: 6},
 }
 
 MARKERS: dict[str, tuple[str, str]] = {
@@ -54,6 +55,7 @@ MARKERS: dict[str, tuple[str, str]] = {
     "dream-app": ("lib/routes.ml", "Dream.router"),
     "mojo-app": ("lib/Shop.pm", "$self->routes"),
     "shell-tool": ("bin/backup.sh", "load_config"),
+    "giraffe-app": ("src/Program.fs", "GET >=> route"),
     "ktor-app": ("src/main/kotlin/com/example/shop/Application.kt", "embeddedServer("),
     "aspnet-app": ("Controllers/OrdersController.cs", "[ApiController]"),
 }

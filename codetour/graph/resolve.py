@@ -9,6 +9,7 @@ from codetour.graph._cpp import resolve_cpp
 from codetour.graph._csharp import resolve_csharp
 from codetour.graph._dart import resolve_dart
 from codetour.graph._elixir import resolve_elixir
+from codetour.graph._fsharp import resolve_fsharp
 from codetour.graph._go import resolve_go
 from codetour.graph._haskell import resolve_haskell
 from codetour.graph._java import resolve_java
@@ -86,6 +87,8 @@ def resolve_import(
             return resolve_perl(importer, ref, index, table)
         case Language.BASH:
             return resolve_bash(importer, ref, index)
+        case Language.FSHARP:
+            return resolve_fsharp(importer, ref, index, table, parses)
 
 
 def resolve_imports(

@@ -70,6 +70,8 @@ class LanguageSpec:
     """Spell a reference's ``@receiver`` node; ``capture_text`` is used when this is not set."""
     expand: Callable[[Reference], tuple[Reference, ...]] | None = None
     """Split one reference into several (Perl ``use parent qw(A B)`` names two classes)."""
+    declares: Callable[[Node], tuple[str, ...]] | None = None
+    """The namespaces and modules a whole file declares, read from the root (F# ``namespace``)."""
 
 
 def _text(node: Node) -> str:
@@ -204,6 +206,7 @@ def parse_source(
         content_hash=content_hash(data),
         symbols=tuple(symbols),
         references=tuple(references),
+        declares=spec.declares(tree.root_node) if spec.declares is not None else (),
         has_syntax_errors=tree.root_node.has_error,
     )
 

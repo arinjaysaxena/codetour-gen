@@ -113,6 +113,7 @@ dependencies = [
     { name = "tree-sitter-cpp" },
     { name = "tree-sitter-dart" },
     { name = "tree-sitter-elixir" },
+    { name = "tree-sitter-fsharp" },
     { name = "tree-sitter-go" },
     { name = "tree-sitter-haskell" },
     { name = "tree-sitter-java" },
@@ -154,6 +155,7 @@ requires-dist = [
     { name = "tree-sitter-cpp", specifier = ">=0.23.4" },
     { name = "tree-sitter-dart", specifier = ">=0.1.0" },
     { name = "tree-sitter-elixir", specifier = ">=0.3.5" },
+    { name = "tree-sitter-fsharp", specifier = ">=0.3" },
     { name = "tree-sitter-go", specifier = ">=0.23" },
     { name = "tree-sitter-haskell", specifier = ">=0.23" },
     { name = "tree-sitter-java", specifier = ">=0.23" },
@@ -986,6 +988,22 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/b4/4a/f78454d228835a619db173f816090ab0c86f865987e2504280ced7fdbd5c/tree_sitter_elixir-0.3.5-cp39-abi3-musllinux_1_2_x86_64.whl", hash = "sha256:b5d5d8aa077ff244d24406b1fb5a17c03a2919c5183c51ca35654870d08b239b", size = 182618, upload-time = "2026-03-02T13:31:06.018Z" },
     { url = "https://files.pythonhosted.org/packages/c6/a5/634b505a4c349becc753c1faef5350f32ca027297c16a45fb0942967db2a/tree_sitter_elixir-0.3.5-cp39-abi3-win_amd64.whl", hash = "sha256:c0b5df229405d42ba5c94254d92e414b1f200be8422561d243ae5b3558e84f76", size = 167219, upload-time = "2026-03-02T13:31:07.071Z" },
     { url = "https://files.pythonhosted.org/packages/77/f2/711baae88f98e3a30efee9383fbcb603a3188c20941643c71d3d3b936d66/tree_sitter_elixir-0.3.5-cp39-abi3-win_arm64.whl", hash = "sha256:fee42b90962e1e131cc31720f3038410291b2196ed231e00c1721597fc0567df", size = 164003, upload-time = "2026-03-02T13:31:08.013Z" },
+]
+
+[[package]]
+name = "tree-sitter-fsharp"
+version = "0.3.13"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/8b/bb/92c3167faebff735406baa126a7b3d67e98e79c26a3f80be12721d1ae8cf/tree_sitter_fsharp-0.3.13.tar.gz", hash = "sha256:a606c11b805e764290ab829dc7b1338ccc89d1f7b4a381349854893afe543ed1", size = 4034524, upload-time = "2026-11-18T17:00:31.252Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/10/e5/ef399ef9cfea0837b3d554a32f14a902fbfc9aeb70640001eac3816f53a0/tree_sitter_fsharp-0.3.13-cp310-abi3-macosx_10_9_x86_64.whl", hash = "sha256:c7c900e3b32088c590fc4a668a8e4c87bd63ffd0ba4d0de08aaf4e541875bab0", size = 1288940, upload-time = "2026-11-18T17:00:18.59Z" },
+    { url = "https://files.pythonhosted.org/packages/2a/10/e11d5f5ce277ec094d045614b2bd01a520cc5e69e2a5ee5abc4af5bd5aa0/tree_sitter_fsharp-0.3.13-cp310-abi3-macosx_11_0_arm64.whl", hash = "sha256:459836011da8cf4efe65521790a8c162921c7fffdd669dcdaa12978d9cc88d53", size = 1395902, upload-time = "2026-11-18T17:00:20.049Z" },
+    { url = "https://files.pythonhosted.org/packages/10/fb/dc5d1f5142ca533a05e7901a77121846bcbbbc9dca5ec52d93cb80ffb193/tree_sitter_fsharp-0.3.13-cp310-abi3-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl", hash = "sha256:45de20848792d54cb9bab444568d9010f00a57fe728de4d09986f166fa0679de", size = 1414623, upload-time = "2026-11-18T17:00:21.392Z" },
+    { url = "https://files.pythonhosted.org/packages/94/c9/0e23683a8ddf1b03bfb6af41956de0141d410e5381e313a1e13b07dec70d/tree_sitter_fsharp-0.3.13-cp310-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:43fd85b12cc745134f928c797eeee42c9101a8b193e3fc981b5d4906cadb1481", size = 1416763, upload-time = "2026-11-18T17:00:23.322Z" },
+    { url = "https://files.pythonhosted.org/packages/86/79/d5f14648cff0370db61f5f5b263b518e2fd1453a19d893f14a904a374c50/tree_sitter_fsharp-0.3.13-cp310-abi3-musllinux_1_2_aarch64.whl", hash = "sha256:8db2b5a5d09aec45defa26a03a3e9853ede831cf920a335fba0293a819ae0b98", size = 1409120, upload-time = "2026-11-18T17:00:25.288Z" },
+    { url = "https://files.pythonhosted.org/packages/f3/02/5f5e0f93b7330ed679a50e368cc9ddc96ca3c2924fbfedfe4eed6188a882/tree_sitter_fsharp-0.3.13-cp310-abi3-musllinux_1_2_x86_64.whl", hash = "sha256:9a82f89eb9d9475639a49c928c6e3fa7659781b5ac529a0b9cbfe6f65b1db037", size = 1408499, upload-time = "2026-11-18T17:00:26.672Z" },
+    { url = "https://files.pythonhosted.org/packages/b9/26/c56af5cbbb3add1a3ee05866b5eccfec61ff7387559889a5103e9211c9db/tree_sitter_fsharp-0.3.13-cp310-abi3-win_amd64.whl", hash = "sha256:079090ff6244eb5b0bd4018b7f5d108cb93e3e18fc8f5879bb1f57811a6b9bd7", size = 1286525, upload-time = "2026-11-18T17:00:28.116Z" },
+    { url = "https://files.pythonhosted.org/packages/95/c4/612f8452fde627437db03b28b2023793c704a456dd8e4e1f83e169168027/tree_sitter_fsharp-0.3.13-cp310-abi3-win_arm64.whl", hash = "sha256:407d875b5d9f13e7cd5f152a071c31f595581bc3b18681a041b6008b75e4d683", size = 1270858, upload-time = "2026-11-18T17:00:30.021Z" },
 ]
 
 [[package]]

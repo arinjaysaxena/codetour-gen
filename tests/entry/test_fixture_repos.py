@@ -121,6 +121,12 @@ EXPECTED: dict[str, list[tuple[str, str, str, str]]] = {
         ("http", "mojolicious", "lib/Shop.pm", "POST /orders"),
         ("http", "mojolicious", "lib/Shop.pm", "POST /orders/:id/pay"),
     ],
+    "giraffe-app": [
+        ("program", "fsharp", "src/Program.fs", "[<EntryPoint>]"),
+        ("http", "giraffe", "src/Program.fs", "GET /health"),
+        ("http", "giraffe", "src/Program.fs", "POST /orders"),
+        ("http", "giraffe", "src/Program.fs", "GET /orders/{int}"),
+    ],
     "shell-tool": [
         ("program", "shell", "bin/backup.sh", "shell script"),
         ("program", "shell", "bin/restore.sh", "shell script"),

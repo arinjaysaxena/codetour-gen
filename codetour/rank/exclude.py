@@ -26,7 +26,7 @@ _GENERATED_DIRS = frozenset({"generated", "__generated__", "gen", "autogen"})
 
 _TEST_NAME = re.compile(
     r"""(?:^test_.+\.py$|^.+_test\.(?:py|go|rs|lua|jl|ml)$|^test_.+\.ml$|^.+_spec\.(?:lua|rb|exs)$|^conftest\.py$
-        |^.+\.(?:test|spec)\.[cm]?[jt]sx?$|^.+(?:Test|Tests|IT)\.(?:java|kt|cs|php)$|^(?:.+(?:Spec|Test|Tests)|Spec)\.hs$|^runtests\.jl$|^.+\.t$|^test_.+\.(?:sh|bash)$|^.+_test\.(?:sh|bash)$)""",
+        |^.+\.(?:test|spec)\.[cm]?[jt]sx?$|^.+(?:Test|Tests|IT)\.(?:java|kt|cs|php|fs|fsx)$|^(?:.+(?:Spec|Test|Tests)|Spec)\.hs$|^runtests\.jl$|^.+\.t$|^test_.+\.(?:sh|bash)$|^.+_test\.(?:sh|bash)$)""",
     re.VERBOSE,
 )
 _GENERATED_NAME = re.compile(
