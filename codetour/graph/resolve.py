@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
+from codetour.graph._bash import resolve_bash
 from codetour.graph._cpp import resolve_cpp
 from codetour.graph._csharp import resolve_csharp
 from codetour.graph._dart import resolve_dart
@@ -83,6 +84,8 @@ def resolve_import(
             return resolve_ocaml(importer, ref, index, table)
         case Language.PERL:
             return resolve_perl(importer, ref, index, table)
+        case Language.BASH:
+            return resolve_bash(importer, ref, index)
 
 
 def resolve_imports(

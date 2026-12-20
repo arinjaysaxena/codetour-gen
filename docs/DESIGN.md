@@ -20,7 +20,7 @@ The tour site has chapters (*Entry → Request flow → Core domain → Infrastr
 ## Language and tooling
 
 - **Python 3.11+** for the analysis engine and CLI (package `codetour`):
-  - `tree-sitter` with prebuilt language grammars, parsing TS/JS, Python, Java, Go, Rust, C#, Kotlin, PHP, Ruby, Swift, Scala, Elixir, Lua, Dart, Zig, Haskell, Julia, OCaml, Perl, and C and C++ (one grammar for both);
+  - `tree-sitter` with prebuilt language grammars, parsing TS/JS, Python, Java, Go, Rust, C#, Kotlin, PHP, Ruby, Swift, Scala, Elixir, Lua, Dart, Zig, Haskell, Julia, OCaml, Perl, Bash, and C and C++ (one grammar for both);
   - `networkx` for graph algorithms;
   - `typer` for the CLI, `pydantic` for the data models.
 - **TypeScript + React (Vite)** for the viewer in `viewer/`, built and bundled into the Python package as static assets. Shiki for highlighting, and ELK-based layout for the minimap.

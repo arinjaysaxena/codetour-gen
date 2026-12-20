@@ -110,6 +110,10 @@ def grammar_pointer(language: Language, *, tsx: bool = False) -> object:
         import tree_sitter_ocaml
 
         return tree_sitter_ocaml.language_ocaml()
+    if language is Language.BASH:
+        import tree_sitter_bash
+
+        return tree_sitter_bash.language()
     if language is Language.PERL:
         import tree_sitter_perl
 
@@ -750,6 +754,36 @@ def _pl_expand(ref: Reference) -> tuple[Reference, ...]:
     )
 
 
+# --- Bash -----------------------------------------------------------------------------------
+
+_SH_SUBSTITUTION = re.compile(r"\$\([^()]*\)|\$\{[^{}]*\}|\$[A-Za-z_]\w*|`[^`]*`")
+
+
+def _sh_exported(_node: Node, name: str) -> bool:
+    """Shell has no visibility; a leading underscore is the convention for private functions."""
+    return not name.startswith("_")
+
+
+def _sh_source_path(node: Node) -> str:
+    """The file a ``source`` or ``.`` command names, as far as it is spelled out.
+
+    Quotes are dropped. A path built from a variable or a command (``"$(dirname "$0")/lib/x.sh"``)
+    keeps its literal tail behind a leading ``$``, the mark of a path that is computed when the
+    script runs. A path with nothing literal left (``source "$file"``) is no import at all.
+    """
+    text = _text(node).replace('"', "").replace("'", "")
+    dynamic = False
+    while True:  # nested substitutions peel off from the inside
+        text, count = _SH_SUBSTITUTION.subn("\x00", text)
+        if count == 0:
+            break
+        dynamic = True
+    literal = text.rsplit("\x00", 1)[-1]
+    if not literal.strip("/ "):
+        return ""
+    return "$" + literal if dynamic else literal
+
+
 # --- Dart -----------------------------------------------------------------------------------
 
 
@@ -878,6 +912,9 @@ SPECS: dict[Language, LanguageSpec] = {
         _identity,
         _ml_module,
         capture_text=_ml_module,
+    ),
+    Language.BASH: _spec(
+        "bash.scm", _no_decorators, _sh_exported, _identity, module_text=_sh_source_path
     ),
     Language.PERL: _spec(
         "perl.scm",

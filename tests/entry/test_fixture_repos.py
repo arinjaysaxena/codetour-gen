@@ -121,6 +121,10 @@ EXPECTED: dict[str, list[tuple[str, str, str, str]]] = {
         ("http", "mojolicious", "lib/Shop.pm", "POST /orders"),
         ("http", "mojolicious", "lib/Shop.pm", "POST /orders/:id/pay"),
     ],
+    "shell-tool": [
+        ("program", "shell", "bin/backup.sh", "shell script"),
+        ("program", "shell", "bin/restore.sh", "shell script"),
+    ],
     "oxygen-app": [
         ("program", "julia", "bin/server.jl", "PROGRAM_FILE guard"),
         ("http", "oxygen", "src/Routes.jl", "GET /"),

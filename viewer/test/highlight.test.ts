@@ -39,6 +39,13 @@ describe('languageFor', () => {
     expect(lines[0]?.html).toContain('style="color:');
   });
 
+  it('highlights shell scripts', async () => {
+    expect(languageFor('bin/backup.sh')).toBe('sh');
+    expect(languageFor('lib/log.bash')).toBe('sh');
+    const lines = await highlightLines('#!/usr/bin/env bash\nbuild() { echo "$1"; }\n', 'a.sh', 'dark');
+    expect(lines[1]?.html).toContain('style="color:');
+  });
+
   it('highlights Perl sources', async () => {
     expect(languageFor('lib/Shop/Order.pm')).toBe('pl');
     expect(languageFor('bin/run.pl')).toBe('pl');

@@ -969,3 +969,30 @@ class TestPhp:
             ("http", "cpp-httplib", "GET /health"),
             ("http", "cpp-httplib", "POST /orders/(\\d+)"),
         ]
+
+
+class TestShell:
+    def test_a_shell_shebang_makes_a_script_and_a_library_is_left_alone(self) -> None:
+        out = detect(
+            {
+                "bin/a.sh": "#!/usr/bin/env bash\nset -e\nmain() { :; }\n",
+                "bin/b.sh": "#!/bin/sh\necho hi\n",
+                "bin/c.sh": "#!/usr/bin/env zsh\necho hi\n",
+                "bin/d.sh": "#!/usr/bin/env python3\nprint(1)\n",
+                "lib/log.sh": "log() { echo hi; }\n",
+            }
+        )
+        assert [(e.path, e.kind.value, e.framework, e.label, e.line) for e in out] == [
+            ("bin/a.sh", "program", "shell", "shell script", 1),
+            ("bin/b.sh", "program", "shell", "shell script", 1),
+            ("bin/c.sh", "program", "shell", "shell script", 1),
+        ]
+
+    def test_the_run_directly_guard_makes_a_script_of_a_sourced_file(self) -> None:
+        guarded = 'f() { :; }\nif [[ "${BASH_SOURCE[0]}" == "$0" ]]; then\n  f\nfi\n'
+        plain = 'f() { :; }\n[ "${BASH_SOURCE}" = "${0}" ] && f\n'
+        out = detect({"lib/tool.sh": guarded, "lib/other.sh": plain, "lib/none.sh": "f() { :; }\n"})
+        assert [(e.path, e.label, e.line) for e in out] == [
+            ("lib/other.sh", "run directly guard", 2),
+            ("lib/tool.sh", "run directly guard", 2),
+        ]

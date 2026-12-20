@@ -45,7 +45,9 @@ _IMPLICIT_SELF = frozenset(
         Language.PERL,
     }
 )
-_UNQUALIFIED_IMPORTS = frozenset({Language.HASKELL, Language.JULIA, Language.OCAML, Language.PERL})
+_UNQUALIFIED_IMPORTS = frozenset(
+    {Language.HASKELL, Language.JULIA, Language.OCAML, Language.PERL, Language.BASH}
+)
 SELF_NAMES = frozenset({"self", "this", "cls", "super"})
 _SEGMENT = re.compile(r"::|\.")
 _MAX_MRO = 8

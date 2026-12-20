@@ -28,6 +28,7 @@ class Language(StrEnum):
     JULIA = "julia"
     OCAML = "ocaml"
     PERL = "perl"
+    BASH = "bash"
 
 
 _EXTENSIONS: dict[str, Language] = {
@@ -62,6 +63,8 @@ _EXTENSIONS: dict[str, Language] = {
     ".pm": Language.PERL,
     ".t": Language.PERL,
     ".psgi": Language.PERL,
+    ".sh": Language.BASH,
+    ".bash": Language.BASH,
     # C and C++ share one grammar: tree-sitter-cpp parses C, and ``.h`` cannot tell them apart.
     ".c": Language.CPP,
     ".h": Language.CPP,

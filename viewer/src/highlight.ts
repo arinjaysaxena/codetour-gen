@@ -19,6 +19,7 @@ const LANGUAGES: Record<string, { id: string; load: () => Promise<unknown> }> = 
   ex: { id: 'elixir', load: () => import('shiki/langs/elixir.mjs') },
   dart: { id: 'dart', load: () => import('shiki/langs/dart.mjs') },
   hs: { id: 'haskell', load: () => import('shiki/langs/haskell.mjs') },
+  sh: { id: 'bash', load: () => import('shiki/langs/bash.mjs') },
   pl: { id: 'perl', load: () => import('shiki/langs/perl.mjs') },
   ml: { id: 'ocaml', load: () => import('shiki/langs/ocaml.mjs') },
   jl: { id: 'julia', load: () => import('shiki/langs/julia.mjs') },
@@ -30,6 +31,7 @@ const LANGUAGES: Record<string, { id: string; load: () => Promise<unknown> }> = 
 };
 const ALIASES: Record<string, string> = { mjs: 'js', cjs: 'js', mts: 'ts', cts: 'ts', pyi: 'py',
   exs: 'ex',
+  bash: 'sh',
   pm: 'pl',
   t: 'pl',
   psgi: 'pl',

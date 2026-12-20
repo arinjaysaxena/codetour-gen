@@ -944,6 +944,12 @@ def opium_routes(view: FileView) -> Iterator[EntryPoint]:
         )
 
 
+_SHELL_SHEBANG = re.compile(r"\A#![^\n]*\b(?:ba|da|k|z|a)?sh\b")
+_SHELL_SOURCED_GUARD = re.compile(
+    r"""^[ \t]*(?:if\s+)?\[\[?\s*"?\$\{BASH_SOURCE(?:\[0\]|\[@\])?\}"?\s*(?:==|=)\s*"?\$\{?0\}?"?"""
+    r"""\s*\]\]?""",
+    re.MULTILINE,
+)
 _PERL_SHEBANG = re.compile(r"\A#![^\n]*\bperl[\d.]*\b")
 _PERL_MAIN_GUARD = re.compile(
     r"""^[ \t]*(?:(?:__PACKAGE__\s*->\s*\w+|&?main|exit\s+main|exit\s+__PACKAGE__\s*->\s*\w+)"""
@@ -972,6 +978,18 @@ def _perl_verb(verb: str) -> str:
 def _mojo_path(path: str) -> str:
     """``/orders/<id>`` and ``/files/<*rest>`` (Mojolicious) as ``/orders/:id``."""
     return _join("", re.sub(r"<[#*]?(\w+)(?::[^>]*)?>", r":\1", path))
+
+
+def shell_main(view: FileView) -> Iterator[EntryPoint]:
+    """A shell script run directly: an `sh` or `bash` shebang or the `BASH_SOURCE == $0` guard."""
+    if view.parse.language is not Language.BASH:
+        return
+    if _SHELL_SHEBANG.match(view.text):
+        yield _entry(view, "shell_main", EntryKind.PROGRAM, "shell", 1, "shell script")
+        return
+    for _, line in view.finditer(_SHELL_SOURCED_GUARD):
+        yield _entry(view, "shell_main", EntryKind.PROGRAM, "shell", line, "run directly guard")
+        return
 
 
 def perl_main(view: FileView) -> Iterator[EntryPoint]:
@@ -1529,6 +1547,7 @@ DETECTORS: tuple[Detector, ...] = (
     Detector("ocaml_main", ocaml_main),
     Detector("dream", dream_routes),
     Detector("opium", opium_routes),
+    Detector("shell_main", shell_main),
     Detector("perl_main", perl_main),
     Detector("mojolicious_lite", mojolicious_lite_routes),
     Detector("mojolicious", mojolicious_routes),

@@ -31,6 +31,7 @@ EXPECTED: dict[str, dict[Language, int]] = {
     "oxygen-app": {Language.JULIA: 7},
     "dream-app": {Language.OCAML: 8},
     "mojo-app": {Language.PERL: 7},
+    "shell-tool": {Language.BASH: 7},
 }
 
 MARKERS: dict[str, tuple[str, str]] = {
@@ -52,6 +53,7 @@ MARKERS: dict[str, tuple[str, str]] = {
     "oxygen-app": ("src/Routes.jl", "@get "),
     "dream-app": ("lib/routes.ml", "Dream.router"),
     "mojo-app": ("lib/Shop.pm", "$self->routes"),
+    "shell-tool": ("bin/backup.sh", "load_config"),
     "ktor-app": ("src/main/kotlin/com/example/shop/Application.kt", "embeddedServer("),
     "aspnet-app": ("Controllers/OrdersController.cs", "[ApiController]"),
 }

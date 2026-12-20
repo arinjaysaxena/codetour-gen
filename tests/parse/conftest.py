@@ -124,3 +124,8 @@ def ocaml() -> Parse:
 @pytest.fixture
 def perl() -> Parse:
     return lambda src: parse_source(dedent(src).encode(), Language.PERL)
+
+
+@pytest.fixture
+def bash() -> Parse:
+    return lambda src: parse_source(dedent(src).encode(), Language.BASH)

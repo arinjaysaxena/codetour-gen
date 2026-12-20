@@ -89,3 +89,4 @@ Rules for v1:
 - [x] Julia support: parsing, `include` and module-file import resolution, `PROGRAM_FILE`/`@main`, Oxygen and Genie entry points, fixture tour
 - [x] OCaml support: parsing, module-name file resolution (`open`, qualified paths, `module M = ...`), `let () =`, Dream and Opium entry points, fixture tour
 - [x] Perl support: parsing, `use`/`require` resolution through `lib/`, scripts, Mojolicious and Dancer2 entry points, fixture tour
+- [x] Bash support: parsing, `source` and `.` resolution (beside the script, from the repository root, computed paths by their literal tail), shell script entry points, fixture tour

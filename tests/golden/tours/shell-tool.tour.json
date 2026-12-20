@@ -1,0 +1,691 @@
+{
+  "schema_version": 1,
+  "repo": "shell-tool",
+  "depth": "standard",
+  "stats": {
+    "files": 7,
+    "symbols": 18,
+    "entry_points": 2,
+    "stops": 12
+  },
+  "chapters": [
+    {
+      "kind": "entry",
+      "title": "Entry: where execution starts",
+      "summary": {
+        "summary": "2 places where execution or requests enter: `backup.sh` and `restore.sh`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 1,
+          "symbol_id": null,
+          "name": "backup.sh",
+          "kind": "file",
+          "path": "bin/backup.sh",
+          "start_line": 1,
+          "end_line": 22,
+          "shown": [
+            {
+              "start": 1,
+              "end": 22
+            }
+          ],
+          "signature": "#!/usr/bin/env bash",
+          "role": "program entry · shell script",
+          "entry": {
+            "kind": "program",
+            "framework": "shell",
+            "label": "shell script"
+          },
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.0763,
+          "narration": {
+            "summary": "`backup.sh` runs code at module level when it is started (shell script). It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 2,
+          "symbol_id": null,
+          "name": "restore.sh",
+          "kind": "file",
+          "path": "bin/restore.sh",
+          "start_line": 1,
+          "end_line": 19,
+          "shown": [
+            {
+              "start": 1,
+              "end": 19
+            }
+          ],
+          "signature": "#!/usr/bin/env bash",
+          "role": "program entry · shell script",
+          "entry": {
+            "kind": "program",
+            "framework": "shell",
+            "label": "shell script"
+          },
+          "link_from_previous": null,
+          "callers": [],
+          "callees": [],
+          "n_callers": 0,
+          "n_callees": 0,
+          "score": 0.0763,
+          "narration": {
+            "summary": "`restore.sh` runs code at module level when it is started (shell script). It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    },
+    {
+      "kind": "flow",
+      "title": "Flow: what happens next",
+      "summary": {
+        "summary": "The heaviest call path from the entry points towards the domain: `main` → `log_info` → `_stamp`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 3,
+          "symbol_id": "bin/backup.sh::main",
+          "name": "main",
+          "kind": "function",
+          "path": "bin/backup.sh",
+          "start_line": 16,
+          "end_line": 34,
+          "shown": [
+            {
+              "start": 16,
+              "end": 34
+            }
+          ],
+          "signature": "main()",
+          "role": "flow step 1 of 3",
+          "entry": null,
+          "link_from_previous": {
+            "kind": "call",
+            "confidence": "high"
+          },
+          "callers": [],
+          "callees": [
+            {
+              "id": "lib/log.sh::log_info",
+              "name": "log_info",
+              "path": "lib/log.sh",
+              "line": 7,
+              "signature": "log_info()"
+            },
+            {
+              "id": "lib/archive.sh::verify_archive",
+              "name": "verify_archive",
+              "path": "lib/archive.sh",
+              "line": 26,
+              "signature": "verify_archive()"
+            },
+            {
+              "id": "lib/archive.sh::make_archive",
+              "name": "make_archive",
+              "path": "lib/archive.sh",
+              "line": 18,
+              "signature": "make_archive()"
+            },
+            {
+              "id": "lib/config.sh::load_config",
+              "name": "load_config",
+              "path": "lib/config.sh",
+              "line": 7,
+              "signature": "load_config()"
+            }
+          ],
+          "n_callers": 0,
+          "n_callees": 6,
+          "score": 0.0785,
+          "narration": {
+            "summary": "`main` is step 1 of 3 on the main path, reached from `restore.sh`. Nothing else in the repository uses it directly. It relies on `log_info`, `verify_archive`, `make_archive` and `load_config` and 2 more.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 4,
+          "symbol_id": "lib/log.sh::log_info",
+          "name": "log_info",
+          "kind": "function",
+          "path": "lib/log.sh",
+          "start_line": 7,
+          "end_line": 9,
+          "shown": [
+            {
+              "start": 7,
+              "end": 9
+            }
+          ],
+          "signature": "log_info()",
+          "role": "flow step 2 of 3",
+          "entry": null,
+          "link_from_previous": {
+            "kind": "call",
+            "confidence": "medium"
+          },
+          "callers": [
+            {
+              "id": "lib/archive.sh::verify_archive",
+              "name": "verify_archive",
+              "path": "lib/archive.sh",
+              "line": 26,
+              "signature": "verify_archive()"
+            },
+            {
+              "id": "bin/backup.sh::main",
+              "name": "main",
+              "path": "bin/backup.sh",
+              "line": 16,
+              "signature": "main()"
+            },
+            {
+              "id": "bin/restore.sh::restore",
+              "name": "restore",
+              "path": "bin/restore.sh",
+              "line": 8,
+              "signature": "restore()"
+            },
+            {
+              "id": "lib/upload.sh::prune_old",
+              "name": "prune_old",
+              "path": "lib/upload.sh",
+              "line": 25,
+              "signature": "prune_old()"
+            }
+          ],
+          "callees": [
+            {
+              "id": "lib/log.sh::_stamp",
+              "name": "_stamp",
+              "path": "lib/log.sh",
+              "line": 3,
+              "signature": "_stamp()"
+            }
+          ],
+          "n_callers": 6,
+          "n_callees": 1,
+          "score": 0.5132,
+          "narration": {
+            "summary": "`log_info` is step 2 of 3 on the main path, reached from `main`. It is used from 6 places: `verify_archive`, `main`, `restore` and `prune_old` and 2 more. It relies on `_stamp`.",
+            "watch_out": [
+              "It is used from 6 places, so changing it ripples outwards.",
+              "The link from the previous stop was matched by name, so check it in the code."
+            ],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 5,
+          "symbol_id": "lib/log.sh::_stamp",
+          "name": "_stamp",
+          "kind": "function",
+          "path": "lib/log.sh",
+          "start_line": 3,
+          "end_line": 5,
+          "shown": [
+            {
+              "start": 3,
+              "end": 5
+            }
+          ],
+          "signature": "_stamp()",
+          "role": "flow step 3 of 3",
+          "entry": null,
+          "link_from_previous": {
+            "kind": "call",
+            "confidence": "high"
+          },
+          "callers": [
+            {
+              "id": "lib/log.sh::log_info",
+              "name": "log_info",
+              "path": "lib/log.sh",
+              "line": 7,
+              "signature": "log_info()"
+            },
+            {
+              "id": "lib/log.sh::log_error",
+              "name": "log_error",
+              "path": "lib/log.sh",
+              "line": 11,
+              "signature": "log_error()"
+            }
+          ],
+          "callees": [],
+          "n_callers": 2,
+          "n_callees": 0,
+          "score": 0.0785,
+          "narration": {
+            "summary": "`_stamp` is step 3 of 3 on the main path, reached from `log_info`. It is used from 2 places: `log_info` and `log_error`. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    },
+    {
+      "kind": "domain",
+      "title": "Core domain: the model and its rules",
+      "summary": {
+        "summary": "The highest-ranked models and services that the flow touches or leans on: `die`, `verify_archive`, `make_archive`, `upload_archive` and `usage`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 6,
+          "symbol_id": "lib/log.sh::die",
+          "name": "die",
+          "kind": "function",
+          "path": "lib/log.sh",
+          "start_line": 15,
+          "end_line": 18,
+          "shown": [
+            {
+              "start": 15,
+              "end": 18
+            }
+          ],
+          "signature": "die()",
+          "role": "core domain · rank 1",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [
+            {
+              "id": "lib/archive.sh::verify_archive",
+              "name": "verify_archive",
+              "path": "lib/archive.sh",
+              "line": 26,
+              "signature": "verify_archive()"
+            },
+            {
+              "id": "lib/archive.sh::make_archive",
+              "name": "make_archive",
+              "path": "lib/archive.sh",
+              "line": 18,
+              "signature": "make_archive()"
+            },
+            {
+              "id": "lib/config.sh::load_config",
+              "name": "load_config",
+              "path": "lib/config.sh",
+              "line": 7,
+              "signature": "load_config()"
+            },
+            {
+              "id": "lib/config.sh::validate_config",
+              "name": "validate_config",
+              "path": "lib/config.sh",
+              "line": 16,
+              "signature": "validate_config()"
+            }
+          ],
+          "callees": [
+            {
+              "id": "lib/log.sh::log_error",
+              "name": "log_error",
+              "path": "lib/log.sh",
+              "line": 11,
+              "signature": "log_error()"
+            }
+          ],
+          "n_callers": 6,
+          "n_callees": 1,
+          "score": 0.65,
+          "narration": {
+            "summary": "`die` is one of the most central functions here, defined in `lib/log.sh`. It is used from 6 places: `verify_archive`, `make_archive`, `load_config` and `validate_config` and 2 more. It relies on `log_error`.",
+            "watch_out": [
+              "It is used from 6 places, so changing it ripples outwards."
+            ],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 7,
+          "symbol_id": "lib/archive.sh::verify_archive",
+          "name": "verify_archive",
+          "kind": "function",
+          "path": "lib/archive.sh",
+          "start_line": 26,
+          "end_line": 30,
+          "shown": [
+            {
+              "start": 26,
+              "end": 30
+            }
+          ],
+          "signature": "verify_archive()",
+          "role": "core domain · rank 2",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [
+            {
+              "id": "bin/backup.sh::main",
+              "name": "main",
+              "path": "bin/backup.sh",
+              "line": 16,
+              "signature": "main()"
+            },
+            {
+              "id": "bin/restore.sh::restore",
+              "name": "restore",
+              "path": "bin/restore.sh",
+              "line": 8,
+              "signature": "restore()"
+            }
+          ],
+          "callees": [
+            {
+              "id": "lib/log.sh::die",
+              "name": "die",
+              "path": "lib/log.sh",
+              "line": 15,
+              "signature": "die()"
+            },
+            {
+              "id": "lib/log.sh::log_info",
+              "name": "log_info",
+              "path": "lib/log.sh",
+              "line": 7,
+              "signature": "log_info()"
+            }
+          ],
+          "n_callers": 2,
+          "n_callees": 2,
+          "score": 0.203,
+          "narration": {
+            "summary": "`verify_archive` is one of the most central functions here, defined in `lib/archive.sh`. It is used from 2 places: `main` and `restore`. It relies on `die` and `log_info`.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 8,
+          "symbol_id": "lib/archive.sh::make_archive",
+          "name": "make_archive",
+          "kind": "function",
+          "path": "lib/archive.sh",
+          "start_line": 18,
+          "end_line": 24,
+          "shown": [
+            {
+              "start": 18,
+              "end": 24
+            }
+          ],
+          "signature": "make_archive()",
+          "role": "core domain · rank 3",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [
+            {
+              "id": "bin/backup.sh::main",
+              "name": "main",
+              "path": "bin/backup.sh",
+              "line": 16,
+              "signature": "main()"
+            }
+          ],
+          "callees": [
+            {
+              "id": "lib/log.sh::die",
+              "name": "die",
+              "path": "lib/log.sh",
+              "line": 15,
+              "signature": "die()"
+            },
+            {
+              "id": "lib/archive.sh::archive_name",
+              "name": "archive_name",
+              "path": "lib/archive.sh",
+              "line": 5,
+              "signature": "archive_name()"
+            }
+          ],
+          "n_callers": 1,
+          "n_callees": 2,
+          "score": 0.1296,
+          "narration": {
+            "summary": "`make_archive` is one of the most central functions here, defined in `lib/archive.sh`. It is used from 1 place: `main`. It relies on `die` and `archive_name`.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 9,
+          "symbol_id": "lib/upload.sh::upload_archive",
+          "name": "upload_archive",
+          "kind": "function",
+          "path": "lib/upload.sh",
+          "start_line": 5,
+          "end_line": 12,
+          "shown": [
+            {
+              "start": 5,
+              "end": 12
+            }
+          ],
+          "signature": "upload_archive()",
+          "role": "core domain · rank 4",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [
+            {
+              "id": "bin/backup.sh::main",
+              "name": "main",
+              "path": "bin/backup.sh",
+              "line": 16,
+              "signature": "main()"
+            }
+          ],
+          "callees": [
+            {
+              "id": "lib/upload.sh::prune_old",
+              "name": "prune_old",
+              "path": "lib/upload.sh",
+              "line": 25,
+              "signature": "prune_old()"
+            },
+            {
+              "id": "lib/upload.sh::upload_local",
+              "name": "upload_local",
+              "path": "lib/upload.sh",
+              "line": 14,
+              "signature": "upload_local()"
+            },
+            {
+              "id": "lib/upload.sh::upload_remote",
+              "name": "upload_remote",
+              "path": "lib/upload.sh",
+              "line": 20,
+              "signature": "upload_remote()"
+            }
+          ],
+          "n_callers": 1,
+          "n_callees": 3,
+          "score": 0.1296,
+          "narration": {
+            "summary": "`upload_archive` is one of the most central functions here, defined in `lib/upload.sh`. It is used from 1 place: `main`. It relies on `prune_old`, `upload_local` and `upload_remote`.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 10,
+          "symbol_id": "bin/backup.sh::usage",
+          "name": "usage",
+          "kind": "function",
+          "path": "bin/backup.sh",
+          "start_line": 11,
+          "end_line": 14,
+          "shown": [
+            {
+              "start": 11,
+              "end": 14
+            }
+          ],
+          "signature": "usage()",
+          "role": "core domain · rank 5",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [
+            {
+              "id": "bin/backup.sh::main",
+              "name": "main",
+              "path": "bin/backup.sh",
+              "line": 16,
+              "signature": "main()"
+            }
+          ],
+          "callees": [],
+          "n_callers": 1,
+          "n_callees": 0,
+          "score": 0.0785,
+          "narration": {
+            "summary": "`usage` is one of the most central functions here, defined in `bin/backup.sh`. It is used from 1 place: `main`. It does not depend on other code in this repository.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    },
+    {
+      "kind": "infrastructure",
+      "title": "Infrastructure: storage, clients and configuration",
+      "summary": {
+        "summary": "The persistence, clients and configuration the code above relies on: `load_config` and `validate_config`.",
+        "watch_out": [],
+        "source": "template",
+        "removed": []
+      },
+      "stops": [
+        {
+          "number": 11,
+          "symbol_id": "lib/config.sh::load_config",
+          "name": "load_config",
+          "kind": "function",
+          "path": "lib/config.sh",
+          "start_line": 7,
+          "end_line": 14,
+          "shown": [
+            {
+              "start": 7,
+              "end": 14
+            }
+          ],
+          "signature": "load_config()",
+          "role": "infrastructure · rank 1",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [
+            {
+              "id": "bin/backup.sh::main",
+              "name": "main",
+              "path": "bin/backup.sh",
+              "line": 16,
+              "signature": "main()"
+            }
+          ],
+          "callees": [
+            {
+              "id": "lib/log.sh::die",
+              "name": "die",
+              "path": "lib/log.sh",
+              "line": 15,
+              "signature": "die()"
+            },
+            {
+              "id": "lib/config.sh::validate_config",
+              "name": "validate_config",
+              "path": "lib/config.sh",
+              "line": 16,
+              "signature": "validate_config()"
+            }
+          ],
+          "n_callers": 1,
+          "n_callees": 2,
+          "score": 0.1296,
+          "narration": {
+            "summary": "`load_config` is plumbing the rest of the code relies on: a function in `lib/config.sh`. It is used from 1 place: `main`. It relies on `die` and `validate_config`.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        },
+        {
+          "number": 12,
+          "symbol_id": "lib/config.sh::validate_config",
+          "name": "validate_config",
+          "kind": "function",
+          "path": "lib/config.sh",
+          "start_line": 16,
+          "end_line": 21,
+          "shown": [
+            {
+              "start": 16,
+              "end": 21
+            }
+          ],
+          "signature": "validate_config()",
+          "role": "infrastructure · rank 2",
+          "entry": null,
+          "link_from_previous": null,
+          "callers": [
+            {
+              "id": "lib/config.sh::load_config",
+              "name": "load_config",
+              "path": "lib/config.sh",
+              "line": 7,
+              "signature": "load_config()"
+            }
+          ],
+          "callees": [
+            {
+              "id": "lib/log.sh::die",
+              "name": "die",
+              "path": "lib/log.sh",
+              "line": 15,
+              "signature": "die()"
+            }
+          ],
+          "n_callers": 1,
+          "n_callees": 1,
+          "score": 0.0785,
+          "narration": {
+            "summary": "`validate_config` is plumbing the rest of the code relies on: a function in `lib/config.sh`. It is used from 1 place: `load_config`. It relies on `die`.",
+            "watch_out": [],
+            "source": "template",
+            "removed": []
+          }
+        }
+      ]
+    }
+  ]
+}
