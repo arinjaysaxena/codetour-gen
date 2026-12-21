@@ -269,6 +269,13 @@ def quality_markdown(
     return "\n".join(lines) + "\n"
 
 
+def quality_annotation(kind: str, message: str) -> str:
+    """One unmet gate as a GitHub Actions ``::error`` command titled with its gate type."""
+    text = message.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+    title = f"Tour quality: {kind}".replace("%", "%25").replace(":", "%3A").replace(",", "%2C")
+    return f"::error title={title}::{text}"
+
+
 def quality_junit(
     repo: str,
     depth: str,

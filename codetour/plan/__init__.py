@@ -23,6 +23,7 @@ from codetour.plan.quality import (
     format_quality,
     gate_failures,
     measure_tour,
+    quality_annotation,
     quality_junit,
     quality_markdown,
 )
@@ -59,6 +60,7 @@ __all__ = [
     "plan_diff_tour",
     "plan_question_tour",
     "plan_tour",
+    "quality_annotation",
     "quality_junit",
     "quality_markdown",
     "question_terms",

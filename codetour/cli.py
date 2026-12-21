@@ -43,6 +43,7 @@ from codetour.plan import (
     format_quality,
     gate_failures,
     measure_tour,
+    quality_annotation,
     quality_junit,
     quality_markdown,
 )
@@ -486,6 +487,13 @@ def quality(
             "--junit", help="Write a JUnit XML report (a failed case when the gate fails)."
         ),
     ] = None,
+    github: Annotated[
+        bool,
+        typer.Option(
+            "--github",
+            help="Print each unmet gate as a GitHub Actions error annotation.",
+        ),
+    ] = False,
     json_output: Annotated[
         bool, typer.Option("--json", help="Print machine-readable output.")
     ] = False,
@@ -493,6 +501,9 @@ def quality(
     """Score how well the overview tour covers the top-ranked code of the repository."""
     if not path.is_dir():
         typer.echo(f"error: {path} is not a directory", err=True)
+        raise typer.Exit(2)
+    if json_output and github:
+        typer.echo("error: --json and --github cannot be combined", err=True)
         raise typer.Exit(2)
     previous: TourQuality | None = None
     if baseline is not None:
@@ -565,8 +576,11 @@ def quality(
     failures = gate_failures(
         result, min_coverage, min_entry_coverage, min_balance, previous, tolerance
     )
-    for _, message in failures:
-        typer.echo(f"error: {message}", err=True)
+    for kind, message in failures:
+        if github:
+            typer.echo(quality_annotation(kind, message))
+        else:
+            typer.echo(f"error: {message}", err=True)
     if failures:
         raise typer.Exit(1)
 

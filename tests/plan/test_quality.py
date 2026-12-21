@@ -17,6 +17,7 @@ from codetour.plan import (
     TourQuality,
     format_quality,
     measure_tour,
+    quality_annotation,
     quality_junit,
     quality_markdown,
 )
@@ -397,3 +398,21 @@ def test_quality_baseline_must_be_a_readable_quality_report(tmp_path: Path) -> N
     bad = runner.invoke(app, ["quality", repo, "--baseline", str(junk)])
     assert bad.exit_code == 2
     assert "is not a `codetour quality --json` report" in bad.output
+
+
+def test_quality_annotation_escapes_and_names_the_gate() -> None:
+    line = quality_annotation("low-coverage", "50% low\nsecond")
+    assert line == "::error title=Tour quality%3A low-coverage::50%25 low%0Asecond"
+
+
+def test_quality_command_github_prints_annotations_for_unmet_gates() -> None:
+    runner = CliRunner()
+    repo = str(FIXTURES / "go-cli")
+    bad = runner.invoke(app, ["quality", repo, "--no-cache", "--min-coverage", "1.0", "--github"])
+    ok = runner.invoke(app, ["quality", repo, "--no-cache", "--min-coverage", "0", "--github"])
+    assert ok.exit_code == 0
+    assert "::error" not in ok.output
+    assert bad.exit_code == 1
+    assert "::error title=Tour quality%3A low-coverage::importance coverage" in bad.output
+    both = runner.invoke(app, ["quality", repo, "--no-cache", "--json", "--github"])
+    assert both.exit_code == 2
