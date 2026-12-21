@@ -10,6 +10,7 @@ from __future__ import annotations
 import math
 import re
 from collections.abc import Sequence
+from typing import Any
 from xml.sax.saxutils import escape, quoteattr
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -312,6 +313,63 @@ def quality_junit(
         "",
     ]
     return "\n".join(lines)
+
+
+def quality_sarif(
+    repo: str,
+    quality: TourQuality,
+    min_coverage: float | None = None,
+    min_entry_coverage: float | None = None,
+    min_balance: float | None = None,
+    baseline: TourQuality | None = None,
+    tolerance: float = DEFAULT_TOLERANCE,
+) -> dict[str, Any]:
+    """The unmet quality gates as a SARIF 2.1.0 log, one error result per gate.
+
+    The log is valid and empty when every gate that is set is met. Gate results have no source
+    location: they describe the tour as a whole, and ``repo`` names it in the message.
+    """
+    from codetour import __version__
+
+    descriptions = {
+        "low-coverage": "Importance coverage is below --min-coverage",
+        "low-entry-coverage": "Entry point coverage is below --min-entry-coverage",
+        "unbalanced": "Chapter balance is below --min-balance",
+        "importance-regression": "Importance coverage fell against the baseline",
+        "symbol-regression": "Symbol coverage fell against the baseline",
+        "file-regression": "File coverage fell against the baseline",
+        "entry-regression": "Entry point coverage fell against the baseline",
+        "balance-regression": "Chapter balance fell against the baseline",
+    }
+    failures = gate_failures(
+        quality, min_coverage, min_entry_coverage, min_balance, baseline, tolerance
+    )
+    return {
+        "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+        "version": "2.1.0",
+        "runs": [
+            {
+                "tool": {
+                    "driver": {
+                        "name": "codetour",
+                        "version": __version__,
+                        "rules": [
+                            {"id": kind, "shortDescription": {"text": text}}
+                            for kind, text in descriptions.items()
+                        ],
+                    }
+                },
+                "results": [
+                    {
+                        "ruleId": kind,
+                        "level": "error",
+                        "message": {"text": f"{repo}: {message}"},
+                    }
+                    for kind, message in failures
+                ],
+            }
+        ],
+    }
 
 
 def format_quality(repo: str, depth: str, quality: TourQuality) -> list[str]:

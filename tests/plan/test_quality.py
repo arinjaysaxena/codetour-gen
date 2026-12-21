@@ -20,6 +20,7 @@ from codetour.plan import (
     quality_annotation,
     quality_junit,
     quality_markdown,
+    quality_sarif,
 )
 
 FIXTURES = Path(__file__).parent.parent / "fixtures" / "repos"
@@ -247,6 +248,51 @@ def test_quality_junit_reports_an_unwritable_file(tmp_path: Path) -> None:
     result = CliRunner().invoke(
         app,
         ["quality", str(FIXTURES / "go-cli"), "--no-cache", "--junit", str(blocked / "q.xml")],
+    )
+    assert result.exit_code == 2
+    assert "cannot write" in result.output
+
+
+def test_quality_sarif_has_one_error_per_unmet_gate(fastapi: Analysis) -> None:
+    result = measure_tour(_tour(fastapi), fastapi.ranking, fastapi.entries)
+    clean = quality_sarif("repo", result, 0.0)
+    assert clean["version"] == "2.1.0"
+    assert clean["runs"][0]["results"] == []
+    assert clean["runs"][0]["tool"]["driver"]["name"] == "codetour"
+
+    failing = quality_sarif("my/repo", result, 1.01, 1.01, 1.01)
+    found = failing["runs"][0]["results"]
+    rule_ids = {rule["id"] for rule in failing["runs"][0]["tool"]["driver"]["rules"]}
+    assert found[0]["ruleId"] == "low-coverage"
+    assert all(r["level"] == "error" and r["ruleId"] in rule_ids for r in found)
+    assert "my/repo: importance coverage" in found[0]["message"]["text"]
+
+
+def test_quality_sarif_reports_regressions_against_a_baseline() -> None:
+    before = _quality(importance_coverage=0.9)
+    now = _quality(importance_coverage=0.5)
+    found = quality_sarif("r", now, baseline=before)["runs"][0]["results"]
+    assert [r["ruleId"] for r in found] == ["importance-regression"]
+
+
+def test_quality_sarif_option_writes_the_log_even_when_the_gate_fails(tmp_path: Path) -> None:
+    out = tmp_path / "nested" / "quality.sarif"
+    args = ["quality", str(FIXTURES / "go-cli"), "--no-cache", "--top", "200", "--sarif", str(out)]
+    ok = CliRunner().invoke(app, args)
+    assert ok.exit_code == 0, ok.output
+    assert json.loads(out.read_text(encoding="utf-8"))["runs"][0]["results"] == []
+    failing = CliRunner().invoke(app, [*args, "--min-coverage", "1"])
+    assert failing.exit_code == 1
+    results = json.loads(out.read_text(encoding="utf-8"))["runs"][0]["results"]
+    assert [r["ruleId"] for r in results] == ["low-coverage"]
+
+
+def test_quality_sarif_reports_an_unwritable_file(tmp_path: Path) -> None:
+    blocked = tmp_path / "file"
+    blocked.write_text("x", encoding="utf-8")
+    result = CliRunner().invoke(
+        app,
+        ["quality", str(FIXTURES / "go-cli"), "--no-cache", "--sarif", str(blocked / "q.sarif")],
     )
     assert result.exit_code == 2
     assert "cannot write" in result.output

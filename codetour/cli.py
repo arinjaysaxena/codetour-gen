@@ -46,6 +46,7 @@ from codetour.plan import (
     quality_annotation,
     quality_junit,
     quality_markdown,
+    quality_sarif,
 )
 from codetour.scan import ScanLimits, SkipReason, scan_repo
 from codetour.watch import Changes, snapshot
@@ -494,6 +495,12 @@ def quality(
             help="Print each unmet gate as a GitHub Actions error annotation.",
         ),
     ] = False,
+    sarif: Annotated[
+        Path | None,
+        typer.Option(
+            "--sarif", help="Write a SARIF 2.1.0 log of the unmet gates for code scanning."
+        ),
+    ] = None,
     json_output: Annotated[
         bool, typer.Option("--json", help="Print machine-readable output.")
     ] = False,
@@ -572,6 +579,28 @@ def quality(
             )
         except OSError as error:
             typer.echo(f"error: cannot write {junit}: {error.strerror or error}", err=True)
+            raise typer.Exit(2) from error
+    if sarif is not None:
+        try:
+            sarif.parent.mkdir(parents=True, exist_ok=True)
+            sarif.write_text(
+                json.dumps(
+                    quality_sarif(
+                        tour.repo,
+                        result,
+                        min_coverage,
+                        min_entry_coverage,
+                        min_balance,
+                        previous,
+                        tolerance,
+                    ),
+                    indent=2,
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+        except OSError as error:
+            typer.echo(f"error: cannot write {sarif}: {error.strerror or error}", err=True)
             raise typer.Exit(2) from error
     failures = gate_failures(
         result, min_coverage, min_entry_coverage, min_balance, previous, tolerance

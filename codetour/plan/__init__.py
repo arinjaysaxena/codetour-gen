@@ -26,6 +26,7 @@ from codetour.plan.quality import (
     quality_annotation,
     quality_junit,
     quality_markdown,
+    quality_sarif,
 )
 from codetour.plan.question import QuestionError, plan_question_tour, question_terms
 from codetour.plan.trim import merge_spans, trim_definition
@@ -63,6 +64,7 @@ __all__ = [
     "quality_annotation",
     "quality_junit",
     "quality_markdown",
+    "quality_sarif",
     "question_terms",
     "trim_definition",
 ]
