@@ -7,6 +7,7 @@ v0.1 was a JavaScript prototype. v1 is a Python analysis engine on tree-sitter (
 Rules for v1:
 - Work through the milestones in order; one or two tasks per working session, each a complete, tested change.
 - v1 ships only when **every acceptance criterion** below passes and not before **2026-12-10**.
+- [x] Gate the share of top-ranked files a tour touches: `codetour quality --min-file-coverage`
 - After v1 ships, keep going down the Roadmap section. There is always a next task.
 
 ## Milestone 1: Python foundation (2026-12-06)

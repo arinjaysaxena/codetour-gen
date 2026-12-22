@@ -462,3 +462,36 @@ def test_quality_command_github_prints_annotations_for_unmet_gates() -> None:
     assert "::error title=Tour quality%3A low-coverage::importance coverage" in bad.output
     both = runner.invoke(app, ["quality", repo, "--no-cache", "--json", "--github"])
     assert both.exit_code == 2
+
+
+def test_file_coverage_gate_reports_a_low_share_of_touched_files() -> None:
+    from codetour.plan import gate_failures
+
+    q = _quality(files_considered=10, files_toured=4, file_coverage=0.4)
+    assert gate_failures(q, min_file_coverage=0.4) == []
+    assert gate_failures(q, min_file_coverage=0.5) == [
+        ("low-file-coverage", "file coverage 0.40 is below --min-file-coverage 0.50")
+    ]
+    xml = quality_junit("repo", "standard", q, min_file_coverage=0.5)
+    assert 'type="low-file-coverage"' in xml
+    assert "Further gates failed" in quality_markdown("repo", "standard", q, min_file_coverage=0.5)
+    assert "Further gates passed" in quality_markdown("repo", "standard", q, min_file_coverage=0.1)
+    results = quality_sarif("repo", q, min_file_coverage=0.5)["runs"][0]["results"]
+    assert [r["ruleId"] for r in results] == ["low-file-coverage"]
+
+
+def test_quality_command_gates_on_file_coverage() -> None:
+    runner = CliRunner()
+    repo = str(FIXTURES / "go-cli")
+    ok = runner.invoke(app, ["quality", repo, "--no-cache", "--min-file-coverage", "0"])
+    assert ok.exit_code == 0, ok.output
+    bad = runner.invoke(
+        app, ["quality", repo, "--no-cache", "--min-file-coverage", "1.0", "--github"]
+    )
+    parsed = TourQuality.model_validate(
+        json.loads(runner.invoke(app, ["quality", repo, "--no-cache", "--json"]).output)
+    )
+    if parsed.file_coverage < 1:
+        assert bad.exit_code == 1
+        assert "title=Tour quality%3A low-file-coverage" in bad.output
+    assert runner.invoke(app, ["quality", repo, "--min-file-coverage", "2"]).exit_code != 0

@@ -126,6 +126,8 @@ def gate_failures(
     min_balance: float | None = None,
     baseline: TourQuality | None = None,
     tolerance: float = DEFAULT_TOLERANCE,
+    *,
+    min_file_coverage: float | None = None,
 ) -> list[tuple[str, str]]:
     """The quality gates that are set and not met, as ``(type, message)`` pairs.
 
@@ -160,6 +162,14 @@ def gate_failures(
             (
                 "unbalanced",
                 f"chapter balance {q.chapter_balance:.2f} is below --min-balance {min_balance:.2f}",
+            )
+        )
+    if min_file_coverage is not None and q.file_coverage < min_file_coverage:
+        failures.append(
+            (
+                "low-file-coverage",
+                f"file coverage {q.file_coverage:.2f} "
+                f"is below --min-file-coverage {min_file_coverage:.2f}",
             )
         )
     if baseline is not None:
@@ -213,6 +223,8 @@ def quality_markdown(
     min_balance: float | None = None,
     baseline: TourQuality | None = None,
     tolerance: float = DEFAULT_TOLERANCE,
+    *,
+    min_file_coverage: float | None = None,
 ) -> str:
     """The quality report as Markdown for the GitHub job summary page."""
 
@@ -255,10 +267,21 @@ def quality_markdown(
     extra = [
         (name, message)
         for name, message in gate_failures(
-            q, None, min_entry_coverage, min_balance, baseline, tolerance
+            q,
+            None,
+            min_entry_coverage,
+            min_balance,
+            baseline,
+            tolerance,
+            min_file_coverage=min_file_coverage,
         )
     ]
-    if min_entry_coverage is not None or min_balance is not None or baseline is not None:
+    if (
+        min_entry_coverage is not None
+        or min_balance is not None
+        or min_file_coverage is not None
+        or baseline is not None
+    ):
         if extra:
             lines += ["", "**Further gates failed:**", ""]
             lines += [f"- {cell(message)}" for _, message in extra]
@@ -286,6 +309,8 @@ def quality_junit(
     min_balance: float | None = None,
     baseline: TourQuality | None = None,
     tolerance: float = DEFAULT_TOLERANCE,
+    *,
+    min_file_coverage: float | None = None,
 ) -> str:
     """The quality result as JUnit XML for CI test views.
 
@@ -295,7 +320,15 @@ def quality_junit(
     """
     q = quality
     name = quoteattr(_XML_ILLEGAL.sub("", f"{repo} importance coverage ({depth})"))
-    failures = gate_failures(q, min_coverage, min_entry_coverage, min_balance, baseline, tolerance)
+    failures = gate_failures(
+        q,
+        min_coverage,
+        min_entry_coverage,
+        min_balance,
+        baseline,
+        tolerance,
+        min_file_coverage=min_file_coverage,
+    )
     failed = bool(failures)
     report = escape(_XML_ILLEGAL.sub("", "\n".join(format_quality(repo, depth, q))))
     lines = [
@@ -323,6 +356,8 @@ def quality_sarif(
     min_balance: float | None = None,
     baseline: TourQuality | None = None,
     tolerance: float = DEFAULT_TOLERANCE,
+    *,
+    min_file_coverage: float | None = None,
 ) -> dict[str, Any]:
     """The unmet quality gates as a SARIF 2.1.0 log, one error result per gate.
 
@@ -335,6 +370,7 @@ def quality_sarif(
         "low-coverage": "Importance coverage is below --min-coverage",
         "low-entry-coverage": "Entry point coverage is below --min-entry-coverage",
         "unbalanced": "Chapter balance is below --min-balance",
+        "low-file-coverage": "File coverage is below --min-file-coverage",
         "importance-regression": "Importance coverage fell against the baseline",
         "symbol-regression": "Symbol coverage fell against the baseline",
         "file-regression": "File coverage fell against the baseline",
@@ -342,7 +378,13 @@ def quality_sarif(
         "balance-regression": "Chapter balance fell against the baseline",
     }
     failures = gate_failures(
-        quality, min_coverage, min_entry_coverage, min_balance, baseline, tolerance
+        quality,
+        min_coverage,
+        min_entry_coverage,
+        min_balance,
+        baseline,
+        tolerance,
+        min_file_coverage=min_file_coverage,
     )
     return {
         "$schema": "https://json.schemastore.org/sarif-2.1.0.json",

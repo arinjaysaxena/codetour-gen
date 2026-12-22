@@ -447,6 +447,14 @@ def quality(
         float | None,
         typer.Option(min=0, max=1, help="Exit 1 when the chapter balance is below this (0 to 1)."),
     ] = None,
+    min_file_coverage: Annotated[
+        float | None,
+        typer.Option(
+            min=0,
+            max=1,
+            help="Exit 1 when the share of top-ranked files toured is below this (0 to 1).",
+        ),
+    ] = None,
     baseline: Annotated[
         Path | None,
         typer.Option(
@@ -556,6 +564,7 @@ def quality(
                         min_balance,
                         previous,
                         tolerance,
+                        min_file_coverage=min_file_coverage,
                     )
                 )
         except OSError as error:
@@ -574,6 +583,7 @@ def quality(
                     min_balance,
                     previous,
                     tolerance,
+                    min_file_coverage=min_file_coverage,
                 ),
                 encoding="utf-8",
             )
@@ -593,6 +603,7 @@ def quality(
                         min_balance,
                         previous,
                         tolerance,
+                        min_file_coverage=min_file_coverage,
                     ),
                     indent=2,
                 )
@@ -603,7 +614,13 @@ def quality(
             typer.echo(f"error: cannot write {sarif}: {error.strerror or error}", err=True)
             raise typer.Exit(2) from error
     failures = gate_failures(
-        result, min_coverage, min_entry_coverage, min_balance, previous, tolerance
+        result,
+        min_coverage,
+        min_entry_coverage,
+        min_balance,
+        previous,
+        tolerance,
+        min_file_coverage=min_file_coverage,
     )
     for kind, message in failures:
         if github:
