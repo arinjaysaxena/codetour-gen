@@ -94,3 +94,4 @@ Rules for v1:
 - [x] F# support: parsing, resolution of `open` and qualified names against the namespaces and modules files declare, `[<EntryPoint>]`, Giraffe, Saturn and Falco entry points, fixture tour
 - [x] Show unmet tour quality gates as GitHub Actions annotations: `codetour quality --github`
 - [x] Show unmet tour quality gates in code scanning: `codetour quality --sarif <file>` writes a SARIF 2.1.0 log
+- [x] Find a stop in a long tour: a sidebar filter (`/` focuses it, Escape clears) over stop number, name, kind, file and entry point

@@ -1,3 +1,5 @@
+import { useEffect, useRef, useState } from 'react';
+import { filterChapters } from './filter.js';
 import type { Chapter } from './model.js';
 import { stopHash } from './route.js';
 
@@ -8,9 +10,44 @@ export interface SidebarProps {
 }
 
 export function Sidebar({ chapters, current, visited }: SidebarProps) {
+  const [query, setQuery] = useState('');
+  const input = useRef<HTMLInputElement>(null);
+  const shown = filterChapters(chapters, query);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+      const target = e.target;
+      if (target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
+      e.preventDefault();
+      input.current?.focus();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+    };
+  }, []);
+
   return (
     <nav aria-label="Tour chapters">
-      {chapters.map((chapter) => (
+      <input
+        ref={input}
+        type="search"
+        className="filter"
+        aria-label="Filter stops"
+        placeholder="Filter stops (press /)"
+        value={query}
+        onChange={(e) => {
+          setQuery(e.target.value);
+        }}
+        onKeyDown={(e) => {
+          if (e.key !== 'Escape') return;
+          setQuery('');
+          e.currentTarget.blur();
+        }}
+      />
+      {query.trim() !== '' && shown.length === 0 && <p role="status" className="no-match">No stop matches “{query.trim()}”.</p>}
+      {shown.map((chapter) => (
         <section key={chapter.kind}>
           <h2>{chapter.title}</h2>
           <ol>

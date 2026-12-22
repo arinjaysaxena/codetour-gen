@@ -1,0 +1,20 @@
+import type { Chapter, Stop } from './model.js';
+
+/** The text of a stop that a filter query is matched against. */
+function haystack(stop: Stop): string {
+  const entry = stop.entry ? ` ${stop.entry.framework} ${stop.entry.label}` : '';
+  return `${String(stop.number)} ${stop.name} ${stop.kind} ${stop.path}${entry}`.toLowerCase();
+}
+
+/**
+ * Keep the stops that match every whitespace-separated word of the query (case-insensitive, in the
+ * stop's number, name, kind, file path or entry point). Chapters left with no stop are dropped; an
+ * empty query keeps the tour as it is.
+ */
+export function filterChapters(chapters: readonly Chapter[], query: string): readonly Chapter[] {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return chapters;
+  return chapters
+    .map((chapter) => ({ ...chapter, stops: chapter.stops.filter((stop) => words.every((w) => haystack(stop).includes(w))) }))
+    .filter((chapter) => chapter.stops.length > 0);
+}

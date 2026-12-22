@@ -66,4 +66,26 @@ describe('App', () => {
     render(<App bundle={{ ...bundle, sources: {} }} />);
     expect(screen.getByText(/source for this file was not included/)).toBeTruthy();
   });
+
+  it('filters the sidebar, reports no match, and clears with Escape', () => {
+    const bundle = fastapiBundle();
+    render(<App bundle={bundle} />);
+    const box = screen.getByLabelText('Filter stops');
+    const last = bundle.tour.chapters.flatMap((c) => c.stops).at(-1);
+    if (!last) throw new Error('fixture has no stops');
+    fireEvent.change(box, { target: { value: last.name } });
+    const nav = screen.getByRole('navigation', { name: 'Tour chapters' });
+    expect(nav.textContent).toContain(last.name);
+    fireEvent.change(box, { target: { value: 'zzz-no-such-stop' } });
+    expect(screen.getByText(/No stop matches/)).toBeTruthy();
+    fireEvent.keyDown(box, { key: 'Escape' });
+    expect((box as HTMLInputElement).value).toBe('');
+    expect(screen.queryByText(/No stop matches/)).toBeNull();
+  });
+
+  it('focuses the filter with the slash key', () => {
+    render(<App bundle={fastapiBundle()} />);
+    fireEvent.keyDown(window, { key: '/' });
+    expect(document.activeElement).toBe(screen.getByLabelText('Filter stops'));
+  });
 });

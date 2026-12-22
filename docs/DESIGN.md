@@ -85,7 +85,7 @@ Detectors with framework-specific signatures, each a small tested rule:
 
 - `tour.json` (versioned schema) is the single source of truth for both the site and the CodeTour export.
 - Viewer features:
-  - chapter sidebar and keyboard navigation;
+  - chapter sidebar with a stop filter (press `/`) and keyboard navigation;
   - a code pane with highlighted ranges and line numbers;
   - narration text;
   - an ELK-laid-out dependency minimap with the current stop highlighted and visited stops dimmed;

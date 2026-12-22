@@ -4,7 +4,7 @@ Point it at a repository and get a guided tour: "start here, this is where reque
 
 ![A tour of the FastAPI fixture service in the viewer](docs/images/tour.png)
 
-`codetour build` writes a static site (chapter sidebar, keyboard navigation, highlighted code, dependency minimap) that you can host anywhere, and a `.tour` file that plays in VS Code with the CodeTour extension.
+`codetour build` writes a static site (chapter sidebar with a stop filter (press `/`), keyboard navigation, highlighted code, dependency minimap) that you can host anywhere, and a `.tour` file that plays in VS Code with the CodeTour extension.
 
 ## Install
 
