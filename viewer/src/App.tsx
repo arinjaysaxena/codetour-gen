@@ -4,6 +4,7 @@ import type { ThemeName } from './highlight.js';
 import { allStops, type Bundle } from './model.js';
 import { Minimap } from './Minimap.js';
 import { directionForKey, move, resolveStop, stopHash } from './route.js';
+import { Shortcuts, isHelpKey } from './Shortcuts.js';
 import { Sidebar } from './Sidebar.js';
 import { StopDetails } from './StopDetails.js';
 
@@ -24,6 +25,7 @@ export function App({ bundle }: { bundle: Bundle }) {
   const numbers = useMemo(() => stops.map((s) => s.number), [stops]);
   const [hash, setHash] = useState(window.location.hash);
   const [theme, setTheme] = useState<ThemeName>(initialTheme);
+  const [help, setHelp] = useState(false);
   const [visited, setVisited] = useState<ReadonlySet<number>>(new Set());
 
   const current = resolveStop(numbers, hash);
@@ -51,6 +53,22 @@ export function App({ bundle }: { bundle: Bundle }) {
       // Not persisting the theme is fine.
     }
   }, [theme]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent): void => {
+      if (!isHelpKey(e)) return;
+      e.preventDefault();
+      setHelp((open) => !open);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+    };
+  }, []);
+
+  const closeHelp = useCallback(() => {
+    setHelp(false);
+  }, []);
 
   const go = useCallback((next: number) => {
     window.location.hash = stopHash(next);
@@ -92,6 +110,9 @@ export function App({ bundle }: { bundle: Bundle }) {
         <span>
           Stop {position + 1} of {stops.length}
         </span>
+        <button type="button" className="help-button" onClick={() => { setHelp(true); }} aria-label="Keyboard shortcuts">
+          ?
+        </button>
         <button type="button" onClick={() => { setTheme(theme === 'dark' ? 'light' : 'dark'); }} aria-label="Toggle theme">
           {theme === 'dark' ? 'Light theme' : 'Dark theme'}
         </button>
@@ -112,6 +133,7 @@ export function App({ bundle }: { bundle: Bundle }) {
           </button>
         </div>
       </main>
+      <Shortcuts open={help} onClose={closeHelp} />
     </div>
   );
 }

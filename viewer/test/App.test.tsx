@@ -88,4 +88,22 @@ describe('App', () => {
     fireEvent.keyDown(window, { key: '/' });
     expect(document.activeElement).toBe(screen.getByLabelText('Filter stops'));
   });
+
+  it('toggles a keyboard shortcut dialog with ? and closes it with Escape, but not while typing', () => {
+    render(<App bundle={fastapiBundle()} />);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    fireEvent.keyDown(window, { key: '?' });
+    expect(screen.getByRole('dialog', { name: 'Keyboard shortcuts' })).toBeTruthy();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Keyboard shortcuts' }));
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    const input = document.createElement('input');
+    document.body.append(input);
+    fireEvent.keyDown(input, { key: '?' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    input.remove();
+  });
 });
