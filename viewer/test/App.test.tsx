@@ -50,6 +50,28 @@ describe('App', () => {
     input.remove();
   });
 
+  it('jumps to the next unread stop with u, not while typing, and stays put once all are read', () => {
+    const bundle = fastapiBundle();
+    const total = bundle.tour.stats.stops;
+    render(<App bundle={bundle} />);
+    setHash('#/stop/3');
+    // Stops 1 and 3 are read; "u" searches forward from stop 3.
+    fireEvent.keyDown(window, { key: 'u' });
+    expect(window.location.hash).toBe('#/stop/4');
+    setHash(`#/stop/${String(total)}`);
+    // From the last stop it wraps to the first unread one, stop 2.
+    fireEvent.keyDown(window, { key: 'u' });
+    expect(window.location.hash).toBe('#/stop/2');
+    const input = document.createElement('input');
+    document.body.append(input);
+    fireEvent.keyDown(input, { key: 'u' });
+    expect(window.location.hash).toBe('#/stop/2');
+    input.remove();
+    for (let n = 1; n <= total; n++) setHash(`#/stop/${String(n)}`);
+    fireEvent.keyDown(window, { key: 'u' });
+    expect(window.location.hash).toBe(`#/stop/${String(total)}`);
+  });
+
   it('marks the current stop in the sidebar and disables Previous on the first stop', () => {
     render(<App bundle={fastapiBundle()} />);
     expect(screen.getAllByRole('link', { current: 'step' })).toHaveLength(1);

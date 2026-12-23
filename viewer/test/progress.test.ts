@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loadVisited, progressKey, saveVisited } from '../src/progress.js';
+import { loadVisited, nextUnread, progressKey, saveVisited } from '../src/progress.js';
 import { fastapiBundle } from './fixture.js';
 
 function memoryStorage(initial: Record<string, string> = {}) {
@@ -53,5 +53,25 @@ describe('progress', () => {
     };
     expect(loadVisited(tour, broken).size).toBe(0);
     expect(() => { saveVisited(tour, new Set([1]), broken); }).not.toThrow();
+  });
+});
+
+describe('nextUnread', () => {
+  const numbers = [1, 2, 3, 4, 5];
+
+  it('finds the first unread stop after the current one', () => {
+    expect(nextUnread(numbers, new Set([1, 2]), 2)).toBe(3);
+    expect(nextUnread(numbers, new Set([1, 2, 3, 4]), 2)).toBe(5);
+  });
+
+  it('wraps to the start of the tour and skips the current stop', () => {
+    expect(nextUnread(numbers, new Set([3, 4, 5]), 5)).toBe(1);
+    expect(nextUnread(numbers, new Set([2, 4, 5]), 4)).toBe(1);
+    expect(nextUnread(numbers, new Set(), 3)).toBe(4);
+  });
+
+  it('returns nothing when every stop has been read', () => {
+    expect(nextUnread(numbers, new Set(numbers), 3)).toBeUndefined();
+    expect(nextUnread([7], new Set(), 7)).toBeUndefined();
   });
 });

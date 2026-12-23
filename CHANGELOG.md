@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- The viewer jumps to the next stop you have not read: press `u` to move forward from the current stop to the first unread one, wrapping to the start of the tour. It does nothing once every stop is read or while typing in a field, and is listed in the `?` help dialog.
 - The viewer lists its keyboard shortcuts in a help dialog: press `?` or use the `?` button in the header, close it with Escape or the Close button. The key is ignored while typing in a field.
 - `codetour quality --min-file-coverage <0-1>` fails the run when the share of top-ranked files that contain at least one stop is below the threshold. It is reported like the other gates (`low-file-coverage` in `--github`, `--junit`, `--sarif` and `--summary`), and a repository with no ranked file scores 0.
 - `codetour quality --github` prints every unmet gate (`--min-coverage`, `--min-entry-coverage`, `--min-balance`, `--baseline` regressions) as a GitHub Actions `::error` annotation titled with its gate type, on standard output where the runner reads it, instead of the plain `error:` line on standard error. Exit codes are unchanged; combining it with `--json` exits 2.

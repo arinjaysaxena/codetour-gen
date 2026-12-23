@@ -3,7 +3,7 @@ import { CodePane } from './CodePane.js';
 import type { ThemeName } from './highlight.js';
 import { allStops, type Bundle } from './model.js';
 import { Minimap } from './Minimap.js';
-import { loadVisited, saveVisited } from './progress.js';
+import { loadVisited, nextUnread, saveVisited } from './progress.js';
 import { directionForKey, move, resolveStop, stopHash } from './route.js';
 import { Shortcuts, isHelpKey } from './Shortcuts.js';
 import { Sidebar } from './Sidebar.js';
@@ -85,6 +85,13 @@ export function App({ bundle }: { bundle: Bundle }) {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const target = e.target;
       if (target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
+      if (e.key === 'u' && !e.shiftKey) {
+        const unread = nextUnread(numbers, visited, current);
+        if (unread === undefined) return;
+        e.preventDefault();
+        go(unread);
+        return;
+      }
       const direction = directionForKey(e.key, e.shiftKey);
       if (!direction) return;
       e.preventDefault();
@@ -94,7 +101,7 @@ export function App({ bundle }: { bundle: Bundle }) {
     return () => {
       window.removeEventListener('keydown', onKey);
     };
-  }, [chapters, current, go]);
+  }, [chapters, current, go, numbers, visited]);
 
   const numberFor = useCallback((symbolId: string) => stops.find((s) => s.symbol_id === symbolId)?.number, [stops]);
 

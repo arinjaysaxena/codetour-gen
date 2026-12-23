@@ -43,6 +43,16 @@ export function saveVisited(tour: Tour, visited: ReadonlySet<number>, storage: P
   }
 }
 
+/**
+ * The next stop, in tour order, that has not been read: the first one after `current`, wrapping to the start of
+ * the tour. `undefined` when every stop has been read, so the key does nothing rather than jump somewhere read.
+ */
+export function nextUnread(numbers: readonly number[], visited: ReadonlySet<number>, current: number): number | undefined {
+  const from = numbers.indexOf(current) + 1;
+  const ordered = [...numbers.slice(from), ...numbers.slice(0, from)];
+  return ordered.find((n) => n !== current && !visited.has(n));
+}
+
 function safeStorage(): Storage | undefined {
   try {
     return window.localStorage;

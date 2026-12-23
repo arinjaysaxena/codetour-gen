@@ -7,6 +7,7 @@ export const SHORTCUTS: readonly { keys: readonly string[]; action: string }[] =
   { keys: [']', 'Shift →'], action: 'Next chapter' },
   { keys: ['[', 'Shift ←'], action: 'Start of the chapter, then the previous chapter' },
   { keys: ['Home', 'End'], action: 'First or last stop' },
+  { keys: ['u'], action: 'Next unread stop' },
   { keys: ['/'], action: 'Filter stops' },
   { keys: ['?'], action: 'Show or hide this help' },
 ];
