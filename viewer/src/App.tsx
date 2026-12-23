@@ -3,6 +3,7 @@ import { CodePane } from './CodePane.js';
 import type { ThemeName } from './highlight.js';
 import { allStops, type Bundle } from './model.js';
 import { Minimap } from './Minimap.js';
+import { loadVisited, saveVisited } from './progress.js';
 import { directionForKey, move, resolveStop, stopHash } from './route.js';
 import { Shortcuts, isHelpKey } from './Shortcuts.js';
 import { Sidebar } from './Sidebar.js';
@@ -26,7 +27,7 @@ export function App({ bundle }: { bundle: Bundle }) {
   const [hash, setHash] = useState(window.location.hash);
   const [theme, setTheme] = useState<ThemeName>(initialTheme);
   const [help, setHelp] = useState(false);
-  const [visited, setVisited] = useState<ReadonlySet<number>>(new Set());
+  const [visited, setVisited] = useState<ReadonlySet<number>>(() => loadVisited(tour));
 
   const current = resolveStop(numbers, hash);
   const stop = stops.find((s) => s.number === current);
@@ -44,6 +45,10 @@ export function App({ bundle }: { bundle: Bundle }) {
   useEffect(() => {
     if (current !== undefined) setVisited((prev) => (prev.has(current) ? prev : new Set(prev).add(current)));
   }, [current]);
+
+  useEffect(() => {
+    saveVisited(tour, visited);
+  }, [tour, visited]);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -110,6 +115,19 @@ export function App({ bundle }: { bundle: Bundle }) {
         <span>
           Stop {position + 1} of {stops.length}
         </span>
+        <span className="progress">
+          {visited.size} of {stops.length} read
+        </span>
+        <button
+          type="button"
+          className="reset-progress"
+          disabled={visited.size <= 1}
+          onClick={() => {
+            setVisited(new Set([current]));
+          }}
+        >
+          Reset progress
+        </button>
         <button type="button" className="help-button" onClick={() => { setHelp(true); }} aria-label="Keyboard shortcuts">
           ?
         </button>

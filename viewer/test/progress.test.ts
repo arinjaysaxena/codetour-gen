@@ -1,0 +1,57 @@
+import { describe, expect, it } from 'vitest';
+import { loadVisited, progressKey, saveVisited } from '../src/progress.js';
+import { fastapiBundle } from './fixture.js';
+
+function memoryStorage(initial: Record<string, string> = {}) {
+  const data = new Map(Object.entries(initial));
+  return {
+    data,
+    getItem: (k: string) => data.get(k) ?? null,
+    setItem: (k: string, v: string) => void data.set(k, v),
+    removeItem: (k: string) => void data.delete(k),
+  };
+}
+
+const tour = fastapiBundle().tour;
+
+describe('progress', () => {
+  it('round-trips the stops that were seen', () => {
+    const storage = memoryStorage();
+    saveVisited(tour, new Set([3, 1, 2]), storage);
+    expect(storage.data.get(progressKey(tour))).toBe('[1,2,3]');
+    expect([...loadVisited(tour, storage)]).toEqual([1, 2, 3]);
+  });
+
+  it('forgets everything when saving an empty set', () => {
+    const storage = memoryStorage();
+    saveVisited(tour, new Set([1]), storage);
+    saveVisited(tour, new Set(), storage);
+    expect(storage.data.size).toBe(0);
+  });
+
+  it('ignores malformed data and stop numbers the tour does not have', () => {
+    const key = progressKey(tour);
+    expect(loadVisited(tour, memoryStorage({ [key]: 'not json' })).size).toBe(0);
+    expect(loadVisited(tour, memoryStorage({ [key]: '{"a":1}' })).size).toBe(0);
+    expect([...loadVisited(tour, memoryStorage({ [key]: '[1,"2",9999,null,2]' }))]).toEqual([1, 2]);
+  });
+
+  it('keys progress by the tour so a rebuilt tour with other stops starts fresh', () => {
+    const other = structuredClone(tour);
+    const first = other.chapters[0]?.stops[0];
+    if (!first) throw new Error('fixture has no stops');
+    first.symbol_id = `${first.symbol_id}-renamed`;
+    expect(progressKey(other)).not.toBe(progressKey(tour));
+    expect(progressKey(structuredClone(tour))).toBe(progressKey(tour));
+  });
+
+  it('survives storage that throws', () => {
+    const broken = {
+      getItem: () => { throw new Error('denied'); },
+      setItem: () => { throw new Error('quota'); },
+      removeItem: () => { throw new Error('denied'); },
+    };
+    expect(loadVisited(tour, broken).size).toBe(0);
+    expect(() => { saveVisited(tour, new Set([1]), broken); }).not.toThrow();
+  });
+});

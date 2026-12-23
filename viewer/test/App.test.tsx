@@ -1,10 +1,12 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { App } from '../src/App.js';
+import { progressKey } from '../src/progress.js';
 import { fastapiBundle } from './fixture.js';
 
 beforeEach(() => {
   window.location.hash = '';
+  window.localStorage.clear();
   window.matchMedia = ((query: string) => ({ matches: false, media: query, addEventListener: () => undefined, removeEventListener: () => undefined })) as unknown as typeof window.matchMedia;
 });
 afterEach(cleanup);
@@ -105,5 +107,23 @@ describe('App', () => {
     fireEvent.keyDown(input, { key: '?' });
     expect(screen.queryByRole('dialog')).toBeNull();
     input.remove();
+  });
+
+  it('remembers read stops across reloads and can reset them', () => {
+    const bundle = fastapiBundle();
+    const total = String(bundle.tour.stats.stops);
+    const first = render(<App bundle={bundle} />);
+    expect(screen.getByText(`1 of ${total} read`)).toBeTruthy();
+    setHash('#/stop/2');
+    setHash('#/stop/3');
+    expect(screen.getByText(`3 of ${total} read`)).toBeTruthy();
+    first.unmount();
+
+    setHash('#/stop/3');
+    render(<App bundle={bundle} />);
+    expect(screen.getByText(`3 of ${total} read`)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Reset progress' }));
+    expect(screen.getByText(`1 of ${total} read`)).toBeTruthy();
+    expect(window.localStorage.getItem(progressKey(bundle.tour))).toBe('[3]');
   });
 });

@@ -1,0 +1,52 @@
+import type { Tour } from './model.js';
+import { allStops } from './model.js';
+
+/** A short stable hash (FNV-1a, 32 bit) of the stops a tour visits, so a rebuilt tour with different stops starts fresh. */
+function fingerprint(tour: Tour): string {
+  let h = 0x811c9dc5;
+  for (const ch of allStops(tour).map((s) => s.symbol_id).join('\n')) {
+    h ^= ch.codePointAt(0) ?? 0;
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h.toString(16).padStart(8, '0');
+}
+
+/** The storage key under which the stops a reader has seen in this tour are remembered. */
+export function progressKey(tour: Tour): string {
+  return `codetour-progress:${tour.repo}:${fingerprint(tour)}`;
+}
+
+/**
+ * The stop numbers remembered for this tour. Unreadable, malformed or stale data (numbers the tour does not have)
+ * yields what is valid, never an error: remembering progress must not break the viewer.
+ */
+export function loadVisited(tour: Tour, storage: Pick<Storage, 'getItem'> | undefined = safeStorage()): ReadonlySet<number> {
+  const valid = new Set(allStops(tour).map((s) => s.number));
+  try {
+    const raw = storage?.getItem(progressKey(tour));
+    if (!raw) return new Set();
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return new Set();
+    return new Set(parsed.filter((n): n is number => typeof n === 'number' && valid.has(n)));
+  } catch {
+    return new Set();
+  }
+}
+
+/** Remember the stops seen so far; an empty set forgets them. Storage failures (private mode, quota) are ignored. */
+export function saveVisited(tour: Tour, visited: ReadonlySet<number>, storage: Pick<Storage, 'setItem' | 'removeItem'> | undefined = safeStorage()): void {
+  try {
+    if (visited.size === 0) storage?.removeItem(progressKey(tour));
+    else storage?.setItem(progressKey(tour), JSON.stringify([...visited].sort((a, b) => a - b)));
+  } catch {
+    // Not persisting progress is fine.
+  }
+}
+
+function safeStorage(): Storage | undefined {
+  try {
+    return window.localStorage;
+  } catch {
+    return undefined;
+  }
+}
