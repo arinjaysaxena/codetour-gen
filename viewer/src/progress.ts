@@ -53,6 +53,15 @@ export function nextUnread(numbers: readonly number[], visited: ReadonlySet<numb
   return ordered.find((n) => n !== current && !visited.has(n));
 }
 
+/**
+ * Where to reopen a tour that has been read before: the first unread stop in tour order. `undefined` for a tour
+ * that was never read or has been read through, which then opens at its first stop as usual.
+ */
+export function resumeStop(numbers: readonly number[], visited: ReadonlySet<number>): number | undefined {
+  if (!numbers.some((n) => visited.has(n))) return undefined;
+  return numbers.find((n) => !visited.has(n));
+}
+
 function safeStorage(): Storage | undefined {
   try {
     return window.localStorage;

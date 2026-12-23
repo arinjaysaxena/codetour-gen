@@ -3,8 +3,8 @@ import { CodePane } from './CodePane.js';
 import type { ThemeName } from './highlight.js';
 import { allStops, type Bundle } from './model.js';
 import { Minimap } from './Minimap.js';
-import { loadVisited, nextUnread, saveVisited } from './progress.js';
-import { directionForKey, move, resolveStop, stopHash } from './route.js';
+import { loadVisited, nextUnread, resumeStop, saveVisited } from './progress.js';
+import { directionForKey, move, parseHash, resolveStop, stopHash } from './route.js';
 import { Shortcuts, isHelpKey } from './Shortcuts.js';
 import { Sidebar } from './Sidebar.js';
 import { StopDetails } from './StopDetails.js';
@@ -24,10 +24,18 @@ export function App({ bundle }: { bundle: Bundle }) {
   const stops = useMemo(() => allStops(tour), [tour]);
   const chapters = useMemo(() => tour.chapters.map((c) => c.stops.map((s) => s.number)), [tour]);
   const numbers = useMemo(() => stops.map((s) => s.number), [stops]);
-  const [hash, setHash] = useState(window.location.hash);
   const [theme, setTheme] = useState<ThemeName>(initialTheme);
   const [help, setHelp] = useState(false);
   const [visited, setVisited] = useState<ReadonlySet<number>>(() => loadVisited(tour));
+  // A link to a stop wins; without one, a tour read before reopens at its first unread stop.
+  const [hash, setHash] = useState(() => {
+    const linked = window.location.hash;
+    if (parseHash(linked) !== undefined) return linked;
+    const resume = resumeStop(numbers, visited);
+    if (resume === undefined) return linked;
+    window.history.replaceState(null, '', stopHash(resume));
+    return stopHash(resume);
+  });
 
   const current = resolveStop(numbers, hash);
   const stop = stops.find((s) => s.number === current);

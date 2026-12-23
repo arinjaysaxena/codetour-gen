@@ -148,4 +148,17 @@ describe('App', () => {
     expect(screen.getByText(`1 of ${total} read`)).toBeTruthy();
     expect(window.localStorage.getItem(progressKey(bundle.tour))).toBe('[3]');
   });
+
+  it('reopens a tour that was started at its first unread stop, unless the link names a stop', () => {
+    const bundle = fastapiBundle();
+    window.localStorage.setItem(progressKey(bundle.tour), JSON.stringify([1, 2]));
+    const resumed = render(<App bundle={bundle} />);
+    expect(screen.getByText(/^Stop 3 of/)).toBeTruthy();
+    expect(window.location.hash).toBe('#/stop/3');
+    resumed.unmount();
+
+    window.location.hash = '#/stop/2';
+    render(<App bundle={bundle} />);
+    expect(screen.getByText(/^Stop 2 of/)).toBeTruthy();
+  });
 });

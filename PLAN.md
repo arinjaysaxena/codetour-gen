@@ -98,3 +98,4 @@ Rules for v1:
 - [x] Gate the share of top-ranked files a tour touches: `codetour quality --min-file-coverage`
 - [x] Resume where you left off: the viewer remembers read stops per tour in local storage, shows "N of M read" and has a reset button
 - [x] Jump to the next unread stop in the viewer: `u` moves to the first stop not yet read, wrapping around the tour
+- [x] Reopen where you left off: with no deep link, the viewer opens a tour that was started at its first unread stop
