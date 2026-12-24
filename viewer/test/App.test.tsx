@@ -162,6 +162,32 @@ describe('App', () => {
     expect(window.localStorage.getItem(progressKey(bundle.tour))).toBe('[3]');
   });
 
+  it('marks the current stop unread with m and read again, so u and reopening return to it', () => {
+    const bundle = fastapiBundle();
+    const total = String(bundle.tour.stats.stops);
+    const first = render(<App bundle={bundle} />);
+    setHash('#/stop/2');
+    expect(screen.getByText(`2 of ${total} read`)).toBeTruthy();
+    fireEvent.keyDown(window, { key: 'm' });
+    expect(screen.getByText(`1 of ${total} read`)).toBeTruthy();
+    expect(window.localStorage.getItem(progressKey(bundle.tour))).toBe('[1]');
+    expect(screen.getByRole('button', { name: 'Mark read' })).toBeTruthy();
+    // Stop 2 is now the first unread stop, so a reopened tour resumes there.
+    first.unmount();
+    window.location.hash = '';
+    render(<App bundle={bundle} />);
+    expect(screen.getByText(/^Stop 2 of/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Mark unread' }));
+    expect(screen.getByText(`1 of ${total} read`)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Mark read' }));
+    expect(screen.getByText(`2 of ${total} read`)).toBeTruthy();
+    const input = document.createElement('input');
+    document.body.append(input);
+    fireEvent.keyDown(input, { key: 'm' });
+    expect(screen.getByText(`2 of ${total} read`)).toBeTruthy();
+    input.remove();
+  });
+
   it('reopens a tour that was started at its first unread stop, unless the link names a stop', () => {
     const bundle = fastapiBundle();
     window.localStorage.setItem(progressKey(bundle.tour), JSON.stringify([1, 2]));

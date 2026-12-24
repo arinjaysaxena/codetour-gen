@@ -4,7 +4,7 @@ import { CopyLink } from './CopyLink.js';
 import type { ThemeName } from './highlight.js';
 import { allStops, type Bundle } from './model.js';
 import { Minimap } from './Minimap.js';
-import { loadVisited, nextUnread, previousUnread, resumeStop, saveVisited } from './progress.js';
+import { loadVisited, nextUnread, previousUnread, resumeStop, saveVisited, toggleRead } from './progress.js';
 import { directionForKey, move, parseHash, resolveStop, stopHash, stopUrl } from './route.js';
 import { Shortcuts, isHelpKey } from './Shortcuts.js';
 import { Sidebar } from './Sidebar.js';
@@ -94,6 +94,11 @@ export function App({ bundle }: { bundle: Bundle }) {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const target = e.target;
       if (target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
+      if (e.key === 'm') {
+        e.preventDefault();
+        setVisited((prev) => toggleRead(prev, current));
+        return;
+      }
       if (e.key === 'u' || e.key === 'U') {
         const unread = (e.shiftKey ? previousUnread : nextUnread)(numbers, visited, current);
         if (unread === undefined) return;
@@ -143,6 +148,15 @@ export function App({ bundle }: { bundle: Bundle }) {
           }}
         >
           Reset progress
+        </button>
+        <button
+          type="button"
+          className="toggle-read"
+          onClick={() => {
+            setVisited((prev) => toggleRead(prev, current));
+          }}
+        >
+          {visited.has(current) ? 'Mark unread' : 'Mark read'}
         </button>
         <CopyLink url={stopUrl(window.location.href, current)} />
         <button type="button" className="help-button" onClick={() => { setHelp(true); }} aria-label="Keyboard shortcuts">

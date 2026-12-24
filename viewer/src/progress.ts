@@ -72,6 +72,13 @@ export function resumeStop(numbers: readonly number[], visited: ReadonlySet<numb
   return numbers.find((n) => !visited.has(n));
 }
 
+/** The read set with `stop` flipped: read becomes unread (so `u` and reopening return to it) and unread becomes read. */
+export function toggleRead(visited: ReadonlySet<number>, stop: number): ReadonlySet<number> {
+  const next = new Set(visited);
+  if (!next.delete(stop)) next.add(stop);
+  return next;
+}
+
 function safeStorage(): Storage | undefined {
   try {
     return window.localStorage;

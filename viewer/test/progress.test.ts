@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loadVisited, nextUnread, previousUnread, progressKey, resumeStop, saveVisited } from '../src/progress.js';
+import { loadVisited, nextUnread, previousUnread, progressKey, resumeStop, saveVisited, toggleRead } from '../src/progress.js';
 import { fastapiBundle } from './fixture.js';
 
 function memoryStorage(initial: Record<string, string> = {}) {
@@ -109,5 +109,14 @@ describe('resumeStop', () => {
     expect(resumeStop(numbers, new Set())).toBeUndefined();
     expect(resumeStop(numbers, new Set([1, 2, 3, 4]))).toBeUndefined();
     expect(resumeStop(numbers, new Set([99]))).toBeUndefined();
+  });
+});
+
+describe('toggleRead', () => {
+  it('flips a stop without changing the set it was given', () => {
+    const read: ReadonlySet<number> = new Set([1, 2]);
+    expect([...toggleRead(read, 2)]).toEqual([1]);
+    expect([...toggleRead(read, 3)].sort()).toEqual([1, 2, 3]);
+    expect([...read]).toEqual([1, 2]);
   });
 });
