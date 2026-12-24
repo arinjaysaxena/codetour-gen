@@ -4,7 +4,7 @@ import { CopyLink } from './CopyLink.js';
 import type { ThemeName } from './highlight.js';
 import { allStops, type Bundle } from './model.js';
 import { Minimap } from './Minimap.js';
-import { loadVisited, nextUnread, resumeStop, saveVisited } from './progress.js';
+import { loadVisited, nextUnread, previousUnread, resumeStop, saveVisited } from './progress.js';
 import { directionForKey, move, parseHash, resolveStop, stopHash, stopUrl } from './route.js';
 import { Shortcuts, isHelpKey } from './Shortcuts.js';
 import { Sidebar } from './Sidebar.js';
@@ -94,8 +94,8 @@ export function App({ bundle }: { bundle: Bundle }) {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const target = e.target;
       if (target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
-      if (e.key === 'u' && !e.shiftKey) {
-        const unread = nextUnread(numbers, visited, current);
+      if (e.key === 'u' || e.key === 'U') {
+        const unread = (e.shiftKey ? previousUnread : nextUnread)(numbers, visited, current);
         if (unread === undefined) return;
         e.preventDefault();
         go(unread);

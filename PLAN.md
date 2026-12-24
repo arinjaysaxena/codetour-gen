@@ -100,3 +100,4 @@ Rules for v1:
 - [x] Jump to the next unread stop in the viewer: `u` moves to the first stop not yet read, wrapping around the tour
 - [x] Reopen where you left off: with no deep link, the viewer opens a tour that was started at its first unread stop
 - [x] Share a stop: a `Copy link` button and the `c` key copy the stop's deep link, with a confirmation (or a notice when the browser refuses)
+- [x] Walk back through unread stops: `Shift+U` jumps to the previous unread stop, wrapping to the end

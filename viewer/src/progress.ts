@@ -54,6 +54,16 @@ export function nextUnread(numbers: readonly number[], visited: ReadonlySet<numb
 }
 
 /**
+ * The nearest unread stop before the current one, in tour order, wrapping to the end of the tour: the backwards
+ * counterpart of `nextUnread`. `undefined` when every stop has been read.
+ */
+export function previousUnread(numbers: readonly number[], visited: ReadonlySet<number>, current: number): number | undefined {
+  const at = numbers.indexOf(current);
+  const ordered = [...numbers.slice(0, Math.max(at, 0)).reverse(), ...numbers.slice(at + 1).reverse()];
+  return ordered.find((n) => n !== current && !visited.has(n));
+}
+
+/**
  * Where to reopen a tour that has been read before: the first unread stop in tour order. `undefined` for a tour
  * that was never read or has been read through, which then opens at its first stop as usual.
  */

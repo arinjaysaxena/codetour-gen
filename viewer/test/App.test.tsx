@@ -72,6 +72,19 @@ describe('App', () => {
     expect(window.location.hash).toBe(`#/stop/${String(total)}`);
   });
 
+  it('jumps back to the previous unread stop with Shift+U, wrapping to the end', () => {
+    const bundle = fastapiBundle();
+    const total = bundle.tour.stats.stops;
+    render(<App bundle={bundle} />);
+    setHash('#/stop/1');
+    // Only stop 1 is read, so going back from it wraps to the last stop.
+    fireEvent.keyDown(window, { key: 'U', shiftKey: true });
+    expect(window.location.hash).toBe(`#/stop/${String(total)}`);
+    setHash('#/stop/4');
+    fireEvent.keyDown(window, { key: 'U', shiftKey: true });
+    expect(window.location.hash).toBe('#/stop/3');
+  });
+
   it('marks the current stop in the sidebar and disables Previous on the first stop', () => {
     render(<App bundle={fastapiBundle()} />);
     expect(screen.getAllByRole('link', { current: 'step' })).toHaveLength(1);
