@@ -8,6 +8,8 @@ a { color: var(--accent); }
 .layout > header .progress { color: var(--muted); }
 .layout > header button.reset-progress { margin-left: 0; }
 .layout > header button.help-button { margin-left: 0; }
+.layout > header button.copy-link { margin-left: 0; }
+.layout > header .copy-status { color: var(--muted); min-width: 0; }
 aside { border-right: 1px solid var(--line); overflow-y: auto; }
 nav { padding: 0 1rem; }
 nav h2 { font-size: 0.8rem; text-transform: uppercase; color: var(--muted); }

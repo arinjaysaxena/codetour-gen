@@ -99,3 +99,4 @@ Rules for v1:
 - [x] Resume where you left off: the viewer remembers read stops per tour in local storage, shows "N of M read" and has a reset button
 - [x] Jump to the next unread stop in the viewer: `u` moves to the first stop not yet read, wrapping around the tour
 - [x] Reopen where you left off: with no deep link, the viewer opens a tour that was started at its first unread stop
+- [x] Share a stop: a `Copy link` button and the `c` key copy the stop's deep link, with a confirmation (or a notice when the browser refuses)

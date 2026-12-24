@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CodePane } from './CodePane.js';
+import { CopyLink } from './CopyLink.js';
 import type { ThemeName } from './highlight.js';
 import { allStops, type Bundle } from './model.js';
 import { Minimap } from './Minimap.js';
 import { loadVisited, nextUnread, resumeStop, saveVisited } from './progress.js';
-import { directionForKey, move, parseHash, resolveStop, stopHash } from './route.js';
+import { directionForKey, move, parseHash, resolveStop, stopHash, stopUrl } from './route.js';
 import { Shortcuts, isHelpKey } from './Shortcuts.js';
 import { Sidebar } from './Sidebar.js';
 import { StopDetails } from './StopDetails.js';
@@ -143,6 +144,7 @@ export function App({ bundle }: { bundle: Bundle }) {
         >
           Reset progress
         </button>
+        <CopyLink url={stopUrl(window.location.href, current)} />
         <button type="button" className="help-button" onClick={() => { setHelp(true); }} aria-label="Keyboard shortcuts">
           ?
         </button>

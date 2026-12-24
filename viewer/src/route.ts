@@ -71,3 +71,9 @@ export function move(chapters: readonly (readonly number[])[], current: number, 
     }
   }
 }
+
+/** A shareable address for a stop: the current page with its hash replaced by the stop's deep link. */
+export function stopUrl(href: string, number: number): string {
+  const hashAt = href.indexOf('#');
+  return (hashAt < 0 ? href : href.slice(0, hashAt)) + stopHash(number);
+}

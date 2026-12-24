@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- The viewer copies a link to the current stop: the `Copy link` button in the header, or the `c` key, puts the page address with the stop's deep link (`#/stop/N`) on the clipboard and says `Link copied`, or that the browser refused and the address bar has the link. The key is ignored while typing in a field and is listed in the `?` help.
 - The viewer jumps to the next stop you have not read: press `u` to move forward from the current stop to the first unread one, wrapping to the start of the tour. It does nothing once every stop is read or while typing in a field, and is listed in the `?` help dialog.
 - The viewer lists its keyboard shortcuts in a help dialog: press `?` or use the `?` button in the header, close it with Escape or the Close button. The key is ignored while typing in a field.
 - `codetour quality --min-file-coverage <0-1>` fails the run when the share of top-ranked files that contain at least one stop is below the threshold. It is reported like the other gates (`low-file-coverage` in `--github`, `--junit`, `--sarif` and `--summary`), and a repository with no ranked file scores 0.

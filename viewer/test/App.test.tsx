@@ -161,4 +161,35 @@ describe('App', () => {
     render(<App bundle={bundle} />);
     expect(screen.getByText(/^Stop 2 of/)).toBeTruthy();
   });
+
+  it('copies the link to the current stop, by button or with c, and reports a refused copy', async () => {
+    const written: string[] = [];
+    let allow = true;
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: {
+        writeText: (text: string) => {
+          if (!allow) return Promise.reject(new Error('denied'));
+          written.push(text);
+          return Promise.resolve();
+        },
+      },
+    });
+    render(<App bundle={fastapiBundle()} />);
+    setHash('#/stop/2');
+    fireEvent.click(screen.getByRole('button', { name: 'Copy link' }));
+    expect(await screen.findByText('Link copied')).toBeTruthy();
+    expect(written[0]?.endsWith('#/stop/2')).toBe(true);
+
+    setHash('#/stop/3');
+    expect(screen.queryByText('Link copied')).toBeNull();
+    fireEvent.keyDown(window, { key: 'c' });
+    await screen.findByText('Link copied');
+    expect(written[1]?.endsWith('#/stop/3')).toBe(true);
+
+    allow = false;
+    setHash('#/stop/4');
+    fireEvent.click(screen.getByRole('button', { name: 'Copy link' }));
+    expect(await screen.findByText(/Could not copy/)).toBeTruthy();
+  });
 });

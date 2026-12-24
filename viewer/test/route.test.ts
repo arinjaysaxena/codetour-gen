@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { directionForKey, move, parseHash, resolveStop, stopHash } from '../src/route.js';
+import { directionForKey, move, parseHash, resolveStop, stopHash, stopUrl } from '../src/route.js';
 
 const chapters = [[1, 2], [3, 4, 5], [6]];
 
@@ -53,5 +53,13 @@ describe('directionForKey', () => {
     expect(directionForKey(']')).toBe('next-chapter');
     expect(directionForKey('Home')).toBe('first');
     expect(directionForKey('a')).toBeUndefined();
+  });
+});
+
+describe('stopUrl', () => {
+  it('replaces any existing hash and keeps the path and query', () => {
+    expect(stopUrl('https://example.org/tour/?a=1#/stop/2', 7)).toBe('https://example.org/tour/?a=1#/stop/7');
+    expect(stopUrl('https://example.org/tour/', 3)).toBe('https://example.org/tour/#/stop/3');
+    expect(stopUrl('file:///tmp/site/index.html#', 1)).toBe('file:///tmp/site/index.html#/stop/1');
   });
 });
