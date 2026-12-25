@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { filterChapters } from './filter.js';
 import type { Chapter } from './model.js';
+import { chapterProgress } from './progress.js';
 import { stopHash } from './route.js';
 
 export interface SidebarProps {
@@ -47,9 +48,17 @@ export function Sidebar({ chapters, current, visited }: SidebarProps) {
         }}
       />
       {query.trim() !== '' && shown.length === 0 && <p role="status" className="no-match">No stop matches “{query.trim()}”.</p>}
-      {shown.map((chapter) => (
+      {shown.map((chapter) => {
+        // Counts cover the whole chapter, not just the stops the filter leaves visible.
+        const { read, total } = chapterProgress(chapters.find((c) => c.kind === chapter.kind) ?? chapter, visited);
+        return (
         <section key={chapter.kind}>
-          <h2>{chapter.title}</h2>
+          <h2>
+            {chapter.title}{' '}
+            <span className="chapter-progress" aria-label={`${String(read)} of ${String(total)} read in this chapter`}>
+              {read}/{total}
+            </span>
+          </h2>
           <ol>
             {chapter.stops.map((stop) => (
               <li key={stop.number} className={visited.has(stop.number) && stop.number !== current ? 'visited' : undefined}>
@@ -60,7 +69,8 @@ export function Sidebar({ chapters, current, visited }: SidebarProps) {
             ))}
           </ol>
         </section>
-      ))}
+        );
+      })}
     </nav>
   );
 }

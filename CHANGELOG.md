@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- The viewer sidebar shows how far you are through each chapter: every chapter heading carries a `read/total` count that updates as you read, counts the whole chapter even while the stop filter hides some of its stops, and is labelled for screen readers (`2 of 5 read in this chapter`).
 - The viewer lets you mark a stop unread to come back to it: press `m` or use the `Mark unread` button (it reads `Mark read` for an unread stop) in the header. The stop is remembered as unread, so `u` and a reopened tour return to it.
 - The viewer jumps back to the previous unread stop: press `Shift+U` to move backwards from the current stop to the nearest unread one, wrapping to the end of the tour. It does nothing once every stop is read or while typing in a field, and is listed in the `?` help dialog.
 - The viewer copies a link to the current stop: the `Copy link` button in the header, or the `c` key, puts the page address with the stop's deep link (`#/stop/N`) on the clipboard and says `Link copied`, or that the browser refused and the address bar has the link. The key is ignored while typing in a field and is listed in the `?` help.

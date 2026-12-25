@@ -102,3 +102,4 @@ Rules for v1:
 - [x] Share a stop: a `Copy link` button and the `c` key copy the stop's deep link, with a confirmation (or a notice when the browser refuses)
 - [x] Walk back through unread stops: `Shift+U` jumps to the previous unread stop, wrapping to the end
 - [x] Come back to a stop later: the `m` key and a `Mark unread`/`Mark read` button flip the current stop, so `u` and reopening the tour return to it
+- [x] See progress per chapter: the sidebar shows `read/total` beside each chapter heading, counted over the whole chapter even while the filter is active

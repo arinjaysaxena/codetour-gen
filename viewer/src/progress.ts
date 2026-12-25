@@ -1,4 +1,4 @@
-import type { Tour } from './model.js';
+import type { Chapter, Tour } from './model.js';
 import { allStops } from './model.js';
 
 /** A short stable hash (FNV-1a, 32 bit) of the stops a tour visits, so a rebuilt tour with different stops starts fresh. */
@@ -77,6 +77,11 @@ export function toggleRead(visited: ReadonlySet<number>, stop: number): Readonly
   const next = new Set(visited);
   if (!next.delete(stop)) next.add(stop);
   return next;
+}
+
+/** How many of a chapter's stops have been read, and how many it has. */
+export function chapterProgress(chapter: Pick<Chapter, 'stops'>, visited: ReadonlySet<number>): { read: number; total: number } {
+  return { read: chapter.stops.filter((s) => visited.has(s.number)).length, total: chapter.stops.length };
 }
 
 function safeStorage(): Storage | undefined {

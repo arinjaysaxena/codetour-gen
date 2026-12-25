@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { App } from '../src/App.js';
 import { progressKey } from '../src/progress.js';
@@ -160,6 +160,23 @@ describe('App', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Reset progress' }));
     expect(screen.getByText(`1 of ${total} read`)).toBeTruthy();
     expect(window.localStorage.getItem(progressKey(bundle.tour))).toBe('[3]');
+  });
+
+  it('shows how many stops of each chapter are read, counting the whole chapter while filtering', () => {
+    const bundle = fastapiBundle();
+    render(<App bundle={bundle} />);
+    const [first, second] = bundle.tour.chapters;
+    if (!first || !second) throw new Error('fixture needs two chapters');
+    const nav = screen.getByRole('navigation', { name: 'Tour chapters' });
+    const label = (n: number, of: number) => `${String(n)} of ${String(of)} read in this chapter`;
+    expect(within(nav).getByLabelText(label(1, first.stops.length))).toBeTruthy();
+    expect(within(nav).getByLabelText(label(0, second.stops.length))).toBeTruthy();
+    const lastOfSecond = second.stops[second.stops.length - 1];
+    if (!lastOfSecond) throw new Error('empty chapter');
+    setHash(`#/stop/${String(lastOfSecond.number)}`);
+    expect(within(nav).getByLabelText(label(1, second.stops.length))).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Filter stops'), { target: { value: String(lastOfSecond.number) } });
+    expect(within(nav).getByLabelText(label(1, second.stops.length))).toBeTruthy();
   });
 
   it('marks the current stop unread with m and read again, so u and reopening return to it', () => {

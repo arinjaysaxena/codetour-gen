@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loadVisited, nextUnread, previousUnread, progressKey, resumeStop, saveVisited, toggleRead } from '../src/progress.js';
+import { chapterProgress, loadVisited, nextUnread, previousUnread, progressKey, resumeStop, saveVisited, toggleRead } from '../src/progress.js';
 import { fastapiBundle } from './fixture.js';
 
 function memoryStorage(initial: Record<string, string> = {}) {
@@ -118,5 +118,15 @@ describe('toggleRead', () => {
     expect([...toggleRead(read, 2)]).toEqual([1]);
     expect([...toggleRead(read, 3)].sort()).toEqual([1, 2, 3]);
     expect([...read]).toEqual([1, 2]);
+  });
+
+  it('counts the read stops of a chapter', () => {
+    const chapter = tour.chapters[0];
+    expect(chapter).toBeDefined();
+    if (!chapter) return;
+    const numbers = chapter.stops.map((s) => s.number);
+    expect(chapterProgress(chapter, new Set())).toEqual({ read: 0, total: numbers.length });
+    expect(chapterProgress(chapter, new Set([numbers[0] ?? -1, 9999]))).toEqual({ read: 1, total: numbers.length });
+    expect(chapterProgress(chapter, new Set(numbers))).toEqual({ read: numbers.length, total: numbers.length });
   });
 });
