@@ -4,7 +4,7 @@ import { CopyLink } from './CopyLink.js';
 import type { ThemeName } from './highlight.js';
 import { allStops, type Bundle } from './model.js';
 import { Minimap } from './Minimap.js';
-import { loadVisited, nextUnread, previousUnread, resumeStop, saveVisited, toggleRead } from './progress.js';
+import { loadVisited, nextUnread, previousUnread, resumeStop, saveVisited, toggleChapterRead, toggleRead } from './progress.js';
 import { directionForKey, move, parseHash, resolveStop, stopHash, stopUrl } from './route.js';
 import { Shortcuts, isHelpKey } from './Shortcuts.js';
 import { Sidebar } from './Sidebar.js';
@@ -167,7 +167,14 @@ export function App({ bundle }: { bundle: Bundle }) {
         </button>
       </header>
       <aside>
-        <Sidebar chapters={tour.chapters} current={current} visited={visited} />
+        <Sidebar
+          chapters={tour.chapters}
+          current={current}
+          visited={visited}
+          onToggleChapter={(chapter) => {
+            setVisited((prev) => toggleChapterRead(prev, chapter));
+          }}
+        />
         <Minimap tour={tour} current={current} visited={visited} />
       </aside>
       <main>

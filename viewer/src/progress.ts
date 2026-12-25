@@ -79,6 +79,20 @@ export function toggleRead(visited: ReadonlySet<number>, stop: number): Readonly
   return next;
 }
 
+/**
+ * The read set with every stop of `chapter` marked read, or, when the chapter is already fully read, every one of
+ * them marked unread. The set it is given is not changed.
+ */
+export function toggleChapterRead(visited: ReadonlySet<number>, chapter: Pick<Chapter, 'stops'>): ReadonlySet<number> {
+  const { read, total } = chapterProgress(chapter, visited);
+  const next = new Set(visited);
+  for (const s of chapter.stops) {
+    if (read === total) next.delete(s.number);
+    else next.add(s.number);
+  }
+  return next;
+}
+
 /** How many of a chapter's stops have been read, and how many it has. */
 export function chapterProgress(chapter: Pick<Chapter, 'stops'>, visited: ReadonlySet<number>): { read: number; total: number } {
   return { read: chapter.stops.filter((s) => visited.has(s.number)).length, total: chapter.stops.length };

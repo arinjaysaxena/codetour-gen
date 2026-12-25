@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chapterProgress, loadVisited, nextUnread, previousUnread, progressKey, resumeStop, saveVisited, toggleRead } from '../src/progress.js';
+import { chapterProgress, loadVisited, nextUnread, previousUnread, progressKey, resumeStop, saveVisited, toggleChapterRead, toggleRead } from '../src/progress.js';
 import { fastapiBundle } from './fixture.js';
 
 function memoryStorage(initial: Record<string, string> = {}) {
@@ -128,5 +128,22 @@ describe('toggleRead', () => {
     expect(chapterProgress(chapter, new Set())).toEqual({ read: 0, total: numbers.length });
     expect(chapterProgress(chapter, new Set([numbers[0] ?? -1, 9999]))).toEqual({ read: 1, total: numbers.length });
     expect(chapterProgress(chapter, new Set(numbers))).toEqual({ read: numbers.length, total: numbers.length });
+  });
+});
+
+describe('toggleChapterRead', () => {
+  it('marks a partly read chapter fully read, and a fully read chapter unread, leaving other stops alone', () => {
+    const chapter = tour.chapters[0];
+    if (!chapter) throw new Error('fixture needs a chapter');
+    const numbers = chapter.stops.map((s) => s.number);
+    const other = 9999;
+    const start: ReadonlySet<number> = new Set([numbers[0] ?? -1, other]);
+    const all = toggleChapterRead(start, chapter);
+    expect(numbers.every((n) => all.has(n))).toBe(true);
+    expect(all.has(other)).toBe(true);
+    const none = toggleChapterRead(all, chapter);
+    expect(numbers.some((n) => none.has(n))).toBe(false);
+    expect(none.has(other)).toBe(true);
+    expect([...start].sort()).toEqual([...new Set([numbers[0] ?? -1, other])].sort());
   });
 });

@@ -8,9 +8,11 @@ export interface SidebarProps {
   chapters: readonly Chapter[];
   current: number;
   visited: ReadonlySet<number>;
+  /** Called with a chapter whose stops should all be marked read (or all unread, when it is fully read). */
+  onToggleChapter: (chapter: Chapter) => void;
 }
 
-export function Sidebar({ chapters, current, visited }: SidebarProps) {
+export function Sidebar({ chapters, current, visited, onToggleChapter }: SidebarProps) {
   const [query, setQuery] = useState('');
   const input = useRef<HTMLInputElement>(null);
   const shown = filterChapters(chapters, query);
@@ -50,7 +52,9 @@ export function Sidebar({ chapters, current, visited }: SidebarProps) {
       {query.trim() !== '' && shown.length === 0 && <p role="status" className="no-match">No stop matches “{query.trim()}”.</p>}
       {shown.map((chapter) => {
         // Counts cover the whole chapter, not just the stops the filter leaves visible.
-        const { read, total } = chapterProgress(chapters.find((c) => c.kind === chapter.kind) ?? chapter, visited);
+        const whole = chapters.find((c) => c.kind === chapter.kind) ?? chapter;
+        const { read, total } = chapterProgress(whole, visited);
+        const done = read === total;
         return (
         <section key={chapter.kind}>
           <h2>
@@ -58,6 +62,16 @@ export function Sidebar({ chapters, current, visited }: SidebarProps) {
             <span className="chapter-progress" aria-label={`${String(read)} of ${String(total)} read in this chapter`}>
               {read}/{total}
             </span>
+            <button
+              type="button"
+              className="chapter-toggle"
+              aria-label={`${done ? 'Mark unread' : 'Mark read'}: ${chapter.title}`}
+              onClick={() => {
+                onToggleChapter(whole);
+              }}
+            >
+              {done ? '↺' : '✓'}
+            </button>
           </h2>
           <ol>
             {chapter.stops.map((stop) => (

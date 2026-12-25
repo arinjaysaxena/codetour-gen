@@ -179,6 +179,21 @@ describe('App', () => {
     expect(within(nav).getByLabelText(label(1, second.stops.length))).toBeTruthy();
   });
 
+  it('marks a whole chapter read from the sidebar, then unread again', () => {
+    const bundle = fastapiBundle();
+    render(<App bundle={bundle} />);
+    const [first, second] = bundle.tour.chapters;
+    if (!first || !second) throw new Error('fixture needs two chapters');
+    const nav = screen.getByRole('navigation', { name: 'Tour chapters' });
+    const label = (n: number, of: number) => `${String(n)} of ${String(of)} read in this chapter`;
+    fireEvent.click(within(nav).getByRole('button', { name: `Mark read: ${second.title}` }));
+    expect(within(nav).getByLabelText(label(second.stops.length, second.stops.length))).toBeTruthy();
+    expect(within(nav).getByLabelText(label(1, first.stops.length))).toBeTruthy();
+    expect(screen.getByText(`${String(second.stops.length + 1)} of ${String(bundle.tour.stats.stops)} read`)).toBeTruthy();
+    fireEvent.click(within(nav).getByRole('button', { name: `Mark unread: ${second.title}` }));
+    expect(within(nav).getByLabelText(label(0, second.stops.length))).toBeTruthy();
+  });
+
   it('marks the current stop unread with m and read again, so u and reopening return to it', () => {
     const bundle = fastapiBundle();
     const total = String(bundle.tour.stats.stops);

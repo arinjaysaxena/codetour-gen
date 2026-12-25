@@ -15,6 +15,7 @@ nav { padding: 0 1rem; }
 nav h2 { font-size: 0.8rem; text-transform: uppercase; color: var(--muted); }
 nav ol { list-style: none; padding: 0; margin: 0; }
 nav .chapter-progress { font-weight: normal; text-transform: none; margin-left: 0.4em; }
+nav .chapter-toggle { font: inherit; font-size: 0.8em; margin-left: 0.4em; padding: 0 0.35em; cursor: pointer; background: none; border: 1px solid var(--line); border-radius: 4px; color: inherit; }
 nav li.visited a { opacity: 0.6; }
 nav a[aria-current='step'] { font-weight: 700; text-decoration: none; }
 main { padding: 1rem 1.5rem; min-width: 0; }
