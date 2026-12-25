@@ -103,3 +103,4 @@ Rules for v1:
 - [x] Walk back through unread stops: `Shift+U` jumps to the previous unread stop, wrapping to the end
 - [x] Come back to a stop later: the `m` key and a `Mark unread`/`Mark read` button flip the current stop, so `u` and reopening the tour return to it
 - [x] See progress per chapter: the sidebar shows `read/total` beside each chapter heading, counted over the whole chapter even while the filter is active
+- [x] Name the tour: `--name` sets the repository name shown in the site, JSON, Markdown and `.tour` output

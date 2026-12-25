@@ -132,3 +132,35 @@ def test_scan_include_option_restricts_to_a_subtree(tmp_path: Path) -> None:
     result = runner.invoke(app, args)
     assert result.exit_code == 0, result.output
     assert json.loads(result.output)["files"] == ["svc/b.py"]
+
+
+def test_name_option_replaces_the_directory_name_in_json_and_markdown(tmp_path: Path) -> None:
+    repo = str(FIXTURE_REPOS / "go-cli")
+    result = runner.invoke(app, ["json", repo, "--no-cache", "--name", "  Acme CLI  "])
+    assert result.exit_code == 0, result.output
+    assert json.loads(result.stdout)["repo"] == "Acme CLI"
+
+    target = tmp_path / "tour.md"
+    result = runner.invoke(
+        app, ["markdown", repo, "--no-cache", "--name", "Acme CLI", "-o", str(target)]
+    )
+    assert result.exit_code == 0, result.output
+    assert target.read_text(encoding="utf-8").startswith("# Acme CLI: a guided tour\n")
+
+
+def test_name_option_names_the_codetour_file(tmp_path: Path) -> None:
+    repo = str(FIXTURE_REPOS / "go-cli")
+    result = runner.invoke(
+        app, ["export", repo, "--no-cache", "--name", "Acme CLI", "-o", str(tmp_path / "out")]
+    )
+    assert result.exit_code == 0, result.output
+    texts = [p.read_text(encoding="utf-8") for p in tmp_path.rglob("*.tour")]
+    assert texts, result.output
+    assert all('"title": "Acme CLI: overview"' in t for t in texts)
+
+
+def test_name_option_rejects_a_blank_name() -> None:
+    repo = str(FIXTURE_REPOS / "go-cli")
+    result = runner.invoke(app, ["json", repo, "--no-cache", "--name", "   "])
+    assert result.exit_code == 2
+    assert "must not be blank" in result.output

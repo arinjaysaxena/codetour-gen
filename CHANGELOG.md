@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- `--name TEXT` on `build`, `watch`, `json`, `export` and `markdown` sets the repository name shown in the tour (site header, JSON `repo`, Markdown title, `.tour` title and narration prompts). It defaults to the directory name, which is often meaningless in CI checkouts; a blank name is rejected.
 - The viewer sidebar shows how far you are through each chapter: every chapter heading carries a `read/total` count that updates as you read, counts the whole chapter even while the stop filter hides some of its stops, and is labelled for screen readers (`2 of 5 read in this chapter`).
 - The viewer lets you mark a stop unread to come back to it: press `m` or use the `Mark unread` button (it reads `Mark read` for an unread stop) in the header. The stop is remembered as unread, so `u` and a reopened tour return to it.
 - The viewer jumps back to the previous unread stop: press `Shift+U` to move backwards from the current stop to the nearest unread one, wrapping to the end of the tour. It does nothing once every stop is read or while typing in a field, and is listed in the `?` help dialog.

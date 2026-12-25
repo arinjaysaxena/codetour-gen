@@ -43,6 +43,8 @@ class Analysis:
     code: CodeGraph
     entries: list[EntryPoint]
     ranking: Ranking
+    name: str = ""
+    """The repository name shown in tours; the directory name unless overridden."""
 
     def read(self, relative: str) -> str:
         return (self.root / relative).read_text(encoding="utf-8", errors="replace")
@@ -87,8 +89,14 @@ def analyse(
     workers: int | None = None,
     cache_dir: Path | None = None,
     use_git: bool = True,
+    name: str | None = None,
 ) -> Analysis:
-    """Run the static analysis on a repository directory."""
+    """Run the static analysis on a repository directory.
+
+    ``name`` replaces the directory name as the repository name in tours (it must not be blank).
+    """
+    if name is not None and not name.strip():
+        raise ValueError("the repository name must not be blank")
     base = Path(root).resolve()
     scanned = scan_repo(base, ScanLimits(max_files=max_files, exclude=exclude, include=include))
     parsed = parse_repo(base, scanned.files, cache_dir=cache_dir, workers=workers)
@@ -109,7 +117,9 @@ def analyse(
         docs=read_docs(base),
         read=read,
     )
-    return Analysis(base, scanned, parsed, code, entries, ranking)
+    return Analysis(
+        base, scanned, parsed, code, entries, ranking, name.strip() if name else base.name
+    )
 
 
 def build_tour(analysis: Analysis, depth: Depth = Depth.STANDARD) -> Tour:
@@ -118,7 +128,7 @@ def build_tour(analysis: Analysis, depth: Depth = Depth.STANDARD) -> Tour:
         analysis.ranking,
         analysis.entries,
         analysis.read,
-        repo=analysis.root.name,
+        repo=analysis.name or analysis.root.name,
         depth=depth,
     )
 
@@ -126,7 +136,7 @@ def build_tour(analysis: Analysis, depth: Depth = Depth.STANDARD) -> Tour:
 def build_question_tour(analysis: Analysis, question: str, depth: Depth = Depth.STANDARD) -> Tour:
     """A tour of the code answering ``question``; ``QuestionError`` when nothing matches."""
     planner = Planner(analysis.code, analysis.ranking, analysis.entries, analysis.read, depth)
-    return plan_question_tour(planner, question, repo=analysis.root.name)
+    return plan_question_tour(planner, question, repo=analysis.name or analysis.root.name)
 
 
 def build_diff_tour(
@@ -139,7 +149,7 @@ def build_diff_tour(
     """
     planner = Planner(analysis.code, analysis.ranking, analysis.entries, analysis.read, depth)
     changes = changed_lines(analysis.root, base)
-    return plan_diff_tour(planner, changes, repo=analysis.root.name, base=base)
+    return plan_diff_tour(planner, changes, repo=analysis.name or analysis.root.name, base=base)
 
 
 def tell_tour(

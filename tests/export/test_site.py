@@ -168,6 +168,31 @@ def test_build_command_writes_a_site(viewer_dist: Path, tmp_path: Path) -> None:
     assert data["sources"]
 
 
+def test_build_command_names_the_site_with_the_name_option(
+    viewer_dist: Path, tmp_path: Path
+) -> None:
+    out = tmp_path / "site"
+    result = CliRunner().invoke(
+        app,
+        [
+            "build",
+            str(FIXTURES / "go-cli"),
+            "-o",
+            str(out),
+            "--viewer",
+            str(viewer_dist),
+            "--name",
+            "Acme CLI",
+            "--no-cache",
+        ],
+    )
+    assert result.exit_code == 0, result.output
+    data = _embedded((out / "index.html").read_text(encoding="utf-8"))
+    tour = data["tour"]
+    assert isinstance(tour, dict)
+    assert tour["repo"] == "Acme CLI"
+
+
 def test_build_command_explains_a_missing_viewer(tmp_path: Path) -> None:
     result = CliRunner().invoke(
         app,

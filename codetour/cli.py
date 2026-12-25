@@ -77,6 +77,23 @@ ExcludeOption = Annotated[
 ]
 
 
+def _name_callback(value: str | None) -> str | None:
+    if value is not None and not value.strip():
+        raise typer.BadParameter("the repository name must not be blank")
+    return value
+
+
+NameOption = Annotated[
+    str | None,
+    typer.Option(
+        "--name",
+        callback=_name_callback,
+        help="Repository name shown in the tour (default: the directory name, which is "
+        "often meaningless in CI checkouts).",
+    ),
+]
+
+
 def _version_callback(value: bool) -> None:
     if value:
         typer.echo(f"codetour {__version__}")
@@ -214,6 +231,7 @@ def _render_site(
     max_files: int,
     exclude: tuple[str, ...],
     include: tuple[str, ...],
+    name: str | None,
     model: str | None,
     base_url: str | None,
     viewer: Path | None,
@@ -226,6 +244,7 @@ def _render_site(
         max_files=max_files,
         exclude=tuple(exclude or ()),
         include=tuple(include or ()),
+        name=name,
         cache_dir=None if no_cache else path / ".codetour" / "cache",
     )
     client = OpenAICompatClient.from_env(model=model, base_url=base_url)
@@ -278,6 +297,7 @@ def build(
     max_files: Annotated[int, typer.Option(min=1, help="Stop after this many files.")] = 5000,
     exclude: ExcludeOption = None,
     include: IncludeOption = None,
+    name: NameOption = None,
     model: Annotated[
         str | None,
         typer.Option(
@@ -308,6 +328,7 @@ def build(
         max_files=max_files,
         exclude=tuple(exclude or ()),
         include=tuple(include or ()),
+        name=name,
         model=model,
         base_url=base_url,
         viewer=viewer,
@@ -333,6 +354,7 @@ def watch(
     max_files: Annotated[int, typer.Option(min=1, help="Stop after this many files.")] = 5000,
     exclude: ExcludeOption = None,
     include: IncludeOption = None,
+    name: NameOption = None,
     model: Annotated[
         str | None,
         typer.Option(
@@ -373,6 +395,7 @@ def watch(
             max_files=max_files,
             exclude=tuple(exclude or ()),
             include=tuple(include or ()),
+            name=name,
             model=model,
             base_url=base_url,
             viewer=viewer,
@@ -656,6 +679,7 @@ def json_command(
     max_files: Annotated[int, typer.Option(min=1, help="Stop after this many files.")] = 5000,
     exclude: ExcludeOption = None,
     include: IncludeOption = None,
+    name: NameOption = None,
     model: Annotated[
         str | None,
         typer.Option(
@@ -678,6 +702,7 @@ def json_command(
         max_files=max_files,
         exclude=tuple(exclude or ()),
         include=tuple(include or ()),
+        name=name,
         cache_dir=None if no_cache else path / ".codetour" / "cache",
     )
     client = OpenAICompatClient.from_env(model=model, base_url=base_url)
@@ -729,6 +754,7 @@ def export_command(
     max_files: Annotated[int, typer.Option(min=1, help="Stop after this many files.")] = 5000,
     exclude: ExcludeOption = None,
     include: IncludeOption = None,
+    name: NameOption = None,
     model: Annotated[
         str | None,
         typer.Option(
@@ -751,6 +777,7 @@ def export_command(
         max_files=max_files,
         exclude=tuple(exclude or ()),
         include=tuple(include or ()),
+        name=name,
         cache_dir=None if no_cache else path / ".codetour" / "cache",
     )
     client = OpenAICompatClient.from_env(model=model, base_url=base_url)
@@ -791,6 +818,7 @@ def markdown(
     max_files: Annotated[int, typer.Option(min=1, help="Stop after this many files.")] = 5000,
     exclude: ExcludeOption = None,
     include: IncludeOption = None,
+    name: NameOption = None,
     model: Annotated[
         str | None,
         typer.Option(
@@ -813,6 +841,7 @@ def markdown(
         max_files=max_files,
         exclude=tuple(exclude or ()),
         include=tuple(include or ()),
+        name=name,
         cache_dir=None if no_cache else path / ".codetour" / "cache",
     )
     client = OpenAICompatClient.from_env(model=model, base_url=base_url)
