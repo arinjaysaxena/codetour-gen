@@ -4,6 +4,7 @@ import { CopyLink } from './CopyLink.js';
 import type { ThemeName } from './highlight.js';
 import { allStops, type Bundle } from './model.js';
 import { Minimap } from './Minimap.js';
+import { loadNotes, saveNotes, setNote } from './notes.js';
 import { loadVisited, nextUnread, previousUnread, resumeStop, saveVisited, toggleChapterRead, toggleRead } from './progress.js';
 import { directionForKey, move, parseHash, resolveStop, stopHash, stopUrl } from './route.js';
 import { Shortcuts, isHelpKey } from './Shortcuts.js';
@@ -29,6 +30,7 @@ export function App({ bundle }: { bundle: Bundle }) {
   const [help, setHelp] = useState(false);
   const [visited, setVisited] = useState<ReadonlySet<number>>(() => loadVisited(tour));
   // A link to a stop wins; without one, a tour read before reopens at its first unread stop.
+  const [notes, setNotes] = useState(() => loadNotes(tour));
   const [hash, setHash] = useState(() => {
     const linked = window.location.hash;
     if (parseHash(linked) !== undefined) return linked;
@@ -58,6 +60,10 @@ export function App({ bundle }: { bundle: Bundle }) {
   useEffect(() => {
     saveVisited(tour, visited);
   }, [tour, visited]);
+
+  useEffect(() => {
+    saveNotes(tour, notes);
+  }, [tour, notes]);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -129,6 +135,7 @@ export function App({ bundle }: { bundle: Bundle }) {
   }
 
   const position = numbers.indexOf(current);
+  const noted = new Set(Object.keys(notes).map(Number));
   return (
     <div className="layout">
       <header>
@@ -171,6 +178,7 @@ export function App({ bundle }: { bundle: Bundle }) {
           chapters={tour.chapters}
           current={current}
           visited={visited}
+          noted={noted}
           onToggleChapter={(chapter) => {
             setVisited((prev) => toggleChapterRead(prev, chapter));
           }}
@@ -178,7 +186,14 @@ export function App({ bundle }: { bundle: Bundle }) {
         <Minimap tour={tour} current={current} visited={visited} />
       </aside>
       <main>
-        <StopDetails stop={stop} numberFor={numberFor} />
+        <StopDetails
+          stop={stop}
+          numberFor={numberFor}
+          note={notes[current] ?? ''}
+          onNoteChange={(text) => {
+            setNotes((prev) => setNote(prev, current, text));
+          }}
+        />
         <CodePane stop={stop} source={sources[stop.path]} theme={theme} />
         <div className="pager">
           <button type="button" disabled={position === 0} onClick={() => { go(move(chapters, current, 'prev')); }}>

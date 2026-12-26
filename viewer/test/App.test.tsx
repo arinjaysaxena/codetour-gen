@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { App } from '../src/App.js';
+import { notesKey } from '../src/notes.js';
 import { progressKey } from '../src/progress.js';
 import { fastapiBundle } from './fixture.js';
 
@@ -278,5 +279,32 @@ describe('App', () => {
     setHash('#/stop/4');
     fireEvent.click(screen.getByRole('button', { name: 'Copy link' }));
     expect(await screen.findByText(/Could not copy/)).toBeTruthy();
+  });
+
+  it('keeps a note per stop, marks noted stops in the sidebar and remembers them on reopening', () => {
+    const bundle = fastapiBundle();
+    const { unmount } = render(<App bundle={bundle} />);
+    const nav = screen.getByRole('navigation', { name: 'Tour chapters' });
+    expect(within(nav).queryAllByLabelText('Has a note')).toHaveLength(0);
+    const first = bundle.tour.chapters[0]?.stops[0];
+    const box = screen.getByLabelText<HTMLTextAreaElement>(`Your notes on ${first?.name ?? ''}`);
+    // Typing in the note must not trigger stop shortcuts such as j.
+    fireEvent.change(box, { target: { value: 'jump here later' } });
+    fireEvent.keyDown(box, { key: 'j' });
+    expect(screen.getByText(/^Stop 1 of/)).toBeTruthy();
+    expect(within(nav).getAllByLabelText('Has a note')).toHaveLength(1);
+    expect(JSON.parse(window.localStorage.getItem(notesKey(bundle.tour)) ?? '{}')).toEqual({ 1: 'jump here later' });
+
+    // The note belongs to its stop, and survives a reload.
+    setHash('#/stop/2');
+    expect((screen.getAllByRole('textbox').find((e) => e.tagName === 'TEXTAREA') as HTMLTextAreaElement).value).toBe('');
+    unmount();
+    window.location.hash = '#/stop/1';
+    render(<App bundle={bundle} />);
+    expect((screen.getAllByRole('textbox').find((e) => e.tagName === 'TEXTAREA') as HTMLTextAreaElement).value).toBe('jump here later');
+
+    // Clearing the note forgets it.
+    fireEvent.change(screen.getAllByRole('textbox').find((e) => e.tagName === 'TEXTAREA') as HTMLTextAreaElement, { target: { value: '' } });
+    expect(window.localStorage.getItem(notesKey(bundle.tour))).toBeNull();
   });
 });

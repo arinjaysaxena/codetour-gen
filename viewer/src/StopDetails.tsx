@@ -1,6 +1,15 @@
 import type { Neighbor, Stop } from './model.js';
+import { MAX_NOTE_LENGTH } from './notes.js';
 
-export function StopDetails({ stop, numberFor }: { stop: Stop; numberFor: (symbolId: string) => number | undefined }) {
+export interface StopDetailsProps {
+  stop: Stop;
+  numberFor: (symbolId: string) => number | undefined;
+  /** The reader's note for this stop, empty when there is none. */
+  note: string;
+  onNoteChange: (text: string) => void;
+}
+
+export function StopDetails({ stop, numberFor, note, onNoteChange }: StopDetailsProps) {
   const narration = stop.narration;
   return (
     <article aria-label="Narration">
@@ -27,6 +36,18 @@ export function StopDetails({ stop, numberFor }: { stop: Stop; numberFor: (symbo
       )}
       <Neighbors title="Called from" total={stop.n_callers} items={stop.callers} numberFor={numberFor} />
       <Neighbors title="Goes deeper into" total={stop.n_callees} items={stop.callees} numberFor={numberFor} />
+      <h3>Your notes</h3>
+      <textarea
+        className="note"
+        aria-label={`Your notes on ${stop.name}`}
+        placeholder="Private to this browser; saved as you type"
+        maxLength={MAX_NOTE_LENGTH}
+        rows={3}
+        value={note}
+        onChange={(e) => {
+          onNoteChange(e.target.value);
+        }}
+      />
     </article>
   );
 }

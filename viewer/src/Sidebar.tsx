@@ -8,11 +8,13 @@ export interface SidebarProps {
   chapters: readonly Chapter[];
   current: number;
   visited: ReadonlySet<number>;
+  /** Stop numbers the reader has written a note on. */
+  noted: ReadonlySet<number>;
   /** Called with a chapter whose stops should all be marked read (or all unread, when it is fully read). */
   onToggleChapter: (chapter: Chapter) => void;
 }
 
-export function Sidebar({ chapters, current, visited, onToggleChapter }: SidebarProps) {
+export function Sidebar({ chapters, current, visited, noted, onToggleChapter }: SidebarProps) {
   const [query, setQuery] = useState('');
   const input = useRef<HTMLInputElement>(null);
   const [unreadOnly, setUnreadOnly] = useState(false);
@@ -91,6 +93,11 @@ export function Sidebar({ chapters, current, visited, onToggleChapter }: Sidebar
                 <a href={stopHash(stop.number)} aria-current={stop.number === current ? 'step' : undefined}>
                   {stop.number}. {stop.name}
                 </a>
+                {noted.has(stop.number) && (
+                  <span className="noted" role="img" aria-label="Has a note">
+                    ✎
+                  </span>
+                )}
               </li>
             ))}
           </ol>

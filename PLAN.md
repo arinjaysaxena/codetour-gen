@@ -106,3 +106,4 @@ Rules for v1:
 - [x] Name the tour: `--name` sets the repository name shown in the site, JSON, Markdown and `.tour` output
 - [x] Mark a whole chapter read or unread: a button beside each sidebar chapter heading, counted over the whole chapter
 - [x] Hide what you have read: an `Unread only` toggle in the viewer sidebar lists only unread stops (the open stop stays), and says so once every stop is read
+- [x] Keep your own notes on a stop: a `Your notes` box in the viewer saves per stop in local storage, and a `✎` marker in the sidebar shows which stops have one

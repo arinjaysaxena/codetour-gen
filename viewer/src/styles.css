@@ -49,3 +49,6 @@ nav .no-match { color: var(--muted); font-size: 0.9rem; }
 kbd { display: inline-block; margin-right: 0.25rem; padding: 0 0.4rem; font: 12px ui-monospace, monospace; border: 1px solid var(--line); border-radius: 4px; background: var(--code-bg); }
 
 .unread-only { display: block; margin: 0.25rem 0 0.5rem; font-size: 0.85rem; }
+
+textarea.note { display: block; width: 100%; box-sizing: border-box; font: inherit; resize: vertical; }
+nav .noted { margin-left: 0.4em; font-size: 0.85em; }

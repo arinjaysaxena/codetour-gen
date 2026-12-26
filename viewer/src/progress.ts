@@ -2,7 +2,7 @@ import type { Chapter, Tour } from './model.js';
 import { allStops } from './model.js';
 
 /** A short stable hash (FNV-1a, 32 bit) of the stops a tour visits, so a rebuilt tour with different stops starts fresh. */
-function fingerprint(tour: Tour): string {
+export function fingerprint(tour: Tour): string {
   let h = 0x811c9dc5;
   for (const ch of allStops(tour).map((s) => s.symbol_id).join('\n')) {
     h ^= ch.codePointAt(0) ?? 0;
