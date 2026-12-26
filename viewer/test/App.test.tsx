@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App.js';
 import { notesKey } from '../src/notes.js';
 import { progressKey } from '../src/progress.js';
@@ -306,5 +306,27 @@ describe('App', () => {
     // Clearing the note forgets it.
     fireEvent.change(screen.getAllByRole('textbox').find((e) => e.tagName === 'TEXTAREA') as HTMLTextAreaElement, { target: { value: '' } });
     expect(window.localStorage.getItem(notesKey(bundle.tour))).toBeNull();
+  });
+  it('exports the notes as a Markdown download, only once there is a note', () => {
+    const bundle = fastapiBundle();
+    const created: Blob[] = [];
+    const urls = URL as unknown as { createObjectURL: (b: Blob) => string; revokeObjectURL: (u: string) => void };
+    urls.createObjectURL = (b) => {
+      created.push(b);
+      return 'blob:notes';
+    };
+    urls.revokeObjectURL = () => undefined;
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    render(<App bundle={bundle} />);
+    const button = screen.getByRole<HTMLButtonElement>('button', { name: 'Export notes' });
+    expect(button.disabled).toBe(true);
+    const first = bundle.tour.chapters[0]?.stops[0];
+    fireEvent.change(screen.getByLabelText(`Your notes on ${first?.name ?? ''}`), { target: { value: 'remember this' } });
+    expect(button.disabled).toBe(false);
+    fireEvent.click(button);
+    expect(click).toHaveBeenCalledTimes(1);
+    expect(created).toHaveLength(1);
+    expect(created[0]?.type).toContain('text/markdown');
+    click.mockRestore();
   });
 });

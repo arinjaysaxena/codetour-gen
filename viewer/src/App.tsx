@@ -4,7 +4,7 @@ import { CopyLink } from './CopyLink.js';
 import type { ThemeName } from './highlight.js';
 import { allStops, type Bundle } from './model.js';
 import { Minimap } from './Minimap.js';
-import { loadNotes, saveNotes, setNote } from './notes.js';
+import { downloadText, loadNotes, notesFileName, notesToMarkdown, saveNotes, setNote } from './notes.js';
 import { loadVisited, nextUnread, previousUnread, resumeStop, saveVisited, toggleChapterRead, toggleRead } from './progress.js';
 import { directionForKey, move, parseHash, resolveStop, stopHash, stopUrl } from './route.js';
 import { Shortcuts, isHelpKey } from './Shortcuts.js';
@@ -164,6 +164,16 @@ export function App({ bundle }: { bundle: Bundle }) {
           }}
         >
           {visited.has(current) ? 'Mark unread' : 'Mark read'}
+        </button>
+        <button
+          type="button"
+          className="export-notes"
+          disabled={noted.size === 0}
+          onClick={() => {
+            downloadText(notesFileName(tour), notesToMarkdown(tour, notes));
+          }}
+        >
+          Export notes
         </button>
         <CopyLink url={stopUrl(window.location.href, current)} />
         <button type="button" className="help-button" onClick={() => { setHelp(true); }} aria-label="Keyboard shortcuts">

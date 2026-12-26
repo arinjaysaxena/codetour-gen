@@ -60,3 +60,32 @@ function safeStorage(): Storage | undefined {
     return undefined;
   }
 }
+
+/**
+ * The reader's notes as one Markdown document, in tour order: a heading per stop (number, name, `path:line`) followed
+ * by the note. Stops without a note are left out; no notes at all yields only the title.
+ */
+export function notesToMarkdown(tour: Tour, notes: Notes): string {
+  const sections = allStops(tour)
+    .filter((s) => (notes[s.number] ?? '').trim() !== '')
+    .map((s) => `## ${String(s.number)}. ${s.name}\n\n\`${s.path}:${String(s.start_line)}\`\n\n${(notes[s.number] ?? '').trim()}\n`);
+  return [`# Notes on ${tour.repo}\n`, ...sections].join('\n');
+}
+
+/** A file name for the exported notes, safe on every platform: `<repo>-notes.md` with unsafe characters replaced. */
+export function notesFileName(tour: Tour): string {
+  const base = tour.repo.replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '');
+  return `${base === '' ? 'tour' : base}-notes.md`;
+}
+
+/** Offer `text` to the browser as a file download. */
+export function downloadText(fileName: string, text: string): void {
+  const url = URL.createObjectURL(new Blob([text], { type: 'text/markdown;charset=utf-8' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = fileName;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}

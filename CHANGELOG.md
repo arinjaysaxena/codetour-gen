@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- The viewer exports your notes: an `Export notes` button in the header (disabled until you have written one) downloads them as `<repo>-notes.md`, a Markdown document with a heading per noted stop, in tour order, giving its number, name and `path:line` above the note. Characters in the repository name that are unsafe in file names are replaced.
 - The viewer keeps your own notes on each stop: a `Your notes` box under the narration saves as you type (up to 5000 characters per stop) in this browser's local storage, keyed by tour like read progress, and a `✎` marker beside noted stops in the sidebar shows where you wrote something. Typing in a note does not trigger the stop shortcuts; clearing a note forgets it; unreadable or stale stored notes are ignored.
 - `--name TEXT` on `build`, `watch`, `json`, `export` and `markdown` sets the repository name shown in the tour (site header, JSON `repo`, Markdown title, `.tour` title and narration prompts). It defaults to the directory name, which is often meaningless in CI checkouts; a blank name is rejected.
 - The viewer sidebar shows how far you are through each chapter: every chapter heading carries a `read/total` count that updates as you read, counts the whole chapter even while the stop filter hides some of its stops, and is labelled for screen readers (`2 of 5 read in this chapter`).
