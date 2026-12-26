@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { filterChapters } from '../src/filter.js';
+import { filterChapters, unreadChapters } from '../src/filter.js';
 import { fastapiBundle } from './fixture.js';
 
 const chapters = fastapiBundle().tour.chapters;
@@ -28,5 +28,23 @@ describe('filterChapters', () => {
     expect(byPath.map((s) => s.number)).toContain(target.number);
     expect(filterChapters(chapters, `${target.name} no-such-word-anywhere`)).toEqual([]);
     expect(filterChapters(chapters, '1').flatMap((c) => c.stops.map((s) => s.number))).toContain(1);
+  });
+});
+
+describe('unreadChapters', () => {
+  it('drops read stops and emptied chapters but keeps the stop being read', () => {
+    const first = chapters[0];
+    if (!first) throw new Error('fixture has no chapters');
+    const read = new Set(first.stops.map((s) => s.number));
+    const out = unreadChapters(chapters, read);
+    expect(out.flatMap((c) => c.stops.map((s) => s.number)).some((n) => read.has(n))).toBe(false);
+    expect(out.find((c) => c.kind === first.kind)).toBeUndefined();
+    const keep = first.stops[0]?.number;
+    const kept = unreadChapters(chapters, read, keep).flatMap((c) => c.stops.map((s) => s.number));
+    expect(kept).toContain(keep);
+  });
+
+  it('is empty once everything is read', () => {
+    expect(unreadChapters(chapters, new Set(all.map((s) => s.number)))).toEqual([]);
   });
 });

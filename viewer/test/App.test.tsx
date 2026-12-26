@@ -179,6 +179,22 @@ describe('App', () => {
     expect(within(nav).getByLabelText(label(1, second.stops.length))).toBeTruthy();
   });
 
+  it('hides read stops with the unread-only toggle, keeping the current stop', () => {
+    const bundle = fastapiBundle();
+    render(<App bundle={bundle} />);
+    const stops = bundle.tour.chapters.flatMap((c) => c.stops);
+    const nav = screen.getByRole('navigation', { name: 'Tour chapters' });
+    const links = () => within(nav).queryAllByRole('link').length;
+    expect(links()).toBe(stops.length);
+    setHash('#/stop/2');
+    fireEvent.click(within(nav).getByLabelText('Unread only'));
+    expect(links()).toBe(stops.length - 1);
+    expect(within(nav).getByRole('link', { current: 'step' }).textContent).toContain('2.');
+    expect(nav.textContent).not.toContain(`1. ${stops[0]?.name ?? ''}`);
+    fireEvent.click(within(nav).getByLabelText('Unread only'));
+    expect(links()).toBe(stops.length);
+  });
+
   it('marks a whole chapter read from the sidebar, then unread again', () => {
     const bundle = fastapiBundle();
     render(<App bundle={bundle} />);

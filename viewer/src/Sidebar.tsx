@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { filterChapters } from './filter.js';
+import { filterChapters, unreadChapters } from './filter.js';
 import type { Chapter } from './model.js';
 import { chapterProgress } from './progress.js';
 import { stopHash } from './route.js';
@@ -15,7 +15,9 @@ export interface SidebarProps {
 export function Sidebar({ chapters, current, visited, onToggleChapter }: SidebarProps) {
   const [query, setQuery] = useState('');
   const input = useRef<HTMLInputElement>(null);
-  const shown = filterChapters(chapters, query);
+  const [unreadOnly, setUnreadOnly] = useState(false);
+  const matching = filterChapters(chapters, query);
+  const shown = unreadOnly ? unreadChapters(matching, visited, current) : matching;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
@@ -49,7 +51,17 @@ export function Sidebar({ chapters, current, visited, onToggleChapter }: Sidebar
           e.currentTarget.blur();
         }}
       />
-      {query.trim() !== '' && shown.length === 0 && <p role="status" className="no-match">No stop matches “{query.trim()}”.</p>}
+      <label className="unread-only">
+        <input
+          type="checkbox"
+          checked={unreadOnly}
+          onChange={(e) => {
+            setUnreadOnly(e.target.checked);
+          }}
+        />{' '}
+        Unread only
+      </label>
+      {(query.trim() !== '' || unreadOnly) && shown.length === 0 && <p role="status" className="no-match">{query.trim() === '' ? 'Every stop has been read.' : `No stop matches “${query.trim()}”.`}</p>}
       {shown.map((chapter) => {
         // Counts cover the whole chapter, not just the stops the filter leaves visible.
         const whole = chapters.find((c) => c.kind === chapter.kind) ?? chapter;

@@ -105,3 +105,4 @@ Rules for v1:
 - [x] See progress per chapter: the sidebar shows `read/total` beside each chapter heading, counted over the whole chapter even while the filter is active
 - [x] Name the tour: `--name` sets the repository name shown in the site, JSON, Markdown and `.tour` output
 - [x] Mark a whole chapter read or unread: a button beside each sidebar chapter heading, counted over the whole chapter
+- [x] Hide what you have read: an `Unread only` toggle in the viewer sidebar lists only unread stops (the open stop stays), and says so once every stop is read

@@ -18,3 +18,13 @@ export function filterChapters(chapters: readonly Chapter[], query: string): rea
     .map((chapter) => ({ ...chapter, stops: chapter.stops.filter((stop) => words.every((w) => haystack(stop).includes(w))) }))
     .filter((chapter) => chapter.stops.length > 0);
 }
+
+/**
+ * Keep only the stops not yet read, plus `keep` (the stop being read, which counts as read the moment it is opened
+ * but must not vanish from under the reader). Chapters left with no stop are dropped.
+ */
+export function unreadChapters(chapters: readonly Chapter[], visited: ReadonlySet<number>, keep?: number): readonly Chapter[] {
+  return chapters
+    .map((chapter) => ({ ...chapter, stops: chapter.stops.filter((stop) => stop.number === keep || !visited.has(stop.number)) }))
+    .filter((chapter) => chapter.stops.length > 0);
+}
