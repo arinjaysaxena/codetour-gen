@@ -108,3 +108,4 @@ Rules for v1:
 - [x] Hide what you have read: an `Unread only` toggle in the viewer sidebar lists only unread stops (the open stop stays), and says so once every stop is read
 - [x] Keep your own notes on a stop: a `Your notes` box in the viewer saves per stop in local storage, and a `✎` marker in the sidebar shows which stops have one
 - [x] Take your notes with you: an `Export notes` button in the viewer downloads them as a Markdown file, one section per noted stop in tour order
+- [x] Bring notes back in: an `Import notes` button in the viewer reads an exported notes file into the matching stops, skipping sections from another tour and never overwriting or duplicating an existing note

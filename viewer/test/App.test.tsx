@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App.js';
+import { allStops } from '../src/model.js';
 import { notesKey } from '../src/notes.js';
 import { progressKey } from '../src/progress.js';
 import { fastapiBundle } from './fixture.js';
@@ -328,5 +329,18 @@ describe('App', () => {
     expect(created).toHaveLength(1);
     expect(created[0]?.type).toContain('text/markdown');
     click.mockRestore();
+  });
+
+  it('imports notes from an exported file into the stops they belong to', async () => {
+    const bundle = fastapiBundle();
+    render(<App bundle={bundle} />);
+    const a = allStops(bundle.tour)[0];
+    const md = `# Notes\n\n## ${String(a?.number)}. ${a?.name ?? ''}\n\n\`${a?.path ?? ''}:${String(a?.start_line)}\`\n\nfrom a colleague\n\n## 9999. Gone\n\n\`x.py:1\`\n\nstale\n`;
+    const input = screen.getByLabelText<HTMLInputElement>('Import notes');
+    const file = new File([md], 'notes.md', { type: 'text/markdown' });
+    Object.defineProperty(file, 'text', { value: () => Promise.resolve(md) });
+    fireEvent.change(input, { target: { files: [file] } });
+    expect((await screen.findByText(/^Imported 1 note/)).textContent).toBe('Imported 1 note, 1 skipped (not from this tour).');
+    expect(JSON.parse(window.localStorage.getItem(notesKey(bundle.tour)) ?? '{}')).toEqual({ [a?.number ?? 0]: 'from a colleague' });
   });
 });

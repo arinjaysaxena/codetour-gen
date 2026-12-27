@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { allStops } from '../src/model.js';
-import { loadNotes, MAX_NOTE_LENGTH, notesFileName, notesKey, notesToMarkdown, saveNotes, setNote } from '../src/notes.js';
+import { loadNotes, MAX_NOTE_LENGTH, mergeNotes, notesFileName, notesKey, notesToMarkdown, parseNotesMarkdown, saveNotes, setNote } from '../src/notes.js';
 import { progressKey } from '../src/progress.js';
 import { fastapiBundle } from './fixture.js';
 
@@ -80,5 +80,35 @@ describe('exporting notes', () => {
     const tour = fastapiBundle().tour;
     expect(notesFileName({ ...tour, repo: 'my repo/v2' })).toBe('my-repo-v2-notes.md');
     expect(notesFileName({ ...tour, repo: '///' })).toBe('tour-notes.md');
+  });
+
+  it('reads an exported file back, with CRLF line endings too', () => {
+    const notes = { 1: 'first\n\nwith a paragraph', 2: 'second' };
+    expect(parseNotesMarkdown(tour, notesToMarkdown(tour, notes))).toEqual({ notes, skipped: 0 });
+    expect(parseNotesMarkdown(tour, notesToMarkdown(tour, notes).replace(/\n/g, '\r\n')).notes).toEqual(notes);
+  });
+
+  it('skips sections that name another stop, and files that are not notes', () => {
+    const [a, b] = allStops(tour);
+    const md = [
+      '# Notes on x',
+      `## ${String(a?.number)}. ${a?.name ?? ''}\n\n\`${a?.path ?? ''}:${String(a?.start_line)}\`\n\nkept`,
+      `## ${String(b?.number)}. Renamed\n\n\`${b?.path ?? ''}:${String(b?.start_line)}\`\n\nwrong name`,
+      '## 9999. Gone\n\n`nowhere.py:1`\n\nstale',
+      `## ${String(b?.number)}. ${b?.name ?? ''}\n\n\`${b?.path ?? ''}:${String(b?.start_line)}\`\n\n   \n`,
+    ].join('\n\n');
+    expect(parseNotesMarkdown(tour, md)).toEqual({ notes: { [a?.number ?? 0]: 'kept' }, skipped: 3 });
+    expect(parseNotesMarkdown(tour, 'just some prose')).toEqual({ notes: {}, skipped: 0 });
+    expect(parseNotesMarkdown(tour, '')).toEqual({ notes: {}, skipped: 0 });
+  });
+
+  it('merges imported notes without losing or duplicating what is there', () => {
+    const existing = { 1: 'mine' };
+    expect(mergeNotes(existing, { 2: 'new' })).toEqual({ 1: 'mine', 2: 'new' });
+    expect(mergeNotes(existing, { 1: 'theirs' })).toEqual({ 1: 'mine\n\n---\n\ntheirs' });
+    expect(mergeNotes({ 1: 'mine\n\n---\n\ntheirs' }, { 1: 'theirs' })).toEqual({ 1: 'mine\n\n---\n\ntheirs' });
+    expect(mergeNotes(existing, { 1: 'mine' })).toEqual(existing);
+    expect(existing).toEqual({ 1: 'mine' });
+    expect(mergeNotes({ 1: 'x'.repeat(MAX_NOTE_LENGTH) }, { 1: 'y' })[1]).toHaveLength(MAX_NOTE_LENGTH);
   });
 });

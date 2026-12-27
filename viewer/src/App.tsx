@@ -4,7 +4,7 @@ import { CopyLink } from './CopyLink.js';
 import type { ThemeName } from './highlight.js';
 import { allStops, type Bundle } from './model.js';
 import { Minimap } from './Minimap.js';
-import { downloadText, loadNotes, notesFileName, notesToMarkdown, saveNotes, setNote } from './notes.js';
+import { MAX_IMPORT_BYTES, downloadText, loadNotes, mergeNotes, notesFileName, notesToMarkdown, parseNotesMarkdown, saveNotes, setNote } from './notes.js';
 import { loadVisited, nextUnread, previousUnread, resumeStop, saveVisited, toggleChapterRead, toggleRead } from './progress.js';
 import { directionForKey, move, parseHash, resolveStop, stopHash, stopUrl } from './route.js';
 import { Shortcuts, isHelpKey } from './Shortcuts.js';
@@ -31,6 +31,7 @@ export function App({ bundle }: { bundle: Bundle }) {
   const [visited, setVisited] = useState<ReadonlySet<number>>(() => loadVisited(tour));
   // A link to a stop wins; without one, a tour read before reopens at its first unread stop.
   const [notes, setNotes] = useState(() => loadNotes(tour));
+  const [importMessage, setImportMessage] = useState('');
   const [hash, setHash] = useState(() => {
     const linked = window.location.hash;
     if (parseHash(linked) !== undefined) return linked;
@@ -175,6 +176,38 @@ export function App({ bundle }: { bundle: Bundle }) {
         >
           Export notes
         </button>
+        <label className="import-notes">
+          Import notes
+          <input
+            type="file"
+            accept=".md,text/markdown,text/plain"
+            onChange={(event) => {
+              const input = event.currentTarget;
+              const file = input.files?.[0];
+              input.value = '';
+              if (file === undefined) return;
+              if (file.size > MAX_IMPORT_BYTES) {
+                setImportMessage(`${file.name} is too large to import.`);
+                return;
+              }
+              file.text().then(
+                (text) => {
+                  const { notes: incoming, skipped } = parseNotesMarkdown(tour, text);
+                  const count = Object.keys(incoming).length;
+                  setNotes((prev) => mergeNotes(prev, incoming));
+                  const left = skipped === 0 ? '' : `, ${String(skipped)} skipped (not from this tour)`;
+                  setImportMessage(`Imported ${String(count)} note${count === 1 ? '' : 's'}${left}.`);
+                },
+                () => {
+                  setImportMessage(`Could not read ${file.name}.`);
+                },
+              );
+            }}
+          />
+        </label>
+        <span className="import-status" role="status">
+          {importMessage}
+        </span>
         <CopyLink url={stopUrl(window.location.href, current)} />
         <button type="button" className="help-button" onClick={() => { setHelp(true); }} aria-label="Keyboard shortcuts">
           ?

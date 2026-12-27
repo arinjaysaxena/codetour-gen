@@ -52,3 +52,7 @@ kbd { display: inline-block; margin-right: 0.25rem; padding: 0 0.4rem; font: 12p
 
 textarea.note { display: block; width: 100%; box-sizing: border-box; font: inherit; resize: vertical; }
 nav .noted { margin-left: 0.4em; font-size: 0.85em; }
+.layout > header .import-notes { position: relative; cursor: pointer; border: 1px solid var(--line); border-radius: 4px; padding: 0.15rem 0.5rem; }
+.layout > header .import-notes:focus-within { outline: 2px solid currentColor; }
+.layout > header .import-notes input { position: absolute; inline-size: 1px; block-size: 1px; opacity: 0; overflow: hidden; }
+.layout > header .import-status { color: var(--muted); }

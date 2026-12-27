@@ -89,3 +89,54 @@ export function downloadText(fileName: string, text: string): void {
   link.remove();
   URL.revokeObjectURL(url);
 }
+
+/** The most an imported notes file may hold; a larger file is refused rather than read into memory. */
+export const MAX_IMPORT_BYTES = 1_000_000;
+
+/** One section of an exported notes file: `## N. name`, the `path:line` line, then the note. */
+const SECTION = /^## (\d+)\. (.*)\n\n`([^`\n]+):(\d+)`\n\n/gm;
+
+/** What reading a notes file found: the notes that belong to this tour, and how many sections did not. */
+export interface ParsedNotes {
+  readonly notes: Notes;
+  readonly skipped: number;
+}
+
+/**
+ * Read a file written by `notesToMarkdown` back into notes. A section is kept only when this tour has a stop with the
+ * same number, name, path and start line, so notes exported from another tour or an older build of this one never land
+ * on the wrong stop; each section that is not kept is counted in `skipped`. Anything that is not a notes file yields
+ * no notes.
+ */
+export function parseNotesMarkdown(tour: Tour, markdown: string): ParsedNotes {
+  const text = markdown.replace(/\r\n?/g, '\n');
+  const stops = new Map(allStops(tour).map((s) => [s.number, s]));
+  const headings = [...text.matchAll(SECTION)];
+  const notes: Record<number, string> = {};
+  let skipped = 0;
+  headings.forEach((heading, index) => {
+    const [whole, number, name, path, line] = heading;
+    const body = text.slice(heading.index + whole.length, headings[index + 1]?.index ?? text.length).trim();
+    const stop = stops.get(Number(number));
+    const matches = stop !== undefined && stop.name === name && stop.path === path && stop.start_line === Number(line);
+    if (matches && body !== '') notes[stop.number] = body.slice(0, MAX_NOTE_LENGTH);
+    else skipped += 1;
+  });
+  return { notes, skipped };
+}
+
+/**
+ * The notes with `incoming` added. A stop that already has a note keeps it; when the imported note says something
+ * else, it is appended after a rule, and an imported note the stop already contains is not added twice, so importing
+ * the same file again changes nothing. The notes it is given are not changed.
+ */
+export function mergeNotes(existing: Notes, incoming: Notes): Notes {
+  const merged: Record<number, string> = { ...existing };
+  for (const [key, text] of Object.entries(incoming)) {
+    const stop = Number(key);
+    const current = merged[stop]?.trim() ?? '';
+    if (current === '') merged[stop] = text;
+    else if (!current.includes(text.trim())) merged[stop] = `${current}\n\n---\n\n${text}`.slice(0, MAX_NOTE_LENGTH);
+  }
+  return merged;
+}
