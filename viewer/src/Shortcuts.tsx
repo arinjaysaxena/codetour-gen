@@ -10,6 +10,8 @@ export const SHORTCUTS: readonly { keys: readonly string[]; action: string }[] =
   { keys: ['u'], action: 'Next unread stop' },
   { keys: ['Shift U'], action: 'Previous unread stop' },
   { keys: ['m'], action: 'Mark this stop unread, or read again' },
+  { keys: ['n'], action: 'Next stop with a note' },
+  { keys: ['Shift N'], action: 'Previous stop with a note' },
   { keys: ['/'], action: 'Filter stops' },
   { keys: ['c'], action: 'Copy the link to this stop' },
   { keys: ['?'], action: 'Show or hide this help' },

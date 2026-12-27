@@ -140,3 +140,24 @@ export function mergeNotes(existing: Notes, incoming: Notes): Notes {
   }
   return merged;
 }
+
+/**
+ * The next stop with a note, in tour order, wrapping to the start: the first one after `current`. A note on the
+ * current stop alone does not count, so the key moves somewhere else or does nothing (`undefined`).
+ */
+export function nextNoted(numbers: readonly number[], notes: Notes, current: number): number | undefined {
+  const from = numbers.indexOf(current) + 1;
+  const ordered = [...numbers.slice(from), ...numbers.slice(0, from)];
+  return ordered.find((n) => n !== current && hasNote(notes, n));
+}
+
+/** The nearest stop with a note before the current one, wrapping to the end of the tour: the backwards `nextNoted`. */
+export function previousNoted(numbers: readonly number[], notes: Notes, current: number): number | undefined {
+  const at = numbers.indexOf(current);
+  const ordered = [...numbers.slice(0, Math.max(at, 0)).reverse(), ...numbers.slice(at + 1).reverse()];
+  return ordered.find((n) => n !== current && hasNote(notes, n));
+}
+
+function hasNote(notes: Notes, stop: number): boolean {
+  return (notes[stop] ?? '').trim() !== '';
+}

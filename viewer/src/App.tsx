@@ -4,7 +4,7 @@ import { CopyLink } from './CopyLink.js';
 import type { ThemeName } from './highlight.js';
 import { allStops, type Bundle } from './model.js';
 import { Minimap } from './Minimap.js';
-import { MAX_IMPORT_BYTES, downloadText, loadNotes, mergeNotes, notesFileName, notesToMarkdown, parseNotesMarkdown, saveNotes, setNote } from './notes.js';
+import { MAX_IMPORT_BYTES, downloadText, loadNotes, mergeNotes, nextNoted, notesFileName, notesToMarkdown, parseNotesMarkdown, previousNoted, saveNotes, setNote } from './notes.js';
 import { loadVisited, nextUnread, previousUnread, resumeStop, saveVisited, toggleChapterRead, toggleRead } from './progress.js';
 import { directionForKey, move, parseHash, resolveStop, stopHash, stopUrl } from './route.js';
 import { Shortcuts, isHelpKey } from './Shortcuts.js';
@@ -113,6 +113,13 @@ export function App({ bundle }: { bundle: Bundle }) {
         go(unread);
         return;
       }
+      if (e.key === 'n' || e.key === 'N') {
+        const noted = (e.shiftKey ? previousNoted : nextNoted)(numbers, notes, current);
+        if (noted === undefined) return;
+        e.preventDefault();
+        go(noted);
+        return;
+      }
       const direction = directionForKey(e.key, e.shiftKey);
       if (!direction) return;
       e.preventDefault();
@@ -122,7 +129,7 @@ export function App({ bundle }: { bundle: Bundle }) {
     return () => {
       window.removeEventListener('keydown', onKey);
     };
-  }, [chapters, current, go, numbers, visited]);
+  }, [chapters, current, go, notes, numbers, visited]);
 
   const numberFor = useCallback((symbolId: string) => stops.find((s) => s.symbol_id === symbolId)?.number, [stops]);
 

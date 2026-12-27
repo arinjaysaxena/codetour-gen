@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { allStops } from '../src/model.js';
-import { loadNotes, MAX_NOTE_LENGTH, mergeNotes, notesFileName, notesKey, notesToMarkdown, parseNotesMarkdown, saveNotes, setNote } from '../src/notes.js';
+import { loadNotes, MAX_NOTE_LENGTH, mergeNotes, nextNoted, notesFileName, notesKey, notesToMarkdown, parseNotesMarkdown, previousNoted, saveNotes, setNote } from '../src/notes.js';
 import { progressKey } from '../src/progress.js';
 import { fastapiBundle } from './fixture.js';
 
@@ -110,5 +110,29 @@ describe('exporting notes', () => {
     expect(mergeNotes(existing, { 1: 'mine' })).toEqual(existing);
     expect(existing).toEqual({ 1: 'mine' });
     expect(mergeNotes({ 1: 'x'.repeat(MAX_NOTE_LENGTH) }, { 1: 'y' })[1]).toHaveLength(MAX_NOTE_LENGTH);
+  });
+});
+
+describe('jumping between noted stops', () => {
+  const numbers = [1, 2, 3, 4, 5];
+  const notes = { 2: 'a', 4: 'b', 5: '   ' };
+
+  it('moves forward to the next noted stop and wraps around', () => {
+    expect(nextNoted(numbers, notes, 1)).toBe(2);
+    expect(nextNoted(numbers, notes, 2)).toBe(4);
+    expect(nextNoted(numbers, notes, 4)).toBe(2);
+  });
+
+  it('moves backward and wraps around', () => {
+    expect(previousNoted(numbers, notes, 4)).toBe(2);
+    expect(previousNoted(numbers, notes, 2)).toBe(4);
+    expect(previousNoted(numbers, notes, 1)).toBe(4);
+  });
+
+  it('does nothing without another noted stop; blank notes do not count', () => {
+    expect(nextNoted(numbers, {}, 1)).toBeUndefined();
+    expect(nextNoted(numbers, { 2: 'a' }, 2)).toBeUndefined();
+    expect(previousNoted(numbers, { 2: 'a' }, 2)).toBeUndefined();
+    expect(nextNoted(numbers, { 5: ' ' }, 1)).toBeUndefined();
   });
 });

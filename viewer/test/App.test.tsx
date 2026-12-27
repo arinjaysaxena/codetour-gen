@@ -328,6 +328,30 @@ describe('App', () => {
     expect(within(nav).getByRole('status').textContent).toBe('No unread stop has a note.');
   });
 
+  it('jumps between stops with a note using n and Shift+N, but not while typing', () => {
+    const bundle = fastapiBundle();
+    render(<App bundle={bundle} />);
+    const box = () => screen.getByLabelText<HTMLTextAreaElement>(/^Your notes on/);
+    const press = (init: KeyboardEventInit): void => {
+      fireEvent.keyDown(window, init);
+      act(() => {
+        window.dispatchEvent(new HashChangeEvent('hashchange'));
+      });
+    };
+    fireEvent.change(box(), { target: { value: 'first' } });
+    setHash('#/stop/3');
+    fireEvent.change(box(), { target: { value: 'third' } });
+    setHash('#/stop/2');
+    fireEvent.keyDown(box(), { key: 'n' });
+    expect(window.location.hash).toBe('#/stop/2');
+    press({ key: 'n' });
+    expect(window.location.hash).toBe('#/stop/3');
+    press({ key: 'n' });
+    expect(window.location.hash).toBe('#/stop/1');
+    press({ key: 'N', shiftKey: true });
+    expect(window.location.hash).toBe('#/stop/3');
+  });
+
   it('exports the notes as a Markdown download, only once there is a note', () => {
     const bundle = fastapiBundle();
     const created: Blob[] = [];

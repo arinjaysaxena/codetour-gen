@@ -110,3 +110,4 @@ Rules for v1:
 - [x] Take your notes with you: an `Export notes` button in the viewer downloads them as a Markdown file, one section per noted stop in tour order
 - [x] Bring notes back in: an `Import notes` button in the viewer reads an exported notes file into the matching stops, skipping sections from another tour and never overwriting or duplicating an existing note
 - [x] Find the stops you annotated: a `Noted only` toggle in the viewer sidebar lists only stops with a note, and says so when there are none
+- [x] Hop between your annotations: `n` and `Shift+N` jump to the next and previous stop with a note, wrapping around
