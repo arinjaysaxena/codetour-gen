@@ -28,3 +28,10 @@ export function unreadChapters(chapters: readonly Chapter[], visited: ReadonlySe
     .map((chapter) => ({ ...chapter, stops: chapter.stops.filter((stop) => stop.number === keep || !visited.has(stop.number)) }))
     .filter((chapter) => chapter.stops.length > 0);
 }
+
+/** Keep only the stops the reader has written a note on. Chapters left with no stop are dropped. */
+export function notedChapters(chapters: readonly Chapter[], noted: ReadonlySet<number>): readonly Chapter[] {
+  return chapters
+    .map((chapter) => ({ ...chapter, stops: chapter.stops.filter((stop) => noted.has(stop.number)) }))
+    .filter((chapter) => chapter.stops.length > 0);
+}

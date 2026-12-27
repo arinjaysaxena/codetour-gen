@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { filterChapters, unreadChapters } from '../src/filter.js';
+import { filterChapters, notedChapters, unreadChapters } from '../src/filter.js';
 import { fastapiBundle } from './fixture.js';
 
 const chapters = fastapiBundle().tour.chapters;
@@ -46,5 +46,20 @@ describe('unreadChapters', () => {
 
   it('is empty once everything is read', () => {
     expect(unreadChapters(chapters, new Set(all.map((s) => s.number)))).toEqual([]);
+  });
+});
+
+describe('notedChapters', () => {
+  it('keeps only noted stops and drops emptied chapters', () => {
+    const second = chapters[1];
+    const stop = second?.stops[0];
+    if (!second || !stop) throw new Error('fixture needs two chapters');
+    const out = notedChapters(chapters, new Set([stop.number]));
+    expect(out.map((c) => c.kind)).toEqual([second.kind]);
+    expect(out[0]?.stops.map((s) => s.number)).toEqual([stop.number]);
+  });
+
+  it('is empty when there are no notes', () => {
+    expect(notedChapters(chapters, new Set())).toEqual([]);
   });
 });

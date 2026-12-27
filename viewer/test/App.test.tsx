@@ -308,6 +308,26 @@ describe('App', () => {
     fireEvent.change(screen.getAllByRole('textbox').find((e) => e.tagName === 'TEXTAREA') as HTMLTextAreaElement, { target: { value: '' } });
     expect(window.localStorage.getItem(notesKey(bundle.tour))).toBeNull();
   });
+  it('lists only stops with a note when Noted only is on, and says so when there are none', () => {
+    const bundle = fastapiBundle();
+    render(<App bundle={bundle} />);
+    const nav = screen.getByRole('navigation', { name: 'Tour chapters' });
+    const links = () => within(nav).queryAllByRole('link').length;
+    const total = bundle.tour.chapters.flatMap((c) => c.stops).length;
+    fireEvent.click(within(nav).getByLabelText('Noted only'));
+    expect(links()).toBe(0);
+    expect(within(nav).getByRole('status').textContent).toBe('No stop has a note yet.');
+    fireEvent.click(within(nav).getByLabelText('Noted only'));
+    expect(links()).toBe(total);
+    fireEvent.change(screen.getByLabelText<HTMLTextAreaElement>(/^Your notes on/), { target: { value: 'mine' } });
+    fireEvent.click(within(nav).getByLabelText('Noted only'));
+    expect(links()).toBe(1);
+    expect(within(nav).getByRole('link').textContent).toContain('1.');
+    setHash('#/stop/2');
+    fireEvent.click(within(nav).getByLabelText('Unread only'));
+    expect(within(nav).getByRole('status').textContent).toBe('No unread stop has a note.');
+  });
+
   it('exports the notes as a Markdown download, only once there is a note', () => {
     const bundle = fastapiBundle();
     const created: Blob[] = [];
