@@ -31,6 +31,31 @@ describe('filterChapters', () => {
   });
 });
 
+describe('filterChapters narration search', () => {
+  it('matches words in a stop narration summary and its watch-outs', () => {
+    const withText = all.find((s) => s.narration && s.narration.summary.trim() !== '');
+    if (!withText?.narration) throw new Error('fixture has no narrated stop');
+    const word = withText.narration.summary.split(/\s+/).find((w) => w.length > 5 && /^[a-z]+$/i.test(w));
+    if (!word) throw new Error('fixture narration has no searchable word');
+    const found = filterChapters(chapters, word).flatMap((c) => c.stops.map((s) => s.number));
+    expect(found).toContain(withText.number);
+
+    const marked = { ...withText, narration: { ...withText.narration, watch_out: ['zzqx-unique-hazard'] } };
+    const first = chapters[0];
+    if (!first) throw new Error('fixture has no chapters');
+    const tour = [{ ...first, stops: [marked] }];
+    expect(filterChapters(tour, 'ZZQX-unique').flatMap((c) => c.stops.map((s) => s.number))).toEqual([marked.number]);
+  });
+
+  it('still handles stops without narration', () => {
+    const first = chapters[0];
+    const stop = all[0];
+    if (!first || !stop) throw new Error('fixture is empty');
+    const bare = { ...stop, narration: null };
+    expect(filterChapters([{ ...first, stops: [bare] }], 'nothing-here')).toEqual([]);
+  });
+});
+
 describe('unreadChapters', () => {
   it('drops read stops and emptied chapters but keeps the stop being read', () => {
     const first = chapters[0];

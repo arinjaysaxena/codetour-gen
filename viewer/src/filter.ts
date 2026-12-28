@@ -3,12 +3,13 @@ import type { Chapter, Stop } from './model.js';
 /** The text of a stop that a filter query is matched against. */
 function haystack(stop: Stop): string {
   const entry = stop.entry ? ` ${stop.entry.framework} ${stop.entry.label}` : '';
-  return `${String(stop.number)} ${stop.name} ${stop.kind} ${stop.path}${entry}`.toLowerCase();
+  const narration = stop.narration ? ` ${stop.narration.summary} ${stop.narration.watch_out.join(' ')}` : '';
+  return `${String(stop.number)} ${stop.name} ${stop.kind} ${stop.path}${entry}${narration}`.toLowerCase();
 }
 
 /**
  * Keep the stops that match every whitespace-separated word of the query (case-insensitive, in the
- * stop's number, name, kind, file path or entry point). Chapters left with no stop are dropped; an
+ * stop's number, name, kind, file path, entry point or narration). Chapters left with no stop are dropped; an
  * empty query keeps the tour as it is.
  */
 export function filterChapters(chapters: readonly Chapter[], query: string): readonly Chapter[] {
