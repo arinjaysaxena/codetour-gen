@@ -11,6 +11,7 @@ from typing import Annotated
 import typer
 
 from codetour import __version__
+from codetour.entry.models import EntryKind
 from codetour.export import (
     SiteNotFoundError,
     ViewerNotBuiltError,
@@ -244,6 +245,53 @@ def stats(
         typer.echo(
             f"warning: stopped at --max-files {max_files}; later files were not scanned", err=True
         )
+
+
+@app.command()
+def entries(
+    path: Annotated[Path, typer.Argument(help="Repository directory to analyse.")] = Path("."),
+    kind: Annotated[
+        list[EntryKind] | None,
+        typer.Option("--kind", help="Only list entry points of this kind (repeatable)."),
+    ] = None,
+    max_files: Annotated[int, typer.Option(min=1, help="Stop after this many files.")] = 5000,
+    exclude: ExcludeOption = None,
+    include: IncludeOption = None,
+    no_cache: Annotated[
+        bool, typer.Option("--no-cache", help="Do not read or write the parse cache.")
+    ] = False,
+    json_output: Annotated[
+        bool, typer.Option("--json", help="Print machine-readable output.")
+    ] = False,
+) -> None:
+    """List the entry points found: programs, CLIs, HTTP routes, UI roots and jobs."""
+    if not path.is_dir():
+        typer.echo(f"error: {path} is not a directory", err=True)
+        raise typer.Exit(2)
+    analysis = analyse(
+        path,
+        max_files=max_files,
+        exclude=tuple(exclude or ()),
+        include=tuple(include or ()),
+        cache_dir=None if no_cache else path / ".codetour" / "cache",
+        use_git=False,
+    )
+    wanted = set(kind or ())
+    found = sorted(
+        (e for e in analysis.entries if not wanted or e.kind in wanted),
+        key=lambda e: (e.kind.value, e.path, e.line, e.label),
+    )
+    if json_output:
+        typer.echo(json.dumps([e.model_dump(mode="json") for e in found], indent=2))
+        return
+    if not found:
+        typer.echo("No entry points found.")
+        return
+    for entry in found:
+        typer.echo(
+            f"{entry.kind.value:<8} {entry.path}:{entry.line}  {entry.label}  [{entry.framework}]"
+        )
+    typer.echo(f"{len(found)} entry points")
 
 
 def _render_site(

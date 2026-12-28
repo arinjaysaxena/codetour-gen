@@ -183,3 +183,38 @@ def test_name_option_rejects_a_blank_name() -> None:
     result = runner.invoke(app, ["json", repo, "--no-cache", "--name", "   "])
     assert result.exit_code == 2
     assert "must not be blank" in result.output
+
+
+FIXTURES = Path(__file__).parent / "fixtures" / "repos"
+
+
+def test_entries_lists_routes_of_a_fixture_repository() -> None:
+    result = runner.invoke(app, ["entries", str(FIXTURES / "fastapi-service"), "--no-cache"])
+    assert result.exit_code == 0
+    assert "http" in result.output
+    assert "[fastapi]" in result.output
+    assert result.output.strip().splitlines()[-1].endswith("entry points")
+
+
+def test_entries_json_can_be_filtered_by_kind() -> None:
+    repo = str(FIXTURES / "go-cli")
+    everything = json.loads(runner.invoke(app, ["entries", repo, "--json", "--no-cache"]).output)
+    assert everything
+    only_cli = json.loads(
+        runner.invoke(app, ["entries", repo, "--json", "--no-cache", "--kind", "cli"]).output
+    )
+    assert only_cli
+    assert {e["kind"] for e in only_cli} == {"cli"}
+    assert len(only_cli) <= len(everything)
+    assert {"kind", "framework", "path", "line", "label", "detector"} <= set(only_cli[0])
+
+
+def test_entries_says_so_when_there_are_none(tmp_path: Path) -> None:
+    (tmp_path / "lib.py").write_text("def f():\n    return 1\n", encoding="utf-8")
+    result = runner.invoke(app, ["entries", str(tmp_path), "--no-cache"])
+    assert result.exit_code == 0
+    assert "No entry points found." in result.output
+
+
+def test_entries_rejects_a_missing_directory(tmp_path: Path) -> None:
+    assert runner.invoke(app, ["entries", str(tmp_path / "nope")]).exit_code == 2
