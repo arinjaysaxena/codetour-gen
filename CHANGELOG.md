@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- `codetour stats --json` prints the parse summary as JSON: totals, a files/symbols/references breakdown per language, files with syntax errors, parse failures, whether `--max-files` truncated the scan, cache hits and misses, and the parse time, for dashboards and CI scripts. Warnings that go to stderr in text mode are part of the payload instead.
 - The viewer's stop filter also searches what the narration says: words in a stop's summary and its watch-outs match, together with its number, name, kind, file and entry point, so a question such as `retry` or `token` finds the stops that talk about it.
 - The viewer lists only the stops you have annotated: a `Noted only` toggle in the sidebar, beside `Unread only`, keeps the stops with a note and drops emptied chapters. It combines with the text filter and `Unread only`, and says `No stop has a note yet.` (or `No unread stop has a note.`) when nothing is left.
 - The viewer imports notes: an `Import notes` button in the header reads a file written by `Export notes` back into the stops it came from, so notes move between browsers and colleagues. A section is kept only when this tour has a stop with the same number, name, path and start line; the rest are counted and reported (`Imported 2 notes, 1 skipped (not from this tour).`). A stop that already has a note keeps it and the imported text is appended after a rule, unless it is already there, so importing the same file twice changes nothing. Files over 1 MB are refused.

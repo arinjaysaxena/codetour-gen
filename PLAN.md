@@ -112,3 +112,4 @@ Rules for v1:
 - [x] Find the stops you annotated: a `Noted only` toggle in the viewer sidebar lists only stops with a note, and says so when there are none
 - [x] Hop between your annotations: `n` and `Shift+N` jump to the next and previous stop with a note, wrapping around
 - [x] Search what a stop says: the sidebar filter also matches words in the narration summary and watch-outs
+- [x] `codetour stats --json`: per-language symbol and reference counts, syntax-error files and parse failures as machine-readable output

@@ -188,6 +188,9 @@ def stats(
     no_cache: Annotated[
         bool, typer.Option("--no-cache", help="Do not read or write the cache.")
     ] = False,
+    json_output: Annotated[
+        bool, typer.Option("--json", help="Print machine-readable output.")
+    ] = False,
 ) -> None:
     """Parse the repository and report how many symbols and references were found."""
     if not path.is_dir():
@@ -205,6 +208,28 @@ def stats(
     started = time.perf_counter()
     outcome = parse_repo(path, scanned.files, cache_dir=cache, workers=workers)
     elapsed = time.perf_counter() - started
+    if json_output:
+        per_language: dict[str, dict[str, int]] = {}
+        for parsed in sorted(outcome.parses, key=lambda p: p.language.value):
+            entry = per_language.setdefault(
+                parsed.language.value, {"files": 0, "symbols": 0, "references": 0}
+            )
+            entry["files"] += 1
+            entry["symbols"] += len(parsed.symbols)
+            entry["references"] += len(parsed.references)
+        payload = {
+            "files": len(outcome.parses),
+            "symbols": outcome.symbol_count,
+            "references": outcome.reference_count,
+            "languages": per_language,
+            "syntax_error_files": sorted(p.path for p in outcome.parses if p.has_syntax_errors),
+            "failures": [{"path": f.path, "message": f.message} for f in outcome.failures],
+            "truncated": scanned.truncated,
+            "cache": {"hits": outcome.cache_hits, "misses": outcome.cache_misses},
+            "seconds": round(elapsed, 3),
+        }
+        typer.echo(json.dumps(payload, indent=2))
+        return
     languages = ", ".join(lang.value for lang in scanned.count_by_language()) or "none"
     typer.echo(
         f"Parsed {len(outcome.parses)} files ({languages}) in {elapsed:.1f}s · "

@@ -54,6 +54,25 @@ def test_stats_reports_symbols_and_references_and_uses_the_cache(tmp_path: Path)
     assert "2 symbols · 1 references" in second.output
 
 
+def test_stats_json_breaks_counts_down_by_language(tmp_path: Path) -> None:
+    (tmp_path / "a.py").write_text(
+        "def f():\n    return g()\n\ndef g():\n    pass\n", encoding="utf-8"
+    )
+    (tmp_path / "b.go").write_text("package main\n\nfunc main() {}\n", encoding="utf-8")
+    (tmp_path / "broken.py").write_text("def (:\n", encoding="utf-8")
+    result = runner.invoke(app, ["stats", str(tmp_path), "--json", "--no-cache", "--workers", "1"])
+    assert result.exit_code == 0
+    payload = json.loads(result.output)
+    assert payload["files"] == 3
+    assert payload["languages"]["python"]["files"] == 2
+    assert payload["languages"]["python"]["symbols"] >= 2
+    assert payload["languages"]["go"] == {"files": 1, "symbols": 1, "references": 0}
+    assert payload["syntax_error_files"] == ["broken.py"]
+    assert payload["failures"] == []
+    assert payload["truncated"] is False
+    assert payload["symbols"] == sum(v["symbols"] for v in payload["languages"].values())
+
+
 def test_stats_rejects_a_missing_directory(tmp_path: Path) -> None:
     result = runner.invoke(app, ["stats", str(tmp_path / "nope")])
     assert result.exit_code == 2

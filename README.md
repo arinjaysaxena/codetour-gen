@@ -34,7 +34,7 @@ CODETOUR_MODEL=llama3.2 codetour build path/to/repo
 | Command | What it does |
 |---|---|
 | `codetour scan [path] [--json]` | List the supported source files the engine would analyse. |
-| `codetour stats [path]` | Parse the repository and report symbol and reference counts. |
+| `codetour stats [path] [--json]` | Parse the repository and report symbol and reference counts. `--json` prints the totals per language, files with syntax errors, parse failures and cache hits. |
 | `codetour build [path] -o DIR` | Write the static tour site (and `.tours/overview.tour` in the repository). |
 | `codetour json [path] -o FILE` | Print or write the versioned `tour.json`. |
 | `codetour export [path] -o DIR` | Write a CodeTour `.tour` file (default `<path>/.tours`). |
