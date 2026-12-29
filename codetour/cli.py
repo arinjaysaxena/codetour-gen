@@ -6,7 +6,7 @@ import json
 import threading
 import time
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Any
 
 import typer
 
@@ -30,6 +30,8 @@ from codetour.export import (
     write_site,
 )
 from codetour.gitdiff import GitError
+from codetour.graph.build import EdgeKind
+from codetour.graph.models import Confidence
 from codetour.narrate import ChatClient, NarrationReport, OpenAICompatClient
 from codetour.parse import parse_repo
 from codetour.pipeline import Analysis, analyse, build_tour, tell_tour
@@ -352,6 +354,78 @@ def ranking(
             f"{row['score']:>6.3f} {row['pagerank']:>6.3f} {row['fan_in']:>6.3f} "
             f"{row['churn']:>6.3f} {row['docs']:>6.3f}  {row['id']}"
         )
+
+
+@app.command()
+def callers(
+    symbol: Annotated[
+        str,
+        typer.Argument(
+            help="Symbol to look up: its id (path::Qualified.name), qualified name or simple name."
+        ),
+    ],
+    path: Annotated[Path, typer.Argument(help="Repository directory to analyse.")] = Path("."),
+    min_confidence: Annotated[
+        Confidence, typer.Option("--min-confidence", help="Weakest link to show.")
+    ] = Confidence.MEDIUM,
+    max_files: Annotated[int, typer.Option(min=1, help="Stop after this many files.")] = 5000,
+    exclude: ExcludeOption = None,
+    include: IncludeOption = None,
+    no_cache: Annotated[
+        bool, typer.Option("--no-cache", help="Do not read or write the parse cache.")
+    ] = False,
+    json_output: Annotated[
+        bool, typer.Option("--json", help="Print machine-readable output.")
+    ] = False,
+) -> None:
+    """Show who calls a symbol and what it calls, with the line and confidence of each link."""
+    if not path.is_dir():
+        typer.echo(f"error: {path} is not a directory", err=True)
+        raise typer.Exit(2)
+    analysis = analyse(
+        path,
+        max_files=max_files,
+        exclude=tuple(exclude or ()),
+        include=tuple(include or ()),
+        cache_dir=None if no_cache else path / ".codetour" / "cache",
+        use_git=False,
+    )
+    matches = [
+        e for e in analysis.code.table if symbol in (e.id, e.symbol.qualified_name, e.symbol.name)
+    ]
+    if not matches:
+        typer.echo(f"error: no symbol matches {symbol!r}", err=True)
+        raise typer.Exit(1)
+    calls = analysis.code.edges(EdgeKind.CALL, min_confidence)
+    report: list[dict[str, Any]] = []
+    for entry in sorted(matches, key=lambda e: e.id):
+        report.append(
+            {
+                "id": entry.id,
+                "path": entry.path,
+                "line": entry.symbol.start_line,
+                "kind": entry.symbol.kind.value,
+                "callers": [
+                    {"id": src, "line": line, "confidence": conf.value}
+                    for src, dst, _, conf, line in calls
+                    if dst == entry.id
+                ],
+                "callees": [
+                    {"id": dst, "line": line, "confidence": conf.value}
+                    for src, dst, _, conf, line in calls
+                    if src == entry.id
+                ],
+            }
+        )
+    if json_output:
+        typer.echo(json.dumps(report, indent=2))
+        return
+    for item in report:
+        typer.echo(f"{item['id']}  ({item['kind']}, {item['path']}:{item['line']})")
+        for label, links in (("called by", item["callers"]), ("calls", item["callees"])):
+            typer.echo(f"  {label}:" + ("" if links else " nothing"))
+            for link in links:
+                typer.echo(f"    {link['id']}  line {link['line']}  [{link['confidence']}]")
 
 
 def _render_site(

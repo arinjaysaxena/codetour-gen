@@ -37,6 +37,7 @@ CODETOUR_MODEL=llama3.2 codetour build path/to/repo
 | `codetour stats [path] [--json]` | Parse the repository and report symbol and reference counts. `--json` prints the totals per language, files with syntax errors, parse failures and cache hits. |
 | `codetour entries [path] [--kind K] [--json]` | List the detected entry points (programs, CLIs, HTTP routes, UI roots, jobs) with file, line, label and framework. `--kind` is repeatable; `--json` prints the full records. |
 | `codetour ranking [path] [--files] [--top N] [--json]` | List the most important symbols (or files) with the PageRank, fan-in, churn and docs components behind each score. |
+| `codetour callers SYMBOL [path] [--min-confidence C] [--json]` | Show who calls a symbol and what it calls, with the line and confidence of each link. `SYMBOL` is an id (`path::Qualified.name`), a qualified name or a simple name; every match is listed. Exits 1 when nothing matches. |
 | `codetour build [path] -o DIR` | Write the static tour site (and `.tours/overview.tour` in the repository). |
 | `codetour json [path] -o FILE` | Print or write the versioned `tour.json`. |
 | `codetour export [path] -o DIR` | Write a CodeTour `.tour` file (default `<path>/.tours`). |

@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- `codetour callers SYMBOL [path]` shows the callers and callees of a symbol with the line and confidence of each link (`--min-confidence`, `--json`). `SYMBOL` may be a symbol id, a qualified name or a simple name; every match is listed and an unknown symbol exits 1.
 - `codetour stats --json` prints the parse summary as JSON: totals, a files/symbols/references breakdown per language, files with syntax errors, parse failures, whether `--max-files` truncated the scan, cache hits and misses, and the parse time, for dashboards and CI scripts. Warnings that go to stderr in text mode are part of the payload instead.
 - The viewer's stop filter also searches what the narration says: words in a stop's summary and its watch-outs match, together with its number, name, kind, file and entry point, so a question such as `retry` or `token` finds the stops that talk about it.
 - The viewer lists only the stops you have annotated: a `Noted only` toggle in the sidebar, beside `Unread only`, keeps the stops with a note and drops emptied chapters. It combines with the text filter and `Unread only`, and says `No stop has a note yet.` (or `No unread stop has a note.`) when nothing is left.

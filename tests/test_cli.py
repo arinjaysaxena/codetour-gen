@@ -245,3 +245,41 @@ def test_ranking_prints_a_table_and_rejects_a_missing_directory(tmp_path: Path) 
     assert result.exit_code == 0
     assert result.output.splitlines()[0].split()[:2] == ["score", "rank"]
     assert runner.invoke(app, ["ranking", str(tmp_path / "nope")]).exit_code == 2
+
+
+def _call_chain(tmp_path: Path) -> None:
+    (tmp_path / "a.py").write_text(
+        "from b import mid\n\ndef top():\n    return mid()\n", encoding="utf-8"
+    )
+    (tmp_path / "b.py").write_text(
+        "from c import leaf\n\ndef mid():\n    return leaf()\n", encoding="utf-8"
+    )
+    (tmp_path / "c.py").write_text("def leaf():\n    return 1\n", encoding="utf-8")
+
+
+def test_callers_json_lists_both_directions(tmp_path: Path) -> None:
+    _call_chain(tmp_path)
+    result = runner.invoke(app, ["callers", "mid", str(tmp_path), "--json", "--no-cache"])
+    assert result.exit_code == 0
+    (item,) = json.loads(result.output)
+    assert item["id"] == "b.py::mid"
+    assert [c["id"] for c in item["callers"]] == ["a.py::top"]
+    assert [c["id"] for c in item["callees"]] == ["c.py::leaf"]
+    assert item["callers"][0]["line"] == 4
+
+
+def test_callers_prints_a_readable_report_and_accepts_a_symbol_id(tmp_path: Path) -> None:
+    _call_chain(tmp_path)
+    result = runner.invoke(app, ["callers", "c.py::leaf", str(tmp_path), "--no-cache"])
+    assert result.exit_code == 0
+    assert "c.py::leaf  (function, c.py:1)" in result.output
+    assert "b.py::mid  line 4  [high]" in result.output
+    assert "calls: nothing" in result.output
+
+
+def test_callers_rejects_an_unknown_symbol_and_a_missing_directory(tmp_path: Path) -> None:
+    _call_chain(tmp_path)
+    unknown = runner.invoke(app, ["callers", "nope", str(tmp_path), "--no-cache"])
+    assert unknown.exit_code == 1
+    assert "no symbol matches" in unknown.output
+    assert runner.invoke(app, ["callers", "x", str(tmp_path / "gone")]).exit_code == 2
