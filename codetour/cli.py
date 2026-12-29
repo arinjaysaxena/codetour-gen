@@ -49,6 +49,7 @@ from codetour.plan import (
     quality_markdown,
     quality_sarif,
 )
+from codetour.rank.score import RankedFile
 from codetour.scan import ScanLimits, SkipReason, scan_repo
 from codetour.watch import Changes, snapshot
 from codetour.watch import watch as watch_changes
@@ -292,6 +293,65 @@ def entries(
             f"{entry.kind.value:<8} {entry.path}:{entry.line}  {entry.label}  [{entry.framework}]"
         )
     typer.echo(f"{len(found)} entry points")
+
+
+@app.command()
+def ranking(
+    path: Annotated[Path, typer.Argument(help="Repository directory to analyse.")] = Path("."),
+    files: Annotated[bool, typer.Option("--files", help="Rank files instead of symbols.")] = False,
+    top: Annotated[int, typer.Option(min=1, help="How many entries to list.")] = 20,
+    max_files: Annotated[int, typer.Option(min=1, help="Stop after this many files.")] = 5000,
+    exclude: ExcludeOption = None,
+    include: IncludeOption = None,
+    no_cache: Annotated[
+        bool, typer.Option("--no-cache", help="Do not read or write the parse cache.")
+    ] = False,
+    json_output: Annotated[
+        bool, typer.Option("--json", help="Print machine-readable output.")
+    ] = False,
+) -> None:
+    """List the most important symbols (or files) with the score components behind the order."""
+    if not path.is_dir():
+        typer.echo(f"error: {path} is not a directory", err=True)
+        raise typer.Exit(2)
+    analysis = analyse(
+        path,
+        max_files=max_files,
+        exclude=tuple(exclude or ()),
+        include=tuple(include or ()),
+        cache_dir=None if no_cache else path / ".codetour" / "cache",
+        use_git=True,
+    )
+    ranked = analysis.ranking.top_files(top) if files else analysis.ranking.top_symbols(top)
+    rows = [
+        {
+            "id": item.path if isinstance(item, RankedFile) else item.id,
+            "path": item.path,
+            "score": round(item.score, 4),
+            "pagerank": round(item.importance.pagerank, 4),
+            "fan_in": round(item.importance.fan_in, 4),
+            "churn": round(item.importance.churn, 4),
+            "docs": round(item.importance.docs, 4),
+            "fan_in_files": item.fan_in_files,
+            "doc_mentions": item.doc_mentions,
+        }
+        for item in ranked
+    ]
+    if json_output:
+        typer.echo(json.dumps(rows, indent=2))
+        return
+    if not rows:
+        typer.echo("Nothing ranked.")
+        return
+    typer.echo(
+        f"{'score':>6} {'rank':>6} {'fan-in':>6} {'churn':>6} {'docs':>6}  "
+        f"{'file' if files else 'symbol'}"
+    )
+    for row in rows:
+        typer.echo(
+            f"{row['score']:>6.3f} {row['pagerank']:>6.3f} {row['fan_in']:>6.3f} "
+            f"{row['churn']:>6.3f} {row['docs']:>6.3f}  {row['id']}"
+        )
 
 
 def _render_site(

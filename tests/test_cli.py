@@ -218,3 +218,30 @@ def test_entries_says_so_when_there_are_none(tmp_path: Path) -> None:
 
 def test_entries_rejects_a_missing_directory(tmp_path: Path) -> None:
     assert runner.invoke(app, ["entries", str(tmp_path / "nope")]).exit_code == 2
+
+
+def test_ranking_lists_symbols_with_score_components() -> None:
+    repo = str(FIXTURES / "fastapi-service")
+    rows = json.loads(runner.invoke(app, ["ranking", repo, "--json", "--no-cache"]).output)
+    assert rows
+    assert {"id", "path", "score", "pagerank", "fan_in", "churn", "docs"} <= set(rows[0])
+    scores = [r["score"] for r in rows]
+    assert scores == sorted(scores, reverse=True)
+
+
+def test_ranking_files_respects_top() -> None:
+    repo = str(FIXTURES / "fastapi-service")
+    rows = json.loads(
+        runner.invoke(
+            app, ["ranking", repo, "--files", "--top", "2", "--json", "--no-cache"]
+        ).output
+    )
+    assert 0 < len(rows) <= 2
+    assert all(r["id"] == r["path"] for r in rows)
+
+
+def test_ranking_prints_a_table_and_rejects_a_missing_directory(tmp_path: Path) -> None:
+    result = runner.invoke(app, ["ranking", str(FIXTURES / "go-cli"), "--no-cache", "--top", "3"])
+    assert result.exit_code == 0
+    assert result.output.splitlines()[0].split()[:2] == ["score", "rank"]
+    assert runner.invoke(app, ["ranking", str(tmp_path / "nope")]).exit_code == 2
