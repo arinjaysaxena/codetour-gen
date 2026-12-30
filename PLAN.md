@@ -116,3 +116,4 @@ Rules for v1:
 - [x] `codetour entries`: list the detected entry points, filter by `--kind`, machine-readable with `--json`
 - [x] `codetour ranking`: list the top symbols (or `--files`) with the PageRank, fan-in, churn and docs components behind the order, machine-readable with `--json`
 - [x] `codetour callers SYMBOL`: who calls a symbol and what it calls, with line and confidence, machine-readable with `--json`
+- [x] `codetour unused`: list functions and classes nothing calls, instantiates or extends, machine-readable with `--json`

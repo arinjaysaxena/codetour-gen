@@ -283,3 +283,37 @@ def test_callers_rejects_an_unknown_symbol_and_a_missing_directory(tmp_path: Pat
     assert unknown.exit_code == 1
     assert "no symbol matches" in unknown.output
     assert runner.invoke(app, ["callers", "x", str(tmp_path / "gone")]).exit_code == 2
+
+
+def test_unused_lists_symbols_nothing_uses(tmp_path: Path) -> None:
+    _call_chain(tmp_path)
+    (tmp_path / "d.py").write_text(
+        "from c import leaf\n\nclass Orphan:\n    def run(self):\n        return 1\n\n"
+        "def main():\n    return leaf()\n\ndef _spare():\n    return 2\n",
+        encoding="utf-8",
+    )
+    result = runner.invoke(app, ["unused", str(tmp_path), "--json", "--no-cache"])
+    assert result.exit_code == 0
+    rows = json.loads(result.stdout)
+    assert [r["id"] for r in rows] == ["a.py::top", "d.py::Orphan", "d.py::_spare"]
+    assert rows[0]["line"] == 3
+    assert rows[1]["kind"] == "class"
+    with_methods = runner.invoke(
+        app, ["unused", str(tmp_path), "--methods", "--json", "--no-cache"]
+    )
+    assert "d.py::Orphan.run" in [r["id"] for r in json.loads(with_methods.stdout)]
+
+
+def test_unused_prints_a_report_and_handles_clean_and_missing_directories(tmp_path: Path) -> None:
+    (tmp_path / "x.py").write_text("def only():\n    return 1\n\nonly()\n", encoding="utf-8")
+    (tmp_path / "t.py").write_text(
+        "def a():\n    return b()\n\ndef b():\n    return a()\n", encoding="utf-8"
+    )
+    clean = runner.invoke(app, ["unused", str(tmp_path), "--no-cache"])
+    assert clean.exit_code == 0
+    assert clean.stdout.strip() == "No unused symbols found."
+    (tmp_path / "u.py").write_text("def lonely():\n    return 3\n", encoding="utf-8")
+    listed = runner.invoke(app, ["unused", str(tmp_path), "--no-cache"])
+    assert "u.py:1  u.py::lonely  [function, exported]" in listed.stdout
+    assert "1 symbols with no callers, instantiations or subclasses" in listed.stdout
+    assert runner.invoke(app, ["unused", str(tmp_path / "gone")]).exit_code == 2

@@ -34,6 +34,7 @@ from codetour.graph.build import EdgeKind
 from codetour.graph.models import Confidence
 from codetour.narrate import ChatClient, NarrationReport, OpenAICompatClient
 from codetour.parse import parse_repo
+from codetour.parse.models import SymbolKind
 from codetour.pipeline import Analysis, analyse, build_tour, tell_tour
 from codetour.plan import (
     DEFAULT_TOLERANCE,
@@ -51,6 +52,7 @@ from codetour.plan import (
     quality_markdown,
     quality_sarif,
 )
+from codetour.rank.exclude import is_excluded
 from codetour.rank.score import RankedFile
 from codetour.scan import ScanLimits, SkipReason, scan_repo
 from codetour.watch import Changes, snapshot
@@ -426,6 +428,86 @@ def callers(
             typer.echo(f"  {label}:" + ("" if links else " nothing"))
             for link in links:
                 typer.echo(f"    {link['id']}  line {link['line']}  [{link['confidence']}]")
+
+
+@app.command()
+def unused(
+    path: Annotated[Path, typer.Argument(help="Repository directory to analyse.")] = Path("."),
+    methods: Annotated[
+        bool,
+        typer.Option(
+            "--methods", help="Also list methods (calls through objects are often unresolved)."
+        ),
+    ] = False,
+    max_files: Annotated[int, typer.Option(min=1, help="Stop after this many files.")] = 5000,
+    exclude: ExcludeOption = None,
+    include: IncludeOption = None,
+    no_cache: Annotated[
+        bool, typer.Option("--no-cache", help="Do not read or write the parse cache.")
+    ] = False,
+    json_output: Annotated[
+        bool, typer.Option("--json", help="Print machine-readable output.")
+    ] = False,
+) -> None:
+    """List functions and classes that nothing in the repository calls, builds or extends.
+
+    Entry-point handlers, decorated symbols, dunder names and `main` are left out, as are tests,
+    generated and vendored files. Uses and imports the analysis cannot see (reflection, dynamic
+    dispatch, other repositories) are not counted, so treat the list as candidates to check.
+    """
+    if not path.is_dir():
+        typer.echo(f"error: {path} is not a directory", err=True)
+        raise typer.Exit(2)
+    analysis = analyse(
+        path,
+        max_files=max_files,
+        exclude=tuple(exclude or ()),
+        include=tuple(include or ()),
+        cache_dir=None if no_cache else path / ".codetour" / "cache",
+        use_git=False,
+    )
+    used = {
+        dst
+        for _, dst, kind, _, _ in analysis.code.edges(min_confidence=Confidence.LOW)
+        if kind is not EdgeKind.IMPORT
+    }
+    handlers = {(e.path, e.symbol) for e in analysis.entries if e.symbol}
+    found: list[dict[str, Any]] = []
+    for entry in analysis.code.table:
+        symbol = entry.symbol
+        if symbol.kind is SymbolKind.METHOD and not methods:
+            continue
+        if (
+            entry.id in used
+            or symbol.decorators
+            or symbol.name == "main"
+            or (symbol.name.startswith("__") and symbol.name.endswith("__"))
+            or (entry.path, symbol.qualified_name) in handlers
+            or is_excluded(entry.path)
+        ):
+            continue
+        found.append(
+            {
+                "id": entry.id,
+                "path": entry.path,
+                "line": symbol.start_line,
+                "kind": symbol.kind.value,
+                "exported": symbol.exported,
+            }
+        )
+    found.sort(
+        key=lambda r: (str(r["path"]), r["line"] if isinstance(r["line"], int) else 0, str(r["id"]))
+    )
+    if json_output:
+        typer.echo(json.dumps(found, indent=2))
+        return
+    if not found:
+        typer.echo("No unused symbols found.")
+        return
+    for row in found:
+        note = "exported" if row["exported"] else "private"
+        typer.echo(f"{row['path']}:{row['line']}  {row['id']}  [{row['kind']}, {note}]")
+    typer.echo(f"{len(found)} symbols with no callers, instantiations or subclasses")
 
 
 def _render_site(
