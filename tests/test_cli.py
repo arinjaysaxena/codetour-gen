@@ -317,3 +317,29 @@ def test_unused_prints_a_report_and_handles_clean_and_missing_directories(tmp_pa
     assert "u.py:1  u.py::lonely  [function, exported]" in listed.stdout
     assert "1 symbols with no callers, instantiations or subclasses" in listed.stdout
     assert runner.invoke(app, ["unused", str(tmp_path / "gone")]).exit_code == 2
+
+
+def test_cycles_reports_files_that_import_each_other(tmp_path: Path) -> None:
+    for name, other in (("a", "b"), ("b", "c"), ("c", "a")):
+        (tmp_path / f"{name}.py").write_text(
+            f"import {other}\n\ndef f{name}():\n    return {other}.f{other}()\n", encoding="utf-8"
+        )
+    (tmp_path / "d.py").write_text("import a\n", encoding="utf-8")
+    result = runner.invoke(app, ["cycles", str(tmp_path), "--json", "--no-cache"])
+    assert result.exit_code == 0
+    (group,) = json.loads(result.stdout)
+    assert group["files"] == ["a.py", "b.py", "c.py"]
+    assert group["loop"] == ["a.py", "b.py", "c.py", "a.py"]
+    text = runner.invoke(app, ["cycles", str(tmp_path), "--no-cache"])
+    assert "cycle 1: 3 files" in text.stdout
+    assert "loop: a.py -> b.py -> c.py -> a.py" in text.stdout
+    assert "1 import cycles" in text.stdout
+    assert runner.invoke(app, ["cycles", str(tmp_path), "--check", "--no-cache"]).exit_code == 1
+
+
+def test_cycles_is_clean_for_a_chain_and_rejects_a_missing_directory(tmp_path: Path) -> None:
+    _call_chain(tmp_path)
+    result = runner.invoke(app, ["cycles", str(tmp_path), "--check", "--no-cache"])
+    assert result.exit_code == 0
+    assert result.stdout.strip() == "No import cycles found."
+    assert runner.invoke(app, ["cycles", str(tmp_path / "gone")]).exit_code == 2

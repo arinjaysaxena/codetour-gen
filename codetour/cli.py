@@ -8,6 +8,7 @@ import time
 from pathlib import Path
 from typing import Annotated, Any
 
+import networkx as nx
 import typer
 
 from codetour import __version__
@@ -508,6 +509,69 @@ def unused(
         note = "exported" if row["exported"] else "private"
         typer.echo(f"{row['path']}:{row['line']}  {row['id']}  [{row['kind']}, {note}]")
     typer.echo(f"{len(found)} symbols with no callers, instantiations or subclasses")
+
+
+@app.command()
+def cycles(
+    path: Annotated[Path, typer.Argument(help="Repository directory to analyse.")] = Path("."),
+    min_confidence: Annotated[
+        Confidence, typer.Option("--min-confidence", help="Weakest import to follow.")
+    ] = Confidence.MEDIUM,
+    check: Annotated[
+        bool, typer.Option("--check", help="Exit 1 when an import cycle is found (for CI).")
+    ] = False,
+    max_files: Annotated[int, typer.Option(min=1, help="Stop after this many files.")] = 5000,
+    exclude: ExcludeOption = None,
+    include: IncludeOption = None,
+    no_cache: Annotated[
+        bool, typer.Option("--no-cache", help="Do not read or write the parse cache.")
+    ] = False,
+    json_output: Annotated[
+        bool, typer.Option("--json", help="Print machine-readable output.")
+    ] = False,
+) -> None:
+    """List groups of files that import each other, directly or through other files.
+
+    Each group is a strongly connected component of the file import graph; one concrete import
+    loop through the group is shown so there is somewhere to start cutting.
+    """
+    if not path.is_dir():
+        typer.echo(f"error: {path} is not a directory", err=True)
+        raise typer.Exit(2)
+    analysis = analyse(
+        path,
+        max_files=max_files,
+        exclude=tuple(exclude or ()),
+        include=tuple(include or ()),
+        cache_dir=None if no_cache else path / ".codetour" / "cache",
+        use_git=False,
+    )
+    files: nx.DiGraph[str] = nx.DiGraph()
+    for src, dst, _, _, _ in analysis.code.edges(EdgeKind.IMPORT, min_confidence):
+        a, b = src.split("::", 1)[0], dst.split("::", 1)[0]
+        if a != b:
+            files.add_edge(a, b)
+    groups: list[dict[str, Any]] = []
+    for component in nx.strongly_connected_components(files):
+        if len(component) < 2:
+            continue
+        members = sorted(component)
+        loop = nx.find_cycle(files.subgraph(component), source=members[0])
+        groups.append({"files": members, "loop": [edge[0] for edge in loop] + [loop[-1][1]]})
+    groups.sort(key=lambda g: (-len(g["files"]), g["files"]))
+    if json_output:
+        typer.echo(json.dumps(groups, indent=2))
+    elif not groups:
+        typer.echo("No import cycles found.")
+    else:
+        for number, group in enumerate(groups, 1):
+            typer.echo(f"cycle {number}: {len(group['files'])} files")
+            for member in group["files"]:
+                typer.echo(f"  {member}")
+            typer.echo("  loop: " + " -> ".join(group["loop"]))
+        typer.echo(f"{len(groups)} import cycles")
+    if check and groups:
+        raise typer.Exit(1)
 
 
 def _render_site(

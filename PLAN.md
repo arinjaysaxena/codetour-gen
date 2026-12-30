@@ -117,3 +117,4 @@ Rules for v1:
 - [x] `codetour ranking`: list the top symbols (or `--files`) with the PageRank, fan-in, churn and docs components behind the order, machine-readable with `--json`
 - [x] `codetour callers SYMBOL`: who calls a symbol and what it calls, with line and confidence, machine-readable with `--json`
 - [x] `codetour unused`: list functions and classes nothing calls, instantiates or extends, machine-readable with `--json`
+- [x] `codetour cycles`: list groups of files that import each other with one concrete import loop each, `--check` fails CI, machine-readable with `--json`

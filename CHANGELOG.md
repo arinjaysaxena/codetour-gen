@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- `codetour cycles [path]` lists groups of files that import each other, directly or through other files (`--min-confidence`, `--json`), with one concrete import loop per group; `--check` exits 1 when any cycle exists, for CI.
 - `codetour unused [path]` lists functions and classes with no callers, instantiations or subclasses (`--methods`, `--json`), skipping entry-point handlers, decorated symbols, dunder names, `main`, tests, generated and vendored code.
 - `codetour callers SYMBOL [path]` shows the callers and callees of a symbol with the line and confidence of each link (`--min-confidence`, `--json`). `SYMBOL` may be a symbol id, a qualified name or a simple name; every match is listed and an unknown symbol exits 1.
 - `codetour stats --json` prints the parse summary as JSON: totals, a files/symbols/references breakdown per language, files with syntax errors, parse failures, whether `--max-files` truncated the scan, cache hits and misses, and the parse time, for dashboards and CI scripts. Warnings that go to stderr in text mode are part of the payload instead.
