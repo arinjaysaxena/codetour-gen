@@ -343,3 +343,23 @@ def test_cycles_is_clean_for_a_chain_and_rejects_a_missing_directory(tmp_path: P
     assert result.exit_code == 0
     assert result.stdout.strip() == "No import cycles found."
     assert runner.invoke(app, ["cycles", str(tmp_path / "gone")]).exit_code == 2
+
+
+def test_imports_lists_both_directions_with_lines(tmp_path: Path) -> None:
+    _call_chain(tmp_path)
+    result = runner.invoke(app, ["imports", "b.py", str(tmp_path), "--json", "--no-cache"])
+    assert result.exit_code == 0
+    report = json.loads(result.stdout)
+    assert report["path"] == "b.py"
+    assert [(i["path"], i["line"]) for i in report["imports"]] == [("c.py", 1)]
+    assert [(i["path"], i["line"]) for i in report["imported_by"]] == [("a.py", 1)]
+    text = runner.invoke(app, ["imports", "./c.py", str(tmp_path), "--no-cache"])
+    assert text.exit_code == 0
+    assert "imports: nothing" in text.stdout
+    assert "b.py  line 1  [high]" in text.stdout
+
+
+def test_imports_rejects_an_unknown_file_and_a_missing_directory(tmp_path: Path) -> None:
+    _call_chain(tmp_path)
+    assert runner.invoke(app, ["imports", "nope.py", str(tmp_path), "--no-cache"]).exit_code == 1
+    assert runner.invoke(app, ["imports", "a.py", str(tmp_path / "gone")]).exit_code == 2

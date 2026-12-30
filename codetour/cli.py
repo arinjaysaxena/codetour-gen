@@ -511,6 +511,65 @@ def unused(
     typer.echo(f"{len(found)} symbols with no callers, instantiations or subclasses")
 
 
+@app.command(name="imports")
+def imports_(
+    file: Annotated[str, typer.Argument(help="File to look up, relative to the repository.")],
+    path: Annotated[Path, typer.Argument(help="Repository directory to analyse.")] = Path("."),
+    min_confidence: Annotated[
+        Confidence, typer.Option("--min-confidence", help="Weakest import to show.")
+    ] = Confidence.MEDIUM,
+    max_files: Annotated[int, typer.Option(min=1, help="Stop after this many files.")] = 5000,
+    exclude: ExcludeOption = None,
+    include: IncludeOption = None,
+    no_cache: Annotated[
+        bool, typer.Option("--no-cache", help="Do not read or write the parse cache.")
+    ] = False,
+    json_output: Annotated[
+        bool, typer.Option("--json", help="Print machine-readable output.")
+    ] = False,
+) -> None:
+    """Show which files a file imports and which files import it, with line and confidence."""
+    if not path.is_dir():
+        typer.echo(f"error: {path} is not a directory", err=True)
+        raise typer.Exit(2)
+    target = file.replace("\\", "/").removeprefix("./")
+    analysis = analyse(
+        path,
+        max_files=max_files,
+        exclude=tuple(exclude or ()),
+        include=tuple(include or ()),
+        cache_dir=None if no_cache else path / ".codetour" / "cache",
+        use_git=False,
+    )
+    imports: dict[str, dict[str, Any]] = {}
+    imported_by: dict[str, dict[str, Any]] = {}
+    for src, dst, _, conf, line in analysis.code.edges(EdgeKind.IMPORT, min_confidence):
+        a, b = src.split("::", 1)[0], dst.split("::", 1)[0]
+        if a == b:
+            continue
+        if a == target:
+            imports.setdefault(b, {"path": b, "line": line, "confidence": conf.value})
+        elif b == target:
+            imported_by.setdefault(a, {"path": a, "line": line, "confidence": conf.value})
+    known = any(e.path == target for e in analysis.code.table)
+    if not (known or imports or imported_by):
+        typer.echo(f"error: no analysed file named {target!r}", err=True)
+        raise typer.Exit(1)
+    report: dict[str, Any] = {
+        "path": target,
+        "imports": sorted(imports.values(), key=lambda i: i["path"]),
+        "imported_by": sorted(imported_by.values(), key=lambda i: i["path"]),
+    }
+    if json_output:
+        typer.echo(json.dumps(report, indent=2))
+        return
+    typer.echo(target)
+    for label, links in (("imports", report["imports"]), ("imported by", report["imported_by"])):
+        typer.echo(f"  {label}:" + ("" if links else " nothing"))
+        for link in links:
+            typer.echo(f"    {link['path']}  line {link['line']}  [{link['confidence']}]")
+
+
 @app.command()
 def cycles(
     path: Annotated[Path, typer.Argument(help="Repository directory to analyse.")] = Path("."),
