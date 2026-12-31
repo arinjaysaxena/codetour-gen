@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- `codetour impact SYMBOL [path]` shows what a change to a symbol can reach: its direct and indirect callers, instantiators and subclasses by distance within `--depth` hops (default 3), the files they live in and which of them are entry points (`--min-confidence`, `--json`). Call cycles are followed once; an unknown symbol exits 1.
 - `codetour outline FILE [path]` lists the symbols a file defines in source order, with kind, line range, exported or private, and how many callers, instantiations or subclasses use each (`--json`). An unknown file exits 1.
 - `codetour imports FILE [path]` shows which files a file imports and which import it, with the line and confidence of each link (`--min-confidence`, `--json`). An unknown file exits 1.
 - `codetour cycles [path]` lists groups of files that import each other, directly or through other files (`--min-confidence`, `--json`), with one concrete import loop per group; `--check` exits 1 when any cycle exists, for CI.

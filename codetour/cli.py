@@ -630,6 +630,113 @@ def outline(
 
 
 @app.command()
+def impact(
+    symbol: Annotated[
+        str,
+        typer.Argument(
+            help="Symbol to look up: its id (path::Qualified.name), qualified name or simple name."
+        ),
+    ],
+    path: Annotated[Path, typer.Argument(help="Repository directory to analyse.")] = Path("."),
+    depth: Annotated[
+        int, typer.Option(min=1, max=20, help="How many hops away from the symbol to follow.")
+    ] = 3,
+    min_confidence: Annotated[
+        Confidence, typer.Option("--min-confidence", help="Weakest link to follow.")
+    ] = Confidence.MEDIUM,
+    max_files: Annotated[int, typer.Option(min=1, help="Stop after this many files.")] = 5000,
+    exclude: ExcludeOption = None,
+    include: IncludeOption = None,
+    no_cache: Annotated[
+        bool, typer.Option("--no-cache", help="Do not read or write the parse cache.")
+    ] = False,
+    json_output: Annotated[
+        bool, typer.Option("--json", help="Print machine-readable output.")
+    ] = False,
+) -> None:
+    """Show what a change to a symbol can reach: its direct and indirect callers, by distance."""
+    if not path.is_dir():
+        typer.echo(f"error: {path} is not a directory", err=True)
+        raise typer.Exit(2)
+    analysis = analyse(
+        path,
+        max_files=max_files,
+        exclude=tuple(exclude or ()),
+        include=tuple(include or ()),
+        cache_dir=None if no_cache else path / ".codetour" / "cache",
+        use_git=False,
+    )
+    matches = sorted(
+        (
+            e
+            for e in analysis.code.table
+            if symbol in (e.id, e.symbol.qualified_name, e.symbol.name)
+        ),
+        key=lambda e: e.id,
+    )
+    if not matches:
+        typer.echo(f"error: no symbol matches {symbol!r}", err=True)
+        raise typer.Exit(1)
+    users: dict[str, list[str]] = {}
+    for src, dst, kind, _, _ in analysis.code.edges(min_confidence=min_confidence):
+        if kind is not EdgeKind.IMPORT and src != dst:
+            users.setdefault(dst, []).append(src)
+    entry_points = {(e.path, e.symbol) for e in analysis.entries if e.symbol}
+    by_id = {e.id: e for e in analysis.code.table}
+    report: list[dict[str, Any]] = []
+    for entry in matches:
+        seen = {entry.id: 0}
+        frontier = [entry.id]
+        for distance in range(1, depth + 1):
+            reached: list[str] = []
+            for node in frontier:
+                for user in users.get(node, ()):
+                    if user not in seen:
+                        seen[user] = distance
+                        reached.append(user)
+            frontier = reached
+        affected = [
+            {
+                "id": node,
+                "distance": distance,
+                "path": node.split("::", 1)[0],
+                "entry_point": (
+                    node in by_id
+                    and (by_id[node].path, by_id[node].symbol.qualified_name) in entry_points
+                ),
+            }
+            for node, distance in sorted(seen.items(), key=lambda kv: (kv[1], kv[0]))
+            if distance > 0
+        ]
+        report.append(
+            {
+                "id": entry.id,
+                "path": entry.path,
+                "line": entry.symbol.start_line,
+                "depth": depth,
+                "affected": affected,
+                "files": sorted({a["path"] for a in affected}),
+                "entry_points": [a["id"] for a in affected if a["entry_point"]],
+            }
+        )
+    if json_output:
+        typer.echo(json.dumps(report, indent=2))
+        return
+    for item in report:
+        typer.echo(f"{item['id']}  ({item['path']}:{item['line']})")
+        if not item["affected"]:
+            typer.echo("  nothing depends on it")
+            continue
+        for node in item["affected"]:
+            mark = "  [entry point]" if node["entry_point"] else ""
+            typer.echo(f"  {'  ' * (node['distance'] - 1)}{node['distance']}  {node['id']}{mark}")
+        typer.echo(
+            f"  {len(item['affected'])} symbols in {len(item['files'])} files within "
+            f"{item['depth']} hops, {len(item['entry_points'])} entry points"
+        )
+
+
+@app.command()
 def cycles(
     path: Annotated[Path, typer.Argument(help="Repository directory to analyse.")] = Path("."),
     min_confidence: Annotated[

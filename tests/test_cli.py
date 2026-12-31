@@ -393,3 +393,44 @@ def test_outline_rejects_an_unknown_file_and_a_missing_directory(tmp_path: Path)
     _call_chain(tmp_path)
     assert runner.invoke(app, ["outline", "nope.py", str(tmp_path), "--no-cache"]).exit_code == 1
     assert runner.invoke(app, ["outline", "a.py", str(tmp_path / "gone")]).exit_code == 2
+
+
+def test_impact_follows_callers_transitively_up_to_depth(tmp_path: Path) -> None:
+    _call_chain(tmp_path)
+    result = runner.invoke(app, ["impact", "leaf", str(tmp_path), "--json", "--no-cache"])
+    assert result.exit_code == 0
+    (item,) = json.loads(result.stdout)
+    assert [(a["id"], a["distance"]) for a in item["affected"]] == [
+        ("b.py::mid", 1),
+        ("a.py::top", 2),
+    ]
+    assert item["files"] == ["a.py", "b.py"]
+    shallow = runner.invoke(
+        app, ["impact", "c.py::leaf", str(tmp_path), "--depth", "1", "--json", "--no-cache"]
+    )
+    assert [a["id"] for a in json.loads(shallow.stdout)[0]["affected"]] == ["b.py::mid"]
+    text = runner.invoke(app, ["impact", "leaf", str(tmp_path), "--no-cache"])
+    assert "2 symbols in 2 files within 3 hops, 0 entry points" in text.stdout
+    top = runner.invoke(app, ["impact", "top", str(tmp_path), "--no-cache"])
+    assert "nothing depends on it" in top.stdout
+
+
+def test_impact_survives_call_cycles_and_marks_entry_points(tmp_path: Path) -> None:
+    (tmp_path / "loop.py").write_text(
+        "def ping():\n    return pong()\n\ndef pong():\n    return ping()\n", encoding="utf-8"
+    )
+    (tmp_path / "main.py").write_text(
+        "from loop import ping\n\ndef main():\n    return ping()\n\n"
+        "if __name__ == '__main__':\n    main()\n",
+        encoding="utf-8",
+    )
+    result = runner.invoke(app, ["impact", "pong", str(tmp_path), "--json", "--no-cache"])
+    (item,) = json.loads(result.stdout)
+    assert [a["id"] for a in item["affected"]][:2] == ["loop.py::ping", "main.py::main"]
+    assert "loop.py::pong" not in [a["id"] for a in item["affected"]]
+
+
+def test_impact_rejects_an_unknown_symbol_and_a_missing_directory(tmp_path: Path) -> None:
+    _call_chain(tmp_path)
+    assert runner.invoke(app, ["impact", "nope", str(tmp_path), "--no-cache"]).exit_code == 1
+    assert runner.invoke(app, ["impact", "leaf", str(tmp_path / "gone")]).exit_code == 2
