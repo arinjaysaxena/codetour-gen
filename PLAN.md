@@ -119,3 +119,4 @@ Rules for v1:
 - [x] `codetour unused`: list functions and classes nothing calls, instantiates or extends, machine-readable with `--json`
 - [x] `codetour cycles`: list groups of files that import each other with one concrete import loop each, `--check` fails CI, machine-readable with `--json`
 - [x] `codetour imports FILE`: the files a file imports and the files that import it, with line and confidence, machine-readable with `--json`
+- [x] `codetour outline FILE`: the symbols a file defines in source order with kind, line range, visibility and use counts, machine-readable with `--json`

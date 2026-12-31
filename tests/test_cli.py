@@ -363,3 +363,33 @@ def test_imports_rejects_an_unknown_file_and_a_missing_directory(tmp_path: Path)
     _call_chain(tmp_path)
     assert runner.invoke(app, ["imports", "nope.py", str(tmp_path), "--no-cache"]).exit_code == 1
     assert runner.invoke(app, ["imports", "a.py", str(tmp_path / "gone")]).exit_code == 2
+
+
+def test_outline_lists_symbols_in_source_order_with_use_counts(tmp_path: Path) -> None:
+    _call_chain(tmp_path)
+    (tmp_path / "e.py").write_text(
+        "from c import leaf\n\nclass Box:\n    def run(self):\n        return leaf()\n\n"
+        "def _helper():\n    return 1\n",
+        encoding="utf-8",
+    )
+    result = runner.invoke(app, ["outline", "./e.py", str(tmp_path), "--json", "--no-cache"])
+    assert result.exit_code == 0
+    report = json.loads(result.stdout)
+    assert report["path"] == "e.py"
+    assert [(s["name"], s["kind"], s["start_line"]) for s in report["symbols"]] == [
+        ("Box", "class", 3),
+        ("Box.run", "method", 4),
+        ("_helper", "function", 7),
+    ]
+    assert report["symbols"][1]["end_line"] == 5
+    assert [s["exported"] for s in report["symbols"]] == [True, True, False]
+    leaf = runner.invoke(app, ["outline", "c.py", str(tmp_path), "--json", "--no-cache"])
+    assert json.loads(leaf.stdout)["symbols"][0]["used_by"] == 2
+    text = runner.invoke(app, ["outline", "e.py", str(tmp_path), "--no-cache"])
+    assert "7-8  function  _helper  [private, used by 0]" in text.stdout
+
+
+def test_outline_rejects_an_unknown_file_and_a_missing_directory(tmp_path: Path) -> None:
+    _call_chain(tmp_path)
+    assert runner.invoke(app, ["outline", "nope.py", str(tmp_path), "--no-cache"]).exit_code == 1
+    assert runner.invoke(app, ["outline", "a.py", str(tmp_path / "gone")]).exit_code == 2

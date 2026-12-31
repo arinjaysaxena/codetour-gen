@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- `codetour outline FILE [path]` lists the symbols a file defines in source order, with kind, line range, exported or private, and how many callers, instantiations or subclasses use each (`--json`). An unknown file exits 1.
 - `codetour imports FILE [path]` shows which files a file imports and which import it, with the line and confidence of each link (`--min-confidence`, `--json`). An unknown file exits 1.
 - `codetour cycles [path]` lists groups of files that import each other, directly or through other files (`--min-confidence`, `--json`), with one concrete import loop per group; `--check` exits 1 when any cycle exists, for CI.
 - `codetour unused [path]` lists functions and classes with no callers, instantiations or subclasses (`--methods`, `--json`), skipping entry-point handlers, decorated symbols, dunder names, `main`, tests, generated and vendored code.

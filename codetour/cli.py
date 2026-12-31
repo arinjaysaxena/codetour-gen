@@ -571,6 +571,65 @@ def imports_(
 
 
 @app.command()
+def outline(
+    file: Annotated[str, typer.Argument(help="File to outline, relative to the repository.")],
+    path: Annotated[Path, typer.Argument(help="Repository directory to analyse.")] = Path("."),
+    max_files: Annotated[int, typer.Option(min=1, help="Stop after this many files.")] = 5000,
+    exclude: ExcludeOption = None,
+    include: IncludeOption = None,
+    no_cache: Annotated[
+        bool, typer.Option("--no-cache", help="Do not read or write the parse cache.")
+    ] = False,
+    json_output: Annotated[
+        bool, typer.Option("--json", help="Print machine-readable output.")
+    ] = False,
+) -> None:
+    """List the symbols a file defines, in source order, with lines, kind and caller counts."""
+    if not path.is_dir():
+        typer.echo(f"error: {path} is not a directory", err=True)
+        raise typer.Exit(2)
+    target = file.replace("\\", "/").removeprefix("./")
+    analysis = analyse(
+        path,
+        max_files=max_files,
+        exclude=tuple(exclude or ()),
+        include=tuple(include or ()),
+        cache_dir=None if no_cache else path / ".codetour" / "cache",
+        use_git=False,
+    )
+    entries = [e for e in analysis.code.table if e.path == target]
+    if not entries:
+        typer.echo(f"error: no symbols found in {target!r}", err=True)
+        raise typer.Exit(1)
+    callers: dict[str, int] = {}
+    for _, dst, kind, _, _ in analysis.code.edges(min_confidence=Confidence.MEDIUM):
+        if kind is not EdgeKind.IMPORT:
+            callers[dst] = callers.get(dst, 0) + 1
+    rows = [
+        {
+            "id": e.id,
+            "name": e.symbol.qualified_name,
+            "kind": e.symbol.kind.value,
+            "start_line": e.symbol.start_line,
+            "end_line": e.symbol.end_line,
+            "exported": e.symbol.exported,
+            "signature": e.symbol.signature,
+            "used_by": callers.get(e.id, 0),
+        }
+        for e in sorted(entries, key=lambda e: (e.symbol.start_line, e.id))
+    ]
+    if json_output:
+        typer.echo(json.dumps({"path": target, "symbols": rows}, indent=2))
+        return
+    typer.echo(target)
+    for row in rows:
+        typer.echo(
+            f"  {row['start_line']}-{row['end_line']}  {row['kind']}  {row['name']}"
+            f"  [{'exported' if row['exported'] else 'private'}, used by {row['used_by']}]"
+        )
+
+
+@app.command()
 def cycles(
     path: Annotated[Path, typer.Argument(help="Repository directory to analyse.")] = Path("."),
     min_confidence: Annotated[
