@@ -737,6 +737,102 @@ def impact(
 
 
 @app.command()
+def route(
+    source: Annotated[
+        str,
+        typer.Argument(
+            help="Symbol to start at: its id (path::Qualified.name), qualified or simple name."
+        ),
+    ],
+    target: Annotated[
+        str, typer.Argument(help="Symbol the chain should reach, given the same ways.")
+    ],
+    path: Annotated[Path, typer.Argument(help="Repository directory to analyse.")] = Path("."),
+    min_confidence: Annotated[
+        Confidence, typer.Option("--min-confidence", help="Weakest link to follow.")
+    ] = Confidence.MEDIUM,
+    max_files: Annotated[int, typer.Option(min=1, help="Stop after this many files.")] = 5000,
+    exclude: ExcludeOption = None,
+    include: IncludeOption = None,
+    no_cache: Annotated[
+        bool, typer.Option("--no-cache", help="Do not read or write the parse cache.")
+    ] = False,
+    json_output: Annotated[
+        bool, typer.Option("--json", help="Print machine-readable output.")
+    ] = False,
+) -> None:
+    """Show the shortest chain of calls, instantiations and subclassing between two symbols."""
+    if not path.is_dir():
+        typer.echo(f"error: {path} is not a directory", err=True)
+        raise typer.Exit(2)
+    analysis = analyse(
+        path,
+        max_files=max_files,
+        exclude=tuple(exclude or ()),
+        include=tuple(include or ()),
+        cache_dir=None if no_cache else path / ".codetour" / "cache",
+        use_git=False,
+    )
+
+    def resolve(name: str) -> list[Any]:
+        return sorted(
+            (
+                e
+                for e in analysis.code.table
+                if name in (e.id, e.symbol.qualified_name, e.symbol.name)
+            ),
+            key=lambda e: e.id,
+        )
+
+    starts, goals = resolve(source), resolve(target)
+    for label, found, name in (("source", starts, source), ("target", goals, target)):
+        if not found:
+            typer.echo(f"error: no {label} symbol matches {name!r}", err=True)
+            raise typer.Exit(1)
+    nexts: dict[str, list[tuple[str, EdgeKind, int]]] = {}
+    for src, dst, kind, _, line in analysis.code.edges(min_confidence=min_confidence):
+        if kind is not EdgeKind.IMPORT and src != dst:
+            nexts.setdefault(src, []).append((dst, kind, line))
+    report: list[dict[str, Any]] = []
+    for start in starts:
+        # Breadth-first, so the first time a node is reached is along a shortest chain.
+        came_from: dict[str, tuple[str, EdgeKind, int] | None] = {start.id: None}
+        frontier = [start.id]
+        while frontier:
+            reached: list[str] = []
+            for node in frontier:
+                for dst, kind, line in sorted(nexts.get(node, ())):
+                    if dst not in came_from:
+                        came_from[dst] = (node, kind, line)
+                        reached.append(dst)
+            frontier = reached
+        for goal in goals:
+            steps: list[dict[str, Any]] | None = None
+            if goal.id in came_from:
+                steps = []
+                node = goal.id
+                while (link := came_from[node]) is not None:
+                    steps.append(
+                        {"from": link[0], "to": node, "kind": link[1].value, "line": link[2]}
+                    )
+                    node = link[0]
+                steps.reverse()
+            report.append({"from": start.id, "to": goal.id, "steps": steps})
+    if json_output:
+        typer.echo(json.dumps(report, indent=2))
+    else:
+        for item in report:
+            if item["steps"] is None:
+                typer.echo(f"{item['from']} does not reach {item['to']}")
+                continue
+            typer.echo(f"{item['from']} -> {item['to']}  ({len(item['steps'])} hops)")
+            for step in item["steps"]:
+                typer.echo(f"  {step['from']}  {step['kind']} at line {step['line']}  {step['to']}")
+    if all(item["steps"] is None for item in report):
+        raise typer.Exit(1)
+
+
+@app.command()
 def cycles(
     path: Annotated[Path, typer.Argument(help="Repository directory to analyse.")] = Path("."),
     min_confidence: Annotated[

@@ -434,3 +434,38 @@ def test_impact_rejects_an_unknown_symbol_and_a_missing_directory(tmp_path: Path
     _call_chain(tmp_path)
     assert runner.invoke(app, ["impact", "nope", str(tmp_path), "--no-cache"]).exit_code == 1
     assert runner.invoke(app, ["impact", "leaf", str(tmp_path / "gone")]).exit_code == 2
+
+
+def test_route_prints_the_shortest_chain_between_two_symbols(tmp_path: Path) -> None:
+    _call_chain(tmp_path)
+    result = runner.invoke(app, ["route", "top", "leaf", str(tmp_path), "--json", "--no-cache"])
+    assert result.exit_code == 0
+    (item,) = json.loads(result.stdout)
+    assert [(s["from"], s["to"]) for s in item["steps"]] == [
+        ("a.py::top", "b.py::mid"),
+        ("b.py::mid", "c.py::leaf"),
+    ]
+    assert item["steps"][0]["line"] == 4
+    text = runner.invoke(app, ["route", "top", "c.py::leaf", str(tmp_path), "--no-cache"])
+    assert "a.py::top -> c.py::leaf  (2 hops)" in text.stdout
+
+
+def test_route_prefers_the_shorter_of_two_chains(tmp_path: Path) -> None:
+    (tmp_path / "m.py").write_text(
+        "def goal():\n    return 1\n\ndef slow():\n    return goal()\n\n"
+        "def via():\n    return slow()\n\ndef start():\n    via()\n    return goal()\n",
+        encoding="utf-8",
+    )
+    result = runner.invoke(app, ["route", "start", "goal", str(tmp_path), "--json", "--no-cache"])
+    (item,) = json.loads(result.stdout)
+    assert len(item["steps"]) == 1
+
+
+def test_route_exits_1_when_there_is_no_chain_or_no_symbol(tmp_path: Path) -> None:
+    _call_chain(tmp_path)
+    backwards = runner.invoke(app, ["route", "leaf", "top", str(tmp_path), "--no-cache"])
+    assert backwards.exit_code == 1
+    assert "c.py::leaf does not reach a.py::top" in backwards.stdout
+    assert runner.invoke(app, ["route", "nope", "top", str(tmp_path), "--no-cache"]).exit_code == 1
+    assert runner.invoke(app, ["route", "top", "nope", str(tmp_path), "--no-cache"]).exit_code == 1
+    assert runner.invoke(app, ["route", "top", "leaf", str(tmp_path / "gone")]).exit_code == 2

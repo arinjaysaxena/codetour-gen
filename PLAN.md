@@ -121,3 +121,4 @@ Rules for v1:
 - [x] `codetour imports FILE`: the files a file imports and the files that import it, with line and confidence, machine-readable with `--json`
 - [x] `codetour outline FILE`: the symbols a file defines in source order with kind, line range, visibility and use counts, machine-readable with `--json`
 - [x] `codetour impact SYMBOL`: what a change can reach: direct and indirect callers by distance within `--depth` hops, the files they live in and the entry points among them, machine-readable with `--json`
+- [x] `codetour route FROM TO`: the shortest chain of calls, instantiations and subclassing between two symbols, with the line of each hop, machine-readable with `--json`
