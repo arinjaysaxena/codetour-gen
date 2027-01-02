@@ -123,3 +123,4 @@ Rules for v1:
 - [x] `codetour impact SYMBOL`: what a change can reach: direct and indirect callers by distance within `--depth` hops, the files they live in and the entry points among them, machine-readable with `--json`
 - [x] `codetour route FROM TO`: the shortest chain of calls, instantiations and subclassing between two symbols, with the line of each hop, machine-readable with `--json`
 - [x] `codetour orphans`: list files nothing else uses, machine-readable with `--json`
+- [x] Gate dead code in CI: `codetour unused --check` and `codetour orphans --check` exit 1 when anything is found

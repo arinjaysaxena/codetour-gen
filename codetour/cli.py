@@ -440,6 +440,9 @@ def unused(
             "--methods", help="Also list methods (calls through objects are often unresolved)."
         ),
     ] = False,
+    check: Annotated[
+        bool, typer.Option("--check", help="Exit 1 when unused symbols are found (for CI).")
+    ] = False,
     max_files: Annotated[int, typer.Option(min=1, help="Stop after this many files.")] = 5000,
     exclude: ExcludeOption = None,
     include: IncludeOption = None,
@@ -501,14 +504,15 @@ def unused(
     )
     if json_output:
         typer.echo(json.dumps(found, indent=2))
-        return
-    if not found:
+    elif not found:
         typer.echo("No unused symbols found.")
-        return
-    for row in found:
-        note = "exported" if row["exported"] else "private"
-        typer.echo(f"{row['path']}:{row['line']}  {row['id']}  [{row['kind']}, {note}]")
-    typer.echo(f"{len(found)} symbols with no callers, instantiations or subclasses")
+    else:
+        for row in found:
+            note = "exported" if row["exported"] else "private"
+            typer.echo(f"{row['path']}:{row['line']}  {row['id']}  [{row['kind']}, {note}]")
+        typer.echo(f"{len(found)} symbols with no callers, instantiations or subclasses")
+    if check and found:
+        raise typer.Exit(1)
 
 
 @app.command(name="imports")
@@ -573,6 +577,9 @@ def imports_(
 @app.command()
 def orphans(
     path: Annotated[Path, typer.Argument(help="Repository directory to analyse.")] = Path("."),
+    check: Annotated[
+        bool, typer.Option("--check", help="Exit 1 when orphan files are found (for CI).")
+    ] = False,
     max_files: Annotated[int, typer.Option(min=1, help="Stop after this many files.")] = 5000,
     exclude: ExcludeOption = None,
     include: IncludeOption = None,
@@ -620,13 +627,14 @@ def orphans(
     ]
     if json_output:
         typer.echo(json.dumps(found, indent=2))
-        return
-    if not found:
+    elif not found:
         typer.echo("No orphan files found.")
-        return
-    for row in found:
-        typer.echo(f"{row['path']}  [{row['symbols']} symbols]")
-    typer.echo(f"{len(found)} files that nothing else uses")
+    else:
+        for row in found:
+            typer.echo(f"{row['path']}  [{row['symbols']} symbols]")
+        typer.echo(f"{len(found)} files that nothing else uses")
+    if check and found:
+        raise typer.Exit(1)
 
 
 @app.command()

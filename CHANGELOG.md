@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- `codetour unused --check` and `codetour orphans --check` exit 1 when any unused symbol or orphan file is found, for CI (`--json` output is still printed first).
 - `codetour orphans [path]` lists files that no other file imports, calls into, builds or extends (`--json`), skipping entry-point files, `__init__.py`, `__main__.py`, `conftest.py`, tests, generated and vendored code.
 - `codetour route FROM TO [path]` prints the shortest chain of calls, instantiations and subclassing from one symbol to another with the line of each hop (`--min-confidence`, `--json`). It exits 1 when no chain exists or a symbol is unknown.
 - `codetour impact SYMBOL [path]` shows what a change to a symbol can reach: its direct and indirect callers, instantiators and subclasses by distance within `--depth` hops (default 3), the files they live in and which of them are entry points (`--min-confidence`, `--json`). Call cycles are followed once; an unknown symbol exits 1.

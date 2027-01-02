@@ -319,6 +319,25 @@ def test_unused_prints_a_report_and_handles_clean_and_missing_directories(tmp_pa
     assert runner.invoke(app, ["unused", str(tmp_path / "gone")]).exit_code == 2
 
 
+def test_unused_and_orphans_check_fail_only_when_something_is_found(tmp_path: Path) -> None:
+    (tmp_path / "x.py").write_text(
+        "def only():\n    return 1\n\nif __name__ == '__main__':\n    only()\n", encoding="utf-8"
+    )
+    for command in ("unused", "orphans"):
+        clean = runner.invoke(app, [command, str(tmp_path), "--no-cache", "--check"])
+        assert clean.exit_code == 0, command
+    (tmp_path / "u.py").write_text("def lonely():\n    return 3\n", encoding="utf-8")
+    for command in ("unused", "orphans"):
+        plain = runner.invoke(app, [command, str(tmp_path), "--no-cache"])
+        assert plain.exit_code == 0, command
+        failed = runner.invoke(app, [command, str(tmp_path), "--no-cache", "--check"])
+        assert failed.exit_code == 1, command
+        assert "u.py" in failed.stdout
+        as_json = runner.invoke(app, [command, str(tmp_path), "--no-cache", "--check", "--json"])
+        assert as_json.exit_code == 1, command
+        assert json.loads(as_json.stdout)
+
+
 def test_orphans_lists_files_nothing_else_uses(tmp_path: Path) -> None:
     (tmp_path / "pkg").mkdir()
     (tmp_path / "pkg" / "__init__.py").write_text("", encoding="utf-8")
