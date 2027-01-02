@@ -571,6 +571,65 @@ def imports_(
 
 
 @app.command()
+def orphans(
+    path: Annotated[Path, typer.Argument(help="Repository directory to analyse.")] = Path("."),
+    max_files: Annotated[int, typer.Option(min=1, help="Stop after this many files.")] = 5000,
+    exclude: ExcludeOption = None,
+    include: IncludeOption = None,
+    no_cache: Annotated[
+        bool, typer.Option("--no-cache", help="Do not read or write the parse cache.")
+    ] = False,
+    json_output: Annotated[
+        bool, typer.Option("--json", help="Print machine-readable output.")
+    ] = False,
+) -> None:
+    """List files that no other file imports, calls into, builds or extends.
+
+    Files holding an entry point, package markers (`__init__.py`, `__main__.py`), `conftest.py`,
+    tests, generated and vendored files are left out. Loading by path, reflection or another
+    repository is not seen, so treat the list as candidates for dead files.
+    """
+    if not path.is_dir():
+        typer.echo(f"error: {path} is not a directory", err=True)
+        raise typer.Exit(2)
+    analysis = analyse(
+        path,
+        max_files=max_files,
+        exclude=tuple(exclude or ()),
+        include=tuple(include or ()),
+        cache_dir=None if no_cache else path / ".codetour" / "cache",
+        use_git=False,
+    )
+    reached = set()
+    for src, dst, _, _, _ in analysis.code.edges(min_confidence=Confidence.LOW):
+        a, b = src.split("::", 1)[0], dst.split("::", 1)[0]
+        if a != b:
+            reached.add(b)
+    entry_files = {e.path for e in analysis.entries}
+    skipped = {"__init__.py", "__main__.py", "conftest.py"}
+    symbols: dict[str, int] = {}
+    for entry in analysis.code.table:
+        symbols[entry.path] = symbols.get(entry.path, 0) + 1
+    found = [
+        {"path": file, "symbols": count}
+        for file, count in sorted(symbols.items())
+        if file not in reached
+        and file not in entry_files
+        and file.rsplit("/", 1)[-1] not in skipped
+        and not is_excluded(file)
+    ]
+    if json_output:
+        typer.echo(json.dumps(found, indent=2))
+        return
+    if not found:
+        typer.echo("No orphan files found.")
+        return
+    for row in found:
+        typer.echo(f"{row['path']}  [{row['symbols']} symbols]")
+    typer.echo(f"{len(found)} files that nothing else uses")
+
+
+@app.command()
 def outline(
     file: Annotated[str, typer.Argument(help="File to outline, relative to the repository.")],
     path: Annotated[Path, typer.Argument(help="Repository directory to analyse.")] = Path("."),

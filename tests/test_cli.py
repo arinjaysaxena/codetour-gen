@@ -319,6 +319,36 @@ def test_unused_prints_a_report_and_handles_clean_and_missing_directories(tmp_pa
     assert runner.invoke(app, ["unused", str(tmp_path / "gone")]).exit_code == 2
 
 
+def test_orphans_lists_files_nothing_else_uses(tmp_path: Path) -> None:
+    (tmp_path / "pkg").mkdir()
+    (tmp_path / "pkg" / "__init__.py").write_text("", encoding="utf-8")
+    (tmp_path / "pkg" / "used.py").write_text("def helper():\n    return 1\n", encoding="utf-8")
+    (tmp_path / "pkg" / "dead.py").write_text("def spare():\n    return 2\n", encoding="utf-8")
+    (tmp_path / "app.py").write_text(
+        "from pkg.used import helper\n\ndef run():\n    return helper()\n\n"
+        "if __name__ == '__main__':\n    run()\n",
+        encoding="utf-8",
+    )
+    result = runner.invoke(app, ["orphans", str(tmp_path), "--json", "--no-cache"])
+    assert result.exit_code == 0
+    assert json.loads(result.stdout) == [{"path": "pkg/dead.py", "symbols": 1}]
+    text = runner.invoke(app, ["orphans", str(tmp_path), "--no-cache"])
+    assert "pkg/dead.py  [1 symbols]" in text.stdout
+    assert "1 files that nothing else uses" in text.stdout
+
+
+def test_orphans_handles_clean_and_missing_directories(tmp_path: Path) -> None:
+    (tmp_path / "a.py").write_text("def x():\n    return 1\n", encoding="utf-8")
+    (tmp_path / "b.py").write_text("from a import x\n\nx()\n", encoding="utf-8")
+    (tmp_path / "main.py").write_text(
+        "from b import *\n\nif __name__ == '__main__':\n    print(1)\n", encoding="utf-8"
+    )
+    clean = runner.invoke(app, ["orphans", str(tmp_path), "--no-cache"])
+    assert clean.exit_code == 0
+    assert "a.py" not in clean.stdout
+    assert runner.invoke(app, ["orphans", str(tmp_path / "gone")]).exit_code == 2
+
+
 def test_cycles_reports_files_that_import_each_other(tmp_path: Path) -> None:
     for name, other in (("a", "b"), ("b", "c"), ("c", "a")):
         (tmp_path / f"{name}.py").write_text(
